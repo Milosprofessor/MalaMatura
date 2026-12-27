@@ -896,11 +896,11 @@ function parseOptionCanonicalKey(label, archetype) {
     return `factors:${plain.replace(/\s+/g, '')}`;
   }
 
-  // Izvuci brojčani/razlomački deo (ukloni jedinice: °C, %, dinara, minuta, sekundi, dana)
+  // Izvuci brojčani/razlomački deo (ukloni jedinice: °C, %, dinara, minut/a, sekundu/e/i, dan/a)
   const cleaned = plain
     .replace(/°C$/i, '')
     .replace(/%$/, '')
-    .replace(/\s+(?:dinara|minuta|sekundi|dana)$/i, '')
+    .replace(/\s+(?:dinara|minuta?|sekund[aeiu]?|dana?)$/i, '')
     .replace(/[−–—]/g, '-')
     .replace(/\s+/g, '')
     .trim();
@@ -2316,6 +2316,298 @@ check(
     ? sessionIssues.join('; ')
     : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}`
 );
+
+// ============================================================================
+// 8. REGRESIONE PROVERE (MOBILNI UNOS, INVALIDFORMAT, PLACEHOLDERI, 2C, PADEŽI)
+// ============================================================================
+section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, padeži i nagoveštaji)');
+
+// 8.1 practice-ui.js, CSS mobilna zaštita i sw.js verzija keša
+{
+  const practiceUiCode = stripJsComments(readText('assets/js/practice-ui.js'));
+  const hasForbiddenDecimalInputMode = /inputmode\s*[:=]\s*['"]decimal['"]/i.test(practiceUiCode);
+  const hasTextInputMode = /inputmode\s*:\s*['"]text['"]/.test(practiceUiCode);
+  const hasToggleSignAttr = /['"]data-practice-toggle-sign['"]/.test(practiceUiCode);
+  const hasToggleSignLabel = UI_STRINGS.practice?.toggleSignLabel === '+/−';
+
+  const idxInvalidGuard = practiceUiCode.indexOf('result.invalidFormat');
+  const idxLockResult = practiceUiCode.indexOf('session.checkedResult = result');
+  const invalidGuardSlice =
+    idxInvalidGuard !== -1 && idxLockResult !== -1 && idxInvalidGuard < idxLockResult
+      ? practiceUiCode.slice(idxInvalidGuard, idxLockResult)
+      : '';
+  const invalidFormatNoLockOk =
+    invalidGuardSlice.length > 0 &&
+    /\breturn\s*;/.test(invalidGuardSlice) &&
+    /session\.inputError\s*=/.test(invalidGuardSlice) &&
+    !/session\.checkedResult\s*=/.test(invalidGuardSlice);
+
+  check(
+    'practice-ui.js mobilni unos: zabranjen inputmode:"decimal", koristi inputmode:"text", ima dugme data-practice-toggle-sign (+/−) i result.invalidFormat obradu bez zaključavanja zadatka',
+    !hasForbiddenDecimalInputMode &&
+      hasTextInputMode &&
+      hasToggleSignAttr &&
+      hasToggleSignLabel &&
+      invalidFormatNoLockOk,
+    `forbiddenDecimal=${hasForbiddenDecimalInputMode}, textMode=${hasTextInputMode}, toggleSign=${hasToggleSignAttr}, label=${JSON.stringify(UI_STRINGS.practice?.toggleSignLabel)}, invalidNoLock=${invalidFormatNoLockOk}`
+  );
+
+  const componentsCss = readText('assets/css/components.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const searchInputBlocks = [...componentsCss.matchAll(/(?:^|[}\s,])\.search-input\s*\{([^}]*)\}/g)].map(
+    (m) => m[1]
+  );
+  const searchFontSizes = searchInputBlocks.flatMap((blk) =>
+    [...blk.matchAll(/font-size\s*:\s*([^;]+);/gi)].map((m) => m[1].trim())
+  );
+  const searchFontSizeAtLeast16px =
+    searchFontSizes.length > 0 &&
+    searchFontSizes.includes('1rem') &&
+    searchFontSizes.every((val) => {
+      const remM = /^([\d.]+)rem$/i.exec(val);
+      if (remM) return Number(remM[1]) >= 1;
+      const pxM = /^([\d.]+)px$/i.exec(val);
+      if (pxM) return Number(pxM[1]) >= 16;
+      return false;
+    });
+  const hasOverscrollContain = /overscroll-behavior\s*:\s*contain\b/.test(componentsCss);
+  const hasHtmlModalOpen = /html\.practice-modal-open\b[\s\S]*?\{[^}]*overflow\s*:\s*hidden\b/.test(componentsCss);
+
+  check(
+    'components.css mobilna zaštita: .search-input ima font-size: 1rem (>= 16px), postoji overscroll-behavior: contain i html.practice-modal-open',
+    searchFontSizeAtLeast16px && hasOverscrollContain && hasHtmlModalOpen,
+    `searchFontSizes=${JSON.stringify(searchFontSizes)}, overscroll=${hasOverscrollContain}, htmlModalOpen=${hasHtmlModalOpen}`
+  );
+
+  const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
+  const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
+  check(
+    'sw.js: CACHE_NAME je podignut na malamatura-v4 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 4,
+    swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
+  );
+}
+
+// 8.2 checkTaskAnswer invalidFormat testovi za num zadatke
+{
+  const invalidInputs = ['', '-', '−', '--5', '8,,5', '3/0', 'abc', 'dinara'];
+  const sampleNumPlain =
+    generatedTasks.find((task) => task.kind === 'num' && !task.answer?.unit) ||
+    algebraTasks.find((task) => task.kind === 'num' && !task.answer?.unit);
+  const sampleNumDinara =
+    generatedTasks.find((task) => task.kind === 'num' && task.answer?.unit === 'dinara') ||
+    algebraTasks.find((task) => task.kind === 'num' && task.answer?.unit === 'dinara') || {
+      id: 'synthetic-num-dinara',
+      topicId: 'brojevi-operacije:basic:5',
+      archetype: '5B',
+      kind: 'num',
+      answer: { display: '120', numericValue: 120, unit: 'dinara' }
+    };
+
+  const invalidFormatIssues = [];
+  const testTargets = [
+    { name: 'num-bez-jedinice', task: sampleNumPlain },
+    { name: 'num-sa-dinara', task: sampleNumDinara }
+  ];
+
+  for (const { name, task } of testTargets) {
+    if (!task) {
+      invalidFormatIssues.push(`${name}: nedostaje uzorak num zadatka`);
+      continue;
+    }
+    for (const bad of invalidInputs) {
+      const res = checkTaskAnswer(task, bad);
+      if (
+        res.isCorrect !== false ||
+        res.invalidFormat !== true ||
+        typeof res.feedback !== 'string' ||
+        res.feedback.trim().length === 0
+      ) {
+        invalidFormatIssues.push(
+          `${name}(${JSON.stringify(bad)}) => {isCorrect:${res.isCorrect}, invalidFormat:${res.invalidFormat}, feedback:${JSON.stringify(res.feedback)}}`
+        );
+      }
+    }
+
+    const validCorrectRes = checkTaskAnswer(task, task.answer.display);
+    if (validCorrectRes.isCorrect !== true || validCorrectRes.invalidFormat !== false) {
+      invalidFormatIssues.push(
+        `${name}(tačan=${JSON.stringify(task.answer.display)}) => {isCorrect:${validCorrectRes.isCorrect}, invalidFormat:${validCorrectRes.invalidFormat}}`
+      );
+    }
+
+    const wrongNumStr = String(task.answer.numericValue + 7).replace('.', ',');
+    const validWrongRes = checkTaskAnswer(task, wrongNumStr);
+    if (validWrongRes.isCorrect !== false || validWrongRes.invalidFormat !== false) {
+      invalidFormatIssues.push(
+        `${name}(netačan=${JSON.stringify(wrongNumStr)}) => {isCorrect:${validWrongRes.isCorrect}, invalidFormat:${validWrongRes.invalidFormat}}`
+      );
+    }
+  }
+
+  check(
+    'checkTaskAnswer invalidFormat: "", "-", "−", "--5", "8,,5", "3/0", "abc", "dinara" vraćaju {isCorrect:false, invalidFormat:true} uz neprazan feedback, a validan tačan/netačan broj vraća invalidFormat:false',
+    invalidFormatIssues.length === 0,
+    invalidFormatIssues.slice(0, 8).join('; ')
+  );
+}
+
+// 8.3 Neutralan inputPlaceholder u svih 3 600 generisanih zadataka
+{
+  const all3600Tasks = [...generatedTasks, ...algebraTasks];
+  const allNumTasks = all3600Tasks.filter((task) => task.kind === 'num');
+  const placeholderViolations = [];
+
+  for (const task of allNumTasks) {
+    if (typeof task.inputPlaceholder !== 'string' || task.inputPlaceholder !== 'Upiši broj...' || /\d/.test(task.inputPlaceholder)) {
+      placeholderViolations.push(`${task.id}: inputPlaceholder=${JSON.stringify(task.inputPlaceholder)}`);
+    }
+  }
+  if (
+    UI_STRINGS.practice?.inputPlaceholderFallback !== 'Upiši broj...' ||
+    /\d/.test(UI_STRINGS.practice?.inputPlaceholderFallback || '')
+  ) {
+    placeholderViolations.push(
+      `UI_STRINGS.practice.inputPlaceholderFallback=${JSON.stringify(UI_STRINGS.practice?.inputPlaceholderFallback)}`
+    );
+  }
+
+  check(
+    `Neutralan inputPlaceholder u svih 3 600 zadataka (${allNumTasks.length} num zadataka): svuda tačno "Upiši broj..." i bez cifara`,
+    all3600Tasks.length === 3600 && allNumTasks.length > 0 && placeholderViolations.length === 0,
+    placeholderViolations.slice(0, 8).join('; ')
+  );
+}
+
+// 8.4 Svi razlomci u sve 4 opcije za 100 instanci 2C moraju biti skraćeni (gcd(a,b)===1 i b>1)
+{
+  const tasks2C = generatedTasks.filter((task) => task.archetype === '2C');
+  const unreduced2COptionViolations = [];
+
+  for (const task of tasks2C) {
+    if (!Array.isArray(task.options) || task.options.length !== 4) {
+      unreduced2COptionViolations.push(`${task.id}: nema 4 opcije`);
+      continue;
+    }
+    for (const opt of task.options) {
+      const clean = String(opt.label || '').replace(/\[\[|\]\]/g, '').trim();
+      if (!clean.includes('/')) continue;
+      const fracM = /^[−-]?(\d+)\/(\d+)$/.exec(clean);
+      if (!fracM) {
+        unreduced2COptionViolations.push(`${task.id}: neispravan format razlomka u opciji ${opt.label}`);
+        continue;
+      }
+      const a = Number(fracM[1]);
+      const b = Number(fracM[2]);
+      if (b <= 1 || intGcd(a, b) !== 1) {
+        unreduced2COptionViolations.push(`${task.id}: neskraćen razlomak u opciji ${opt.label} (gcd=${intGcd(a, b)}, b=${b})`);
+      }
+    }
+  }
+
+  check(
+    `Arhetip 2C opcije (${tasks2C.length} instanci × 4 opcije): svaki razlomak a/b u opcijama je skraćen (gcd(a,b)===1 i b>1)`,
+    tasks2C.length === 100 && unreduced2COptionViolations.length === 0,
+    unreduced2COptionViolations.slice(0, 8).join('; ')
+  );
+}
+
+// 8.5 Padeži u 3D, 5A, 5C i nagoveštaj u AF-B1-2
+{
+  const declensionTargets = generatedTasks.filter(
+    (task) => task.archetype === '3D' || task.archetype === '5A' || task.archetype === '5C'
+  );
+  const declensionViolations = [];
+
+  const EXPLICIT_BAD_PHRASES = [
+    /\b24\s+sekundi\b/i,
+    /\b42\s+sekundi\b/i,
+    /\b24\s+strana\b/i,
+    /\b32\s+stabala\b/i,
+    /\bsu\s+1\s+plave\b/i,
+    /\bsu\s+6\s+plave\b/i
+  ];
+
+  const isPaucal234 = (n) => {
+    const abs = Math.abs(n);
+    const last2 = abs % 100;
+    const last1 = abs % 10;
+    return !(last2 >= 11 && last2 <= 19) && last1 >= 2 && last1 <= 4;
+  };
+  const isSingular1 = (n) => {
+    const abs = Math.abs(n);
+    return abs % 100 !== 11 && abs % 10 === 1;
+  };
+
+  for (const task of declensionTargets) {
+    const rawPieces = [
+      task.prompt,
+      task.hint,
+      task.answer?.display,
+      task.answer?.unit ? `${task.answer.display} ${task.answer.unit}` : '',
+      ...(task.steps || []),
+      ...((task.options || []).flatMap((o) => [o.label, o.mistakeNote || '']))
+    ];
+    const combinedPlain = rawPieces
+      .filter((s) => typeof s === 'string' && s.length > 0)
+      .map((s) => s.replace(/\[\[|\]\]/g, ''))
+      .join(' | ');
+
+    for (const rx of EXPLICIT_BAD_PHRASES) {
+      const m = rx.exec(combinedPlain);
+      if (m) {
+        declensionViolations.push(`${task.id} (${task.archetype}): pronađena greška "${m[0]}"`);
+      }
+    }
+
+    if (task.archetype === '3D') {
+      for (const m of combinedPlain.matchAll(/\b(\d+)\s+sekundi\b/gi)) {
+        const n = Number(m[1]);
+        if (isSingular1(n) || isPaucal234(n)) {
+          declensionViolations.push(`${task.id} (3D): neispravan padež "${m[0]}"`);
+        }
+      }
+    }
+
+    if (task.archetype === '5A') {
+      for (const m of combinedPlain.matchAll(/\b(\d+)\s+(strana|stabala)\b/gi)) {
+        const n = Number(m[1]);
+        const word = m[2].toLowerCase();
+        if (isPaucal234(n) || (word === 'stabala' && isSingular1(n))) {
+          declensionViolations.push(`${task.id} (5A): neispravan padež "${m[0]}"`);
+        }
+      }
+    }
+
+    if (task.archetype === '5C') {
+      for (const m of combinedPlain.matchAll(/\bsu\s+(\d+)\s+plave\b/gi)) {
+        const n = Number(m[1]);
+        if (!isPaucal234(n)) {
+          declensionViolations.push(`${task.id} (5C): neispravan padež "${m[0]}"`);
+        }
+      }
+    }
+  }
+
+  check(
+    `Padeži u 3D, 5A i 5C (${declensionTargets.length} zadataka): nula grešaka tipa "24 sekundi", "42 sekundi", "24 strana", "32 stabala", "su 1 plave", "su 6 plave"`,
+    declensionTargets.length === 300 && declensionViolations.length === 0,
+    declensionViolations.slice(0, 8).join('; ')
+  );
+
+  const tasksAFB12 = algebraTasks.filter((task) => task.archetype === 'AF-B1-2');
+  const afB12HintViolations = [];
+  for (const task of tasksAFB12) {
+    if (/oba\s+negativna/i.test(task.hint || '')) {
+      afB12HintViolations.push(`${task.id}: hint sadrži "oba negativna" (${task.hint})`);
+    }
+  }
+
+  check(
+    `Nagoveštaj u AF-B1-2 (${tasksAFB12.length} instanci): hint nigde ne sadrži pogrešno „oba negativna“`,
+    tasksAFB12.length === 100 && afB12HintViolations.length === 0,
+    afB12HintViolations.slice(0, 8).join('; ')
+  );
+}
 
 // ============================================================================
 // ZAVRŠNI IZVEŠTAJ

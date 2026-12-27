@@ -30,6 +30,31 @@ function getStatusLabel(status, script) {
   return t(UI_STRINGS.status[status] || UI_STRINGS.status.todo, script);
 }
 
+const SEARCH_STEM_ALIASES = {
+  pitagora: 'pitagor',
+  procenat: 'procen',
+  procenti: 'procen',
+  razlomak: 'razlom',
+  razlomci: 'razlom',
+  ugao: 'ugl',
+  trougao: 'trougl',
+  cetvorougao: 'cetvorougl',
+  mnogougao: 'mnogougl',
+  krug: 'krug',
+  kruznica: 'kruznic'
+};
+
+function matchesSearchToken(haystack, token) {
+  if (haystack.includes(token)) return true;
+  if (SEARCH_STEM_ALIASES[token] && haystack.includes(SEARCH_STEM_ALIASES[token])) {
+    return true;
+  }
+  if (token.length >= 6 && /[aeiou]$/.test(token)) {
+    return haystack.includes(token.slice(0, -1));
+  }
+  return false;
+}
+
 function topicMatchesFilters(topic, domain, level, state) {
   const status = getTopicStatus(state, topic.id);
   if (state.statusFilter !== 'all' && status !== state.statusFilter) {
@@ -42,7 +67,8 @@ function topicMatchesFilters(topic, domain, level, state) {
   const haystack = normalizeForSearch(
     `${topic.title} ${topic.grade} ${domain.title} ${level.name} ${domain.levels[level.id].code}`
   );
-  return haystack.includes(query);
+  const tokens = query.split(/\s+/).filter(Boolean);
+  return tokens.every((tok) => matchesSearchToken(haystack, tok));
 }
 
 function pickReadinessNote(overall) {
@@ -437,7 +463,8 @@ export function renderCurriculumStage(state, stats) {
 
 function renderByDomains(stage, state, stats) {
   const script = state.script;
-  const hasActiveFilter = state.statusFilter !== 'all' || state.searchQuery.trim().length > 0;
+  const hasSearchQuery = state.searchQuery.trim().length > 0;
+  const hasActiveFilter = state.statusFilter !== 'all' || hasSearchQuery;
 
   // 5 indeks-kartica oblasti na vrhu
   const tabsWrap = h('div', 'domain-tabs-wrap');
@@ -448,7 +475,7 @@ function renderByDomains(stage, state, stats) {
 
   for (const domain of DOMAINS) {
     const dStat = stats.byDomain[domain.id];
-    const isActive = !state.showAllDomains && state.activeDomain === domain.id;
+    const isActive = !state.showAllDomains && !hasSearchQuery && state.activeDomain === domain.id;
 
     // Izračunaj koliko tema u ovoj oblasti prolazi trenutni filter/pretragu
     let matchingInDomain = 0;
@@ -498,8 +525,8 @@ function renderByDomains(stage, state, stats) {
   tabsWrap.append(tabsGrid, toggleRow);
   stage.appendChild(tabsWrap);
 
-  // Koje oblasti prikazujemo ispod
-  const visibleDomains = state.showAllDomains
+  // Koje oblasti prikazujemo ispod (aktivna pretraga uvek obuhvata svih 5 oblasti)
+  const visibleDomains = state.showAllDomains || hasSearchQuery
     ? DOMAINS
     : DOMAINS.filter((d) => d.id === state.activeDomain);
 

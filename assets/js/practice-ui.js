@@ -1326,6 +1326,7 @@ export function createPracticeController(callbacks) {
   let triggerEl = null;
   let triggerSelector = null;
   let keydownBound = false;
+  let renderVersion = 0;
 
   function getRoot() {
     return document.getElementById('practice-modal-root');
@@ -1387,6 +1388,7 @@ export function createPracticeController(callbacks) {
       currentIndex: 0,
       selectedOptionId: null,
       inputValue: '',
+      inputError: null,
       hintOpen: false,
       checkedResult: null,
       results: [],
@@ -1395,6 +1397,7 @@ export function createPracticeController(callbacks) {
       statusApplied: null
     };
 
+    document.documentElement.classList.add('practice-modal-open');
     document.body.classList.add('practice-modal-open');
     setBackgroundInert(true);
 
@@ -1452,6 +1455,7 @@ export function createPracticeController(callbacks) {
       root.replaceChildren();
     }
 
+    document.documentElement.classList.remove('practice-modal-open');
     document.body.classList.remove('practice-modal-open');
     setBackgroundInert(false);
 
@@ -1480,6 +1484,19 @@ export function createPracticeController(callbacks) {
     if (task.kind === 'num' && String(rawAnswer).trim() === '') return;
 
     const result = checkTaskAnswer(task, rawAnswer);
+    const trimmedNum = task.kind === 'num' ? String(rawAnswer).trim() : '';
+    const isLoneSign = task.kind === 'num' && /^[-−]+$/.test(trimmedNum);
+
+    if (result.invalidFormat || isLoneSign) {
+      const errorMsg =
+        result.feedback || 'Unos mora biti broj (npr. [[12]], [[−4]] ili [[3,5]]).';
+      session.inputError = errorMsg;
+      render({ focusTarget: 'num-input', preserveScroll: true });
+      onAnnounce(t(errorMsg, getState().script));
+      return;
+    }
+
+    session.inputError = null;
     session.checkedResult = result;
     session.results.push({
       taskId: task.id,
@@ -1487,7 +1504,7 @@ export function createPracticeController(callbacks) {
       isCorrect: result.isCorrect
     });
 
-    render({ focusTarget: 'next-btn' });
+    render({ focusTarget: 'feedback', preserveScroll: true });
 
     const script = getState().script;
     const praise = UI_STRINGS.practice.correctPraises[session.currentIndex % UI_STRINGS.practice.correctPraises.length];
@@ -1548,6 +1565,7 @@ export function createPracticeController(callbacks) {
     session.currentIndex += 1;
     session.selectedOptionId = null;
     session.inputValue = '';
+    session.inputError = null;
     session.hintOpen = false;
     session.checkedResult = null;
     render({ focusTarget: 'auto' });
@@ -1648,12 +1666,21 @@ export function createPracticeController(callbacks) {
 
     // Enter proverava odgovor ili prelazi na sledeći zadatak
     if (event.key === 'Enter' && !event.shiftKey && !event.ctrlKey && !event.metaKey) {
-      // Ne presreći Enter ako je fokus na pomoćnom dugmetu (Zatvori, Nagoveštaj, Pismo)
+      // Ne presreći Enter ako je fokus na pomoćnom dugmetu (Zatvori, Nagoveštaj, Pismo, brzi tasteri)
       if (
         document.activeElement &&
         document.activeElement.matches(
-          '[data-practice-close], [data-practice-hint], [data-practice-script], [data-practice-mark-status]'
+          '[data-practice-close], [data-practice-hint], [data-practice-script], [data-practice-mark-status], [data-practice-toggle-sign], [data-practice-insert-comma]'
         )
+      ) {
+        return;
+      }
+
+      // Ako je fokus na mc4 opciji koja još nije izabrana, pusti Enter da je prvo nativno izabere
+      if (
+        document.activeElement &&
+        document.activeElement.matches('[data-practice-option]') &&
+        document.activeElement.getAttribute('data-practice-option') !== session.selectedOptionId
       ) {
         return;
       }
@@ -1710,8 +1737,11 @@ export function createPracticeController(callbacks) {
     latnBtn.textContent = 'Lat';
     latnBtn.addEventListener('click', () => {
       if (getState().script !== 'latn') {
+        const beforeVersion = renderVersion;
         onScriptChange('latn');
-        render({ focusTarget: 'script-latn' });
+        if (renderVersion === beforeVersion) {
+          render({ focusTarget: 'script-latn', preserveScroll: true });
+        }
       }
     });
 
@@ -1724,8 +1754,11 @@ export function createPracticeController(callbacks) {
     cyrlBtn.textContent = 'Ћир';
     cyrlBtn.addEventListener('click', () => {
       if (getState().script !== 'cyrl') {
+        const beforeVersion = renderVersion;
         onScriptChange('cyrl');
-        render({ focusTarget: 'script-cyrl' });
+        if (renderVersion === beforeVersion) {
+          render({ focusTarget: 'script-cyrl', preserveScroll: true });
+        }
       }
     });
 
@@ -1857,7 +1890,7 @@ export function createPracticeController(callbacks) {
         );
         hintBtn.addEventListener('click', () => {
           session.hintOpen = !session.hintOpen;
-          render({ focusTarget: 'hint-btn' });
+          render({ focusTarget: 'hint-btn', preserveScroll: true });
         });
         actionRow.appendChild(hintBtn);
       }
@@ -1956,6 +1989,7 @@ export function createPracticeController(callbacks) {
 
   function buildNumInput(task, script) {
     const isChecked = Boolean(session.checkedResult);
+    const hasError = !isChecked && Boolean(session.inputError);
     const wrap = h('div', 'practice-num-block');
 
     const label = h('label', 'practice-num-label', { for: 'practice-num-input' });
@@ -1966,31 +2000,71 @@ export function createPracticeController(callbacks) {
     const inputWrap = h(
       'div',
       `practice-num-input-wrap${
-        isChecked ? (session.checkedResult.isCorrect ? ' is-correct' : ' is-wrong') : ''
+        isChecked
+          ? session.checkedResult.isCorrect
+            ? ' is-correct'
+            : ' is-wrong'
+          : hasError
+            ? ' is-invalid'
+            : ''
       }`
     );
 
-    const input = h('input', 'practice-num-input', {
+    const inputAttrs = {
       id: 'practice-num-input',
       type: 'text',
-      inputmode: 'decimal',
+      inputmode: 'text',
       autocomplete: 'off',
+      autocapitalize: 'off',
+      autocorrect: 'off',
+      enterkeyhint: 'done',
       spellcheck: 'false',
       placeholder: t(task.inputPlaceholder || UI_STRINGS.practice.inputPlaceholderFallback, script)
-    });
+    };
+    if (hasError) {
+      inputAttrs['aria-invalid'] = 'true';
+      inputAttrs['aria-describedby'] = 'practice-num-error';
+    }
+
+    const input = h('input', 'practice-num-input', inputAttrs);
     input.value = session.inputValue;
     if (isChecked) {
       input.readOnly = true;
       input.setAttribute('aria-readonly', 'true');
     }
 
-    input.addEventListener('input', (event) => {
-      if (session.checkedResult) return;
-      session.inputValue = event.target.value;
+    const syncCheckBtnState = () => {
       const checkBtn = getRoot()?.querySelector('[data-practice-check]');
       if (checkBtn) {
         checkBtn.disabled = session.inputValue.trim().length === 0;
       }
+    };
+
+    const clearInlineError = () => {
+      if (!session.inputError) return;
+      session.inputError = null;
+      inputWrap.classList.remove('is-invalid');
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+      const errNode = wrap.querySelector('#practice-num-error');
+      if (errNode) {
+        errNode.remove();
+      }
+    };
+
+    const focusInputAtEnd = () => {
+      input.focus({ preventScroll: true });
+      const endPos = input.value.length;
+      if (typeof input.setSelectionRange === 'function') {
+        input.setSelectionRange(endPos, endPos);
+      }
+    };
+
+    input.addEventListener('input', (event) => {
+      if (session.checkedResult) return;
+      session.inputValue = event.target.value;
+      clearInlineError();
+      syncCheckBtnState();
     });
 
     inputWrap.appendChild(input);
@@ -2009,7 +2083,64 @@ export function createPracticeController(callbacks) {
       row.appendChild(unitBadge);
     }
 
+    if (!isChecked) {
+      const quickbar = h('div', 'practice-num-quickbar', {
+        role: 'group',
+        'aria-label': t(UI_STRINGS.practice.quickInputHint, script)
+      });
+
+      const signBtn = h('button', 'practice-sign-btn', {
+        type: 'button',
+        'data-practice-toggle-sign': 'true',
+        'aria-label': t(UI_STRINGS.practice.toggleSignAria, script)
+      });
+      signBtn.textContent = t(UI_STRINGS.practice.toggleSignLabel, script);
+      signBtn.addEventListener('click', () => {
+        if (session.checkedResult) return;
+        const raw = session.inputValue;
+        const nextValue = /^\s*[-−]/.test(raw)
+          ? raw.replace(/^\s*[-−]/, '')
+          : `-${raw.trimStart()}`;
+        session.inputValue = nextValue;
+        input.value = nextValue;
+        clearInlineError();
+        syncCheckBtnState();
+        focusInputAtEnd();
+      });
+
+      const commaBtn = h('button', 'practice-sign-btn practice-comma-btn', {
+        type: 'button',
+        'data-practice-insert-comma': 'true',
+        'aria-label': t(UI_STRINGS.practice.commaBtnAria, script)
+      });
+      commaBtn.textContent = ',';
+      commaBtn.addEventListener('click', () => {
+        if (session.checkedResult) return;
+        if (!session.inputValue.includes(',') && !session.inputValue.includes('.')) {
+          const nextValue = `${session.inputValue},`;
+          session.inputValue = nextValue;
+          input.value = nextValue;
+          clearInlineError();
+          syncCheckBtnState();
+        }
+        focusInputAtEnd();
+      });
+
+      quickbar.append(signBtn, commaBtn);
+      row.appendChild(quickbar);
+    }
+
     wrap.append(label, row);
+
+    if (hasError) {
+      const errEl = h('p', 'practice-num-error', {
+        id: 'practice-num-error',
+        role: 'alert'
+      });
+      renderPracticeRichText(errEl, session.inputError, script);
+      wrap.appendChild(errEl);
+    }
+
     return wrap;
   }
 
@@ -2021,7 +2152,7 @@ export function createPracticeController(callbacks) {
     const fbCard = h(
       'div',
       `practice-feedback-card ${isCorrect ? 'practice-feedback-card--correct' : 'practice-feedback-card--wrong'}`,
-      { role: 'status', 'aria-live': 'polite' }
+      { role: 'status', 'aria-live': 'polite', tabindex: '-1' }
     );
 
     const fbHead = h('div', 'practice-feedback-head');
@@ -2239,6 +2370,29 @@ export function createPracticeController(callbacks) {
     const root = getRoot();
     if (!root) return;
 
+    if (focusTarget === 'num-input') {
+      const numInput = root.querySelector('#practice-num-input');
+      if (numInput && !numInput.readOnly) {
+        numInput.focus({ preventScroll: true });
+        const endPos = numInput.value.length;
+        if (typeof numInput.setSelectionRange === 'function') {
+          numInput.setSelectionRange(endPos, endPos);
+        }
+        return;
+      }
+    }
+
+    if (focusTarget === 'feedback') {
+      const fbCard = root.querySelector('.practice-feedback-card');
+      if (fbCard) {
+        fbCard.focus({ preventScroll: true });
+        if (typeof fbCard.scrollIntoView === 'function') {
+          fbCard.scrollIntoView({ block: 'nearest' });
+        }
+        return;
+      }
+    }
+
     if (focusTarget === 'next-btn') {
       const nextBtn = root.querySelector('[data-practice-next]');
       if (nextBtn) {
@@ -2300,14 +2454,20 @@ export function createPracticeController(callbacks) {
     }
   }
 
-  function render({ focusTarget = null } = {}) {
+  function render({ focusTarget = null, preserveScroll = false } = {}) {
     const root = getRoot();
     if (!root) return;
+
+    renderVersion += 1;
 
     if (!session) {
       root.replaceChildren();
       return;
     }
+
+    const prevScrollTop = preserveScroll
+      ? root.querySelector('.practice-backdrop')?.scrollTop || 0
+      : 0;
 
     const script = getState().script;
     root.replaceChildren();
@@ -2342,6 +2502,10 @@ export function createPracticeController(callbacks) {
     backdrop.appendChild(dialog);
     root.appendChild(backdrop);
 
+    if (preserveScroll && prevScrollTop > 0) {
+      backdrop.scrollTop = prevScrollTop;
+    }
+
     if (focusTarget) {
       applyFocus(focusTarget);
     }
@@ -2349,7 +2513,14 @@ export function createPracticeController(callbacks) {
 
   function syncScript() {
     if (!session) return;
-    render({ focusTarget: null });
+    const activeScriptBtn = document.activeElement?.getAttribute?.('data-practice-script');
+    const focusTarget =
+      activeScriptBtn === 'latn'
+        ? 'script-latn'
+        : activeScriptBtn === 'cyrl'
+          ? 'script-cyrl'
+          : null;
+    render({ focusTarget, preserveScroll: true });
   }
 
   return {

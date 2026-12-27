@@ -685,7 +685,7 @@
   background: var(--paper-card);
   border: var(--border-ink);
   border-radius: var(--radius-sm);
-  font-size: 0.9rem;
+  font-size: 1rem;
   color: var(--ink);
 }
 
@@ -1756,6 +1756,7 @@
 }
 
 /* ---------- 9. Studio za vežbanje (Faza 2 — Modalni list radne sveske) ---------- */
+html.practice-modal-open,
 body.practice-modal-open {
   overflow: hidden;
 }
@@ -1803,6 +1804,7 @@ body.practice-modal-open {
   justify-content: center;
   padding: clamp(0.75rem, 3vw, 2rem);
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -2217,6 +2219,11 @@ body.practice-modal-open {
   color: var(--lvl-adv-text);
 }
 
+.practice-num-input-wrap.is-invalid .practice-num-input {
+  background: #FFF7F5;
+  border-color: var(--lvl-adv-border);
+}
+
 .practice-num-unit {
   font-family: var(--font-mono);
   font-size: 0.98rem;
@@ -2229,6 +2236,62 @@ body.practice-modal-open {
   min-height: 54px;
   display: inline-flex;
   align-items: center;
+}
+
+.practice-num-quickbar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+
+.practice-sign-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 52px;
+  min-height: 54px;
+  padding: 0.45rem 0.85rem;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-mono);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  touch-action: manipulation;
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press);
+}
+
+.practice-comma-btn {
+  min-width: 48px;
+  font-size: 1.3rem;
+}
+
+.practice-sign-btn:hover {
+  background: var(--domain-soft, var(--paper-tint));
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.practice-sign-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.practice-num-error {
+  margin-top: 0.2rem;
+  padding: 0.55rem 0.85rem;
+  background: var(--lvl-adv-bg);
+  border: 1.8px solid var(--lvl-adv-border);
+  border-left: 4px solid var(--lvl-adv-border);
+  border-radius: var(--radius-sm);
+  color: var(--lvl-adv-text);
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 /* Topla rukopisna kartica za nagoveštaj */
@@ -2284,6 +2347,10 @@ body.practice-modal-open {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+
+.practice-feedback-card:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .practice-feedback-card--correct {
@@ -2693,6 +2760,15 @@ body.practice-modal-open {
 
   .practice-kb-tip {
     display: none;
+  }
+
+  .practice-num-input-wrap {
+    flex: 1 1 180px;
+    max-width: 100%;
+  }
+
+  .practice-sign-btn {
+    min-height: 48px;
   }
 
   .practice-feedback-detail {

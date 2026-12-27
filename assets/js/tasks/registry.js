@@ -18,14 +18,26 @@ export const TASKS_PHASE = {
 const UNIT_ALIASES = {
   din: ['din', 'din.', 'dinara', 'dinar', 'rsd'],
   dinara: ['din', 'din.', 'dinara', 'dinar', 'rsd'],
+  dinar: ['din', 'din.', 'dinara', 'dinar', 'rsd'],
   '%': ['%', 'posto', 'odsto'],
   strana: ['strana', 'strane', 'stranu', 'str', 'str.'],
+  strane: ['strana', 'strane', 'stranu', 'str', 'str.'],
+  stranu: ['strana', 'strane', 'stranu', 'str', 'str.'],
   učenika: ['učenika', 'ucenika', 'učenik', 'ucenik'],
+  učenik: ['učenika', 'ucenika', 'učenik', 'ucenik'],
   poena: ['poena', 'poen', 'bodova', 'bod'],
+  poen: ['poena', 'poen', 'bodova', 'bod'],
   stabala: ['stabala', 'stablo', 'stabla'],
+  stabla: ['stabala', 'stablo', 'stabla'],
+  stablo: ['stabala', 'stablo', 'stabla'],
   minuta: ['minuta', 'minut', 'min', 'min.'],
-  sekundi: ['sekundi', 'sekunda', 'sekunde', 'sek', 'sek.', 's'],
+  minut: ['minuta', 'minut', 'min', 'min.'],
+  sekundi: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
+  sekunde: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
+  sekundu: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
+  sekunda: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
   dana: ['dana', 'dan'],
+  dan: ['dana', 'dan'],
   '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', 'stepeni', 'stepena', 'stepen'],
   c: ['°c', '° c', 'c', '°ц', '° ц', 'ц']
 };
@@ -413,12 +425,13 @@ export function generateLevelSession(domainId, levelId, count = 10) {
 
 /**
  * Proverava odgovor učenika i vraća tačan deterministički rezultat sa pedagoškom povratnom porukom.
- * @returns {{ isCorrect: boolean, normalizedUser: string, expectedDisplay: string, feedback: string }}
+ * @returns {{ isCorrect: boolean, invalidFormat: boolean, normalizedUser: string, expectedDisplay: string, feedback: string }}
  */
 export function checkTaskAnswer(task, rawAnswer) {
   if (!task || typeof task !== 'object') {
     return {
       isCorrect: false,
+      invalidFormat: true,
       normalizedUser: '',
       expectedDisplay: '',
       feedback: 'Zadatak nije ispravno učitan.'
@@ -435,6 +448,7 @@ export function checkTaskAnswer(task, rawAnswer) {
     if (!chosenOpt) {
       return {
         isCorrect: false,
+        invalidFormat: true,
         normalizedUser: '',
         expectedDisplay,
         feedback: 'Izaberi jedan od četiri ponuđena odgovora.'
@@ -449,6 +463,7 @@ export function checkTaskAnswer(task, rawAnswer) {
 
     return {
       isCorrect,
+      invalidFormat: false,
       normalizedUser: chosenOpt.label,
       expectedDisplay,
       feedback
@@ -464,6 +479,7 @@ export function checkTaskAnswer(task, rawAnswer) {
     if (parsed?.empty) {
       return {
         isCorrect: false,
+        invalidFormat: true,
         normalizedUser: '',
         expectedDisplay,
         feedback: 'Unesi broj kao odgovor.'
@@ -471,11 +487,21 @@ export function checkTaskAnswer(task, rawAnswer) {
     }
 
     if (!parsed || !parsed.rational) {
+      const cleaned = stripOptionalUnit(rawStr.replace(/\[\[|\]\]/g, '').trim(), unit);
+      let feedback;
+      if (/^[\s+\-−–—]+$/.test(cleaned)) {
+        feedback = 'Posle znaka minus upiši i cifre broja (npr. −5).';
+      } else if (/^[+\-−–—]?\s*\d+\s*\/\s*0+$/.test(cleaned)) {
+        feedback = 'Imenilac razlomka ne može biti 0.';
+      } else {
+        feedback = 'Unos mora biti ispravan broj (npr. [[12]], [[−4]] ili [[3,5]]).';
+      }
       return {
         isCorrect: false,
+        invalidFormat: true,
         normalizedUser: rawStr.trim(),
         expectedDisplay,
-        feedback: 'Unos mora biti broj (npr. [[12]], [[−4]] ili [[3,5]]).'
+        feedback
       };
     }
 
@@ -483,6 +509,7 @@ export function checkTaskAnswer(task, rawAnswer) {
     if (!expectedRat) {
       return {
         isCorrect: false,
+        invalidFormat: false,
         normalizedUser: parsed.normalizedUser,
         expectedDisplay,
         feedback: 'Nije moguće proveriti odgovor za ovaj zadatak.'
@@ -508,6 +535,7 @@ export function checkTaskAnswer(task, rawAnswer) {
 
     return {
       isCorrect,
+      invalidFormat: false,
       normalizedUser: parsed.normalizedUser,
       expectedDisplay,
       feedback
@@ -516,6 +544,7 @@ export function checkTaskAnswer(task, rawAnswer) {
 
   return {
     isCorrect: false,
+    invalidFormat: true,
     normalizedUser: '',
     expectedDisplay: task.answer?.display ?? '',
     feedback: 'Nepoznat tip zadatka.'

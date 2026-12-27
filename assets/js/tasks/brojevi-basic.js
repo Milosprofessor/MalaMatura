@@ -133,6 +133,20 @@ function reducedFracKey(num, den) {
 }
 
 /**
+ * Srpska promena imenica/fraza uz brojeve:
+ * 11–19 → form5; završava se na 1 → form1; na 2–4 → form234; ostalo → form5.
+ */
+function pluralSr(n, form1, form234, form5) {
+  const abs = Math.abs(Math.trunc(n));
+  const last2 = abs % 100;
+  const last1 = abs % 10;
+  if (last2 >= 11 && last2 <= 19) return form5;
+  if (last1 === 1) return form1;
+  if (last1 >= 2 && last1 <= 4) return form234;
+  return form5;
+}
+
+/**
  * Gradi tačno 4 jedinstvene opcije (a, b, c, d) za mc4 zadatak.
  * Garantuje jedinstvenost i po valueKey i po tekstu (label).
  */
@@ -354,7 +368,7 @@ function gen1A() {
       numericValue: n,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 305 064',
+    inputPlaceholder: 'Upiši broj...',
     hint: 'Razdvoji broj na klasu hiljada (levo) i klasu jedinica (desno). Klasa jedinica uvek mora imati tačno tri cifre — na prazna mesta upiši nulu.',
     steps: [
       `Klasa hiljada (deo pre reči hiljada/hiljade): „${thousandsWords}“ → [[${thousands}]].`,
@@ -765,7 +779,7 @@ function gen2A() {
         numericValue: ans,
         unit: ''
       },
-      inputPlaceholder: 'Npr. −7',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Množenje uvek ima prednost nad oduzimanjem — prvo izračunaj proizvod, a tek onda oduzmi!',
       steps: [
         `Prvo izračunamo proizvod: [[${b} · ${c} = ${prod}]].`,
@@ -805,7 +819,7 @@ function gen2A() {
         numericValue: ans,
         unit: ''
       },
-      inputPlaceholder: 'Npr. 14',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Prvo izračunaj vrednost u zagradi, zatim pomnoži, a tek na kraju oduzmi.',
       steps: [
         `Prvo računamo u zagradi: [[${c} − ${d} = ${fmtInt(inside)}]].`,
@@ -840,7 +854,7 @@ function gen2A() {
       numericValue: ans,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 15',
+    inputPlaceholder: 'Upiši broj...',
     hint: 'Prvo izračunaj i množenje i deljenje, pa tek onda saberi i oduzmi s leva nadesno.',
     steps: [
       `Izračunamo množenje i deljenje: [[${b} · ${c} = ${prod}]] i [[${d} : ${e} = ${q}]].`,
@@ -1031,20 +1045,25 @@ function gen2C() {
       const trapNum = p + r;
       const trapDen = q + s;
       const tg = gcd(trapNum, trapDen);
-      const disp = fmtFrac(trapNum, trapDen);
+      const redNum = trapNum / tg;
+      const redDen = trapDen / tg;
+      const disp = fmtFrac(redNum, redDen);
       distractorPool.push({
         label: `[[${disp}]]`,
-        valueKey: reducedFracKey(trapNum / tg, trapDen / tg),
+        valueKey: reducedFracKey(redNum, redDen),
         mistakeNote:
           'Razlomci se NE sabiraju tako što se posebno saberu brojioci i imenioci! Prvo ih svedi na zajednički imenilac.'
       });
     } else if (p !== r && q !== s) {
       const trapNum = Math.abs(p - r);
       const trapDen = Math.abs(q - s);
-      const disp = fmtFrac(trapNum, trapDen);
+      const tg = gcd(trapNum, trapDen);
+      const redNum = trapNum / tg;
+      const redDen = trapDen / tg;
+      const disp = fmtFrac(redNum, redDen);
       distractorPool.push({
         label: `[[${disp}]]`,
-        valueKey: reducedFracKey(trapNum, trapDen),
+        valueKey: reducedFracKey(redNum, redDen),
         mistakeNote:
           'Razlomci se NE oduzimaju tako što se posebno oduzmu brojioci i imenioci! Prvo ih svedi na zajednički imenilac.'
       });
@@ -1158,7 +1177,7 @@ function gen2D() {
         numericValue: Number(ansStr.replace(',', '.')),
         unit: ''
       },
-      inputPlaceholder: 'Npr. 8,55',
+      inputPlaceholder: 'Upiši broj...',
       hint: `Zapiši ceo broj kao [[${whole},00]] pa potpiši zarez ispod zareza.`,
       steps: [
         `Zapišemo oba broja sa dve decimale: [[${whole},00 − ${subStr}]].`,
@@ -1194,7 +1213,7 @@ function gen2D() {
         numericValue: Number(ansStr.replace(',', '.')),
         unit: ''
       },
-      inputPlaceholder: 'Npr. 7,15',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Izjednači broj decimala dopisivanjem nule na kraju prvog broja, pa saberi zarez ispod zareza.',
       steps: [
         `Dopišemo nulu prvom broju da oba imaju po dve decimale: [[${fmtScaledDecimal(aTen, 2)} + ${bStr}]].`,
@@ -1228,7 +1247,7 @@ function gen2D() {
         numericValue: Number(ansStr.replace(',', '.')),
         unit: ''
       },
-      inputPlaceholder: 'Npr. 0,24',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Pomnoži brojeve kao da nema zareza, a zatim u proizvodu odvoj ukupno dve decimale s desna nalevo.',
       steps: [
         `Pomnožimo kao prirodne brojeve: [[${aTenths} · ${bTenths} = ${ansHundredths}]].`,
@@ -1265,7 +1284,7 @@ function gen2D() {
         numericValue: Number(ansStr.replace(',', '.')),
         unit: ''
       },
-      inputPlaceholder: 'Npr. 0,7',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Podeli kao prirodne brojeve i pazi gde stavljaš decimalni zarez (čim pređeš zarez u deljeniku, stavi zarez u količniku).',
       steps: [
         `Posmatrajmo [[${divStr}]] kao [[${safeDividend}]] desetih delova.`,
@@ -1298,7 +1317,7 @@ function gen2D() {
       numericValue: safeQ,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 9',
+    inputPlaceholder: 'Upiši broj...',
     hint: 'Pomnoži i deljenik i delilac sa [[10]] da delilac postane ceo broj, pa tek onda podeli.',
     steps: [
       `Pomerimo zarez za jedno mesto udesno u oba broja (množimo sa [[10]]): [[${divStr} : ${dsrStr} = ${safeDividend} : ${divisorTenths}]].`,
@@ -1750,7 +1769,7 @@ function gen3C() {
       numericValue: ans,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 12',
+    inputPlaceholder: 'Upiši broj...',
     hint: 'Rastavi oba broja na proste činioce, pa pomnoži samo zajedničke proste činioce (one koji se pojavljuju u oba broja).',
     steps: [
       `Rastavimo oba broja na proste činioce: [[${a} = ${pfA.join(' · ')}]] i [[${b} = ${pfB.join(' · ')}]].`,
@@ -1779,19 +1798,28 @@ const NZS_PAIRS = (() => {
 
 const NZS_CONTEXTS = [
   {
-    makePrompt: (a, b) =>
-      `Dva autobusa polaze sa iste stanice u isto vreme: prvi na svakih [[${a}]] minuta, a drugi na svakih [[${b}]] minuta. Posle koliko najmanje minuta će ponovo poći u isto vreme?`,
-    unit: 'minuta'
+    makePrompt: (a, b) => {
+      const everyA = `${pluralSr(a, 'svaki', 'svaka', 'svakih')} [[${a}]] ${pluralSr(a, 'minut', 'minuta', 'minuta')}`;
+      const everyB = `${pluralSr(b, 'svaki', 'svaka', 'svakih')} [[${b}]] ${pluralSr(b, 'minut', 'minuta', 'minuta')}`;
+      return `Dva autobusa polaze sa iste stanice u isto vreme: prvi na ${everyA}, a drugi na ${everyB}. Posle koliko najmanje minuta će ponovo poći u isto vreme?`;
+    },
+    optionUnit: (n) => pluralSr(n, 'minut', 'minuta', 'minuta'),
+    afterUnit: (n) => pluralSr(n, 'minuta', 'minuta', 'minuta')
   },
   {
-    makePrompt: (a, b) =>
-      `Dva semafora su se istovremeno upalila zeleno: prvi se pali zeleno na svakih [[${a}]] sekundi, a drugi na svakih [[${b}]] sekundi. Posle koliko najmanje sekundi će se ponovo istovremeno upaliti zeleno?`,
-    unit: 'sekundi'
+    makePrompt: (a, b) => {
+      const everyA = `${pluralSr(a, 'svaku', 'svake', 'svakih')} [[${a}]] ${pluralSr(a, 'sekundu', 'sekunde', 'sekundi')}`;
+      const everyB = `${pluralSr(b, 'svaku', 'svake', 'svakih')} [[${b}]] ${pluralSr(b, 'sekundu', 'sekunde', 'sekundi')}`;
+      return `Dva semafora su se istovremeno upalila zeleno: prvi se pali zeleno na ${everyA}, a drugi na ${everyB}. Posle koliko najmanje sekundi će se ponovo istovremeno upaliti zeleno?`;
+    },
+    optionUnit: (n) => pluralSr(n, 'sekundu', 'sekunde', 'sekundi'),
+    afterUnit: (n) => pluralSr(n, 'sekunde', 'sekunde', 'sekundi')
   },
   {
     makePrompt: (a, b) =>
       `Marko ide na trening svakog [[${a}]]. dana, a Luka svakog [[${b}]]. dana. Ako su danas zajedno na treningu, posle koliko najmanje dana će ponovo imati trening istog dana?`,
-    unit: 'dana'
+    optionUnit: (n) => pluralSr(n, 'dan', 'dana', 'dana'),
+    afterUnit: (n) => pluralSr(n, 'dana', 'dana', 'dana')
   }
 ];
 
@@ -1800,7 +1828,7 @@ function gen3D() {
   const ctx = pick(NZS_CONTEXTS);
   const sum = a + b;
   const prod = a * b;
-  const fmtOpt = (val) => `[[${fmtInt(val)}]] ${ctx.unit}`;
+  const fmtOpt = (val) => `[[${fmtInt(val)}]] ${ctx.optionUnit(val)}`;
 
   const { options, correctOptionId } = buildMc4Options(
     { label: fmtOpt(l), valueKey: l },
@@ -1838,14 +1866,14 @@ function gen3D() {
     answer: {
       display: fmtOpt(l),
       numericValue: l,
-      unit: ctx.unit
+      unit: ctx.optionUnit(l)
     },
     inputPlaceholder: '',
     hint: 'Traži se prvi sledeći trenutak koji je deljiv i sa prvim i sa drugim brojem — dakle najmanji zajednički sadržalac (NZS).',
     steps: [
       `Tražimo NZS([[${a}]], [[${b}]]).`,
       `Rastavimo brojeve na proste činioce: [[${a} = ${pfA.join(' · ')}]] i [[${b} = ${pfB.join(' · ')}]].`,
-      `Uzimamo sve činioce sa najvećim brojem ponavljanja (ili [[(${a} · ${b}) : ${g}]]), pa je NZS([[${a}]], [[${b}]]) = [[${l}]], odnosno [[${l}]] ${ctx.unit}.`
+      `Uzimamo sve činioce sa najvećim brojem ponavljanja (ili [[(${a} · ${b}) : ${g}]]), pa je NZS([[${a}]], [[${b}]]) = [[${l}]], odnosno posle [[${l}]] ${ctx.afterUnit(l)}.`
     ]
   };
 }
@@ -2100,7 +2128,7 @@ function gen4B() {
         numericValue: ans,
         unit: ''
       },
-      inputPlaceholder: 'Npr. 15',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Apsolutna vrednost je rastojanje broja od nule — za svaki broj različit od nule ona je uvek pozitivan broj.',
       steps: [
         `Izračunamo apsolutne vrednosti: [[|−${a}| = ${a}]] i [[|−${b}| = ${b}]].`,
@@ -2131,7 +2159,7 @@ function gen4B() {
         numericValue: ans,
         unit: ''
       },
-      inputPlaceholder: 'Npr. 6',
+      inputPlaceholder: 'Upiši broj...',
       hint: 'Prvo zameni svaku apsolutnu vrednost odgovarajućim nenegativnim brojem, a minus IZMEĐU njih ostaje!',
       steps: [
         `Odredimo apsolutne vrednosti: [[|−${a}| = ${a}]] i [[${negSecond ? `|−${b}|` : `|${b}|`} = ${b}]].`,
@@ -2164,7 +2192,7 @@ function gen4B() {
       numericValue: ans,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 11',
+    inputPlaceholder: 'Upiši broj...',
     hint: 'Prvo izračunaj izraz UNUTAR znaka apsolutne vrednosti, pa tek onda uzmi njegovu apsolutnu vrednost!',
     steps: [
       `Izračunamo vrednost unutar prve apsolutne vrednosti: [[−${a} + ${b} = ${fmtInt(inside)}]].`,
@@ -2378,31 +2406,27 @@ const TOPIC_5 = 'brojevi-operacije:basic:5';
 const PCT_5A_CONTEXTS = [
   {
     bases: [80, 120, 160, 200, 240, 280, 300, 320, 400],
+    unitForms: ['strana', 'strane', 'strana'],
     makePrompt: (b, p) =>
-      `Knjiga ima [[${fmtInt(b)}]] strana. Milica je pročitala [[${p}%]] knjige. Koliko strana je pročitala?`,
-    unit: 'strana',
-    placeholder: 'Npr. 60'
+      `Knjiga ima [[${fmtInt(b)}]] ${pluralSr(b, 'strana', 'strane', 'strana')}. Milica je pročitala [[${p}%]] knjige. Koliko strana je pročitala?`
   },
   {
     bases: [100, 120, 200, 240, 300, 400, 500, 600],
+    unitForms: ['učenik', 'učenika', 'učenika'],
     makePrompt: (b, p) =>
-      `U školi ima [[${fmtInt(b)}]] učenika. Na ekskurziju ide [[${p}%]] učenika. Koliko učenika ide na ekskurziju?`,
-    unit: 'učenika',
-    placeholder: 'Npr. 90'
+      `U školi ima [[${fmtInt(b)}]] ${pluralSr(b, 'učenik', 'učenika', 'učenika')}. Na ekskurziju ide [[${p}%]] učenika. Koliko učenika ide na ekskurziju?`
   },
   {
     bases: [20, 40, 60, 80, 100, 120, 200],
+    unitForms: ['poen', 'poena', 'poena'],
     makePrompt: (b, p) =>
-      `Test iz matematike nosi ukupno [[${fmtInt(b)}]] poena. Stefan je osvojio [[${p}%]] poena. Koliko poena je osvojio Stefan?`,
-    unit: 'poena',
-    placeholder: 'Npr. 30'
+      `Test iz matematike nosi ukupno [[${fmtInt(b)}]] ${pluralSr(b, 'poen', 'poena', 'poena')}. Stefan je osvojio [[${p}%]] poena. Koliko poena je osvojio Stefan?`
   },
   {
     bases: [80, 120, 160, 200, 240, 300, 400, 500],
+    unitForms: ['stablo', 'stabla', 'stabala'],
     makePrompt: (b, p) =>
-      `U voćnjaku je zasađeno [[${fmtInt(b)}]] stabala, a [[${p}%]] čine jabuke. Koliko stabala jabuka ima u voćnjaku?`,
-    unit: 'stabala',
-    placeholder: 'Npr. 45'
+      `U voćnjaku je zasađeno [[${fmtInt(b)}]] ${pluralSr(b, 'stablo', 'stabla', 'stabala')}, a [[${p}%]] čine jabuke. Koliko stabala jabuka ima u voćnjaku?`
   }
 ];
 
@@ -2423,6 +2447,7 @@ function gen5A() {
   }
 
   const [b, p, ans] = pick(validPairs);
+  const ansUnit = pluralSr(ans, ...ctx.unitForms);
 
   return {
     id: nextTaskId(TOPIC_5, '5A'),
@@ -2436,14 +2461,14 @@ function gen5A() {
     answer: {
       display: fmtInt(ans),
       numericValue: ans,
-      unit: ctx.unit
+      unit: ansUnit
     },
-    inputPlaceholder: ctx.placeholder,
+    inputPlaceholder: 'Upiši broj...',
     hint: `Zapiši [[${p}%]] kao razlomak [[${p}/100]], pa pomnoži sa [[${fmtInt(b)}]].`,
     steps: [
       `Procenat zapisujemo kao razlomak: [[${p}% = ${p}/100]].`,
       `Računamo deo celine: [[(${p}/100) · ${fmtInt(b)} = (${p} · ${fmtInt(b)}) : 100 = ${fmtInt(ans)}]].`,
-      `Konačan odgovor je [[${fmtInt(ans)}]] ${ctx.unit}.`
+      `Konačan odgovor je [[${fmtInt(ans)}]] ${ansUnit}.`
     ]
   };
 }
@@ -2601,8 +2626,15 @@ const CONTEXTS_5C = [
   },
   {
     allowedWholes: [10, 20, 25, 50, 200],
-    makePrompt: (w, part) =>
-      `U kutiji ima [[${w}]] kuglica, od čega su [[${part}]] plave. Koji procenat kuglica u kutiji čine plave kuglice?`
+    makePrompt: (w, part) => {
+      const blueClause = pluralSr(
+        part,
+        `od čega je [[${part}]] plava`,
+        `od čega su [[${part}]] plave`,
+        `od čega je [[${part}]] plavih`
+      );
+      return `U kutiji ima [[${w}]] kuglica, ${blueClause}. Koji procenat kuglica u kutiji čine plave kuglice?`;
+    }
   },
   {
     allowedWholes: [20, 25, 50, 200],

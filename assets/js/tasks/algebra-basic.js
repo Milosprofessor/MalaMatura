@@ -328,7 +328,7 @@ function genB1_1() {
         numericValue: ans,
         unit: ''
       },
-      inputPlaceholder: 'Npr. −7',
+      inputPlaceholder: 'Upiši broj...',
       hint: `Zameni [[x]] brojem [[${fmtInt(x0)}]] (negativan broj stavi u zagradu), prvo pomnoži, pa zatim saberi ili oduzmi.`,
       steps: [
         `U izraz [[${expr}]] zamenimo [[x = ${fmtInt(x0)}]]: [[${a} · ${fmtAfterOp(x0)} ${bTail}]].`,
@@ -361,7 +361,7 @@ function genB1_1() {
       numericValue: ans,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 14',
+    inputPlaceholder: 'Upiši broj...',
     hint: `Zameni [[x = ${fmtInt(x0)}]], prvo izračunaj proizvod [[${a} · ${fmtAfterOp(x0)}]], pa pazi na predznak pri oduzimanju.`,
     steps: [
       `U izraz [[${expr}]] zamenimo [[x = ${fmtInt(x0)}]]: [[${fmtInt(b)} − ${a} · ${fmtAfterOp(x0)}]].`,
@@ -448,7 +448,7 @@ function genB1_2() {
       unit: ''
     },
     inputPlaceholder: '',
-    hint: `Zameni oba negativna broja u zagradama i seti se pravila da minus ispred minusa daje plus.`,
+    hint: 'Negativne brojeve pri zameni obavezno stavi u zagradu i zapamti da minus puta minus daje plus.',
     steps: [
       `Zamenimo [[x = ${fmtInt(x0)}]] i [[y = ${fmtInt(y0)}]]: [[${a} · ${fmtAfterOp(x0)} − ${b} · (${fmtInt(y0)})]].`,
       `Izračunamo oba proizvoda: [[${a} · ${fmtAfterOp(x0)} = ${fmtInt(ax)}]] i [[${b} · (${fmtInt(y0)}) = ${fmtInt(by)}]].`,
@@ -961,7 +961,7 @@ function genB3_1() {
       numericValue: x0,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 4',
+    inputPlaceholder: 'Upiši broj...',
     hint: `Prebaci slobodan broj [[${fmtInt(b)}]] na desnu stranu jednačine uz promenu znaka, a zatim podeli obe strane sa [[${a}]].`,
     steps: [
       `Prebacimo [[${fmtInt(b)}]] na desnu stranu uz promenu znaka: [[${a}x = ${fmtInt(c)} ${moveOp}]].`,
@@ -1000,7 +1000,7 @@ function genB3_2() {
       numericValue: x0,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 5',
+    inputPlaceholder: 'Upiši broj...',
     hint: `Prvo podeli obe strane jednačine sa [[${a}]] da ostane samo izraz u zagradi [[${innerExpr}]].`,
     steps: [
       `Podelimo obe strane jednačine sa [[${a}]]: [[${innerExpr} = ${fmtInt(c)} : ${a}]].`,
@@ -1137,7 +1137,7 @@ function genB3_4() {
         numericValue: x0,
         unit: ''
       },
-      inputPlaceholder: 'Npr. 8',
+      inputPlaceholder: 'Upiši broj...',
       hint: `Označi zamišljeni broj sa [[x]] i prevedi rečenicu u jednačinu [[${eq}]].`,
       steps: [
         `Neka je [[x]] zamišljeni broj. Prema tekstu zadatka postavljamo jednačinu: [[${eq}]].`,
@@ -1170,7 +1170,7 @@ function genB3_4() {
       numericValue: x0,
       unit: 'dinara'
     },
-    inputPlaceholder: 'Npr. 120',
+    inputPlaceholder: 'Upiši broj...',
     hint: `Označi cenu jedne sveske sa [[x]]. Prvo od ukupnog iznosa oduzmi cenu olovke, pa ostatak podeli sa [[${a}]].`,
     steps: [
       `Neka je [[x]] cena jedne sveske (u dinarima). Postavljamo jednačinu: [[${eq}]].`,
@@ -1552,7 +1552,7 @@ function genB5_1() {
         numericValue: y0,
         unit: ''
       },
-      inputPlaceholder: 'Npr. −2',
+      inputPlaceholder: 'Upiši broj...',
       hint: `Na [[x]]-osi pronađi broj [[${fmtInt(x0)}]], kreni vertikalno do nacrtane prave, pa sa te tačke očitaj vrednost na [[y]]-osi.`,
       steps: [
         `Na horizontalnoj [[x]]-osi pronađemo vrednost [[x = ${fmtInt(x0)}]].`,
@@ -1586,7 +1586,7 @@ function genB5_1() {
       numericValue: x0,
       unit: ''
     },
-    inputPlaceholder: 'Npr. 2',
+    inputPlaceholder: 'Upiši broj...',
     hint: `Na [[y]]-osi pronađi broj [[${fmtInt(y0)}]], kreni horizontalno do nacrtane prave, pa očitaj vrednost na [[x]]-osi.`,
     steps: [
       `Na vertikalnoj [[y]]-osi pronađemo vrednost [[y = ${fmtInt(y0)}]].`,
@@ -1830,7 +1830,7 @@ function genB5_3() {
       numericValue: targetTemp,
       unit: '°C'
     },
-    inputPlaceholder: 'Npr. 18',
+    inputPlaceholder: 'Upiši broj...',
     hint,
     steps
   };
