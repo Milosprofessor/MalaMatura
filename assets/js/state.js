@@ -12,6 +12,47 @@ const VALID_LEVELS = new Set(['basic', 'intermediate', 'advanced']);
 const VALID_FILTERS = new Set(['all', 'todo', 'practicing', 'mastered']);
 const VALID_STATUSES = new Set(STATUS_ORDER);
 
+function createEmptyPracticeStats() {
+  return {
+    attempted: 0,
+    correct: 0,
+    sessionsCompleted: 0,
+    bestCorrect: 0,
+    bestTotal: 0,
+    lastCorrect: 0,
+    lastTotal: 0
+  };
+}
+
+function sanitizeNonNegInt(value) {
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return 0;
+  return Math.floor(num);
+}
+
+function sanitizePracticeEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const attempted = sanitizeNonNegInt(entry.attempted);
+  const correct = Math.min(attempted, sanitizeNonNegInt(entry.correct));
+  const sessionsCompleted = sanitizeNonNegInt(entry.sessionsCompleted);
+  const bestTotal = sanitizeNonNegInt(entry.bestTotal);
+  const bestCorrect = Math.min(bestTotal, sanitizeNonNegInt(entry.bestCorrect));
+  const lastTotal = sanitizeNonNegInt(entry.lastTotal);
+  const lastCorrect = Math.min(lastTotal, sanitizeNonNegInt(entry.lastCorrect));
+
+  if (attempted === 0 && sessionsCompleted === 0) return null;
+
+  return {
+    attempted,
+    correct,
+    sessionsCompleted,
+    bestCorrect,
+    bestTotal,
+    lastCorrect,
+    lastTotal
+  };
+}
+
 export function createDefaultState() {
   return {
     version: 1,
@@ -23,7 +64,8 @@ export function createDefaultState() {
     mobileLevelTab: 'basic',
     statusFilter: 'all',
     searchQuery: '',
-    progress: {}
+    progress: {},
+    taskStats: {}
   };
 }
 
@@ -58,6 +100,17 @@ export function loadState(validDomainIds = []) {
       next.progress = cleanProgress;
     }
 
+    if (parsed.taskStats && typeof parsed.taskStats === 'object') {
+      const cleanStats = {};
+      for (const [topicId, entry] of Object.entries(parsed.taskStats)) {
+        const sanitized = sanitizePracticeEntry(entry);
+        if (sanitized) {
+          cleanStats[topicId] = sanitized;
+        }
+      }
+      next.taskStats = cleanStats;
+    }
+
     return next;
   } catch {
     return fallback;
@@ -75,7 +128,8 @@ export function saveState(state) {
       activeLevel: state.activeLevel,
       mobileLevelTab: state.mobileLevelTab,
       statusFilter: state.statusFilter,
-      progress: state.progress
+      progress: state.progress,
+      taskStats: state.taskStats || {}
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -93,15 +147,16 @@ export function getNextStatus(currentStatus) {
   return STATUS_ORDER[(idx + 1) % STATUS_ORDER.length];
 }
 
-export function cycleTopicStatus(state, topicId) {
-  const current = getTopicStatus(state, topicId);
-  const next = getNextStatus(current);
-  const nextProgress = { ...state.progress };
+export function setTopicStatus(state, topicId, status) {
+  if (typeof topicId !== 'string' || !VALID_STATUSES.has(status)) {
+    return state;
+  }
 
-  if (next === 'todo') {
+  const nextProgress = { ...state.progress };
+  if (status === 'todo') {
     delete nextProgress[topicId];
   } else {
-    nextProgress[topicId] = next;
+    nextProgress[topicId] = status;
   }
 
   return {
@@ -110,10 +165,56 @@ export function cycleTopicStatus(state, topicId) {
   };
 }
 
+export function cycleTopicStatus(state, topicId) {
+  const current = getTopicStatus(state, topicId);
+  const next = getNextStatus(current);
+  return setTopicStatus(state, topicId, next);
+}
+
+export function getTopicPracticeStats(state, topicId) {
+  const entry = state?.taskStats?.[topicId];
+  return entry ? { ...createEmptyPracticeStats(), ...entry } : createEmptyPracticeStats();
+}
+
+export function recordPracticeResult(state, topicId, correctCount, totalCount) {
+  if (typeof topicId !== 'string' || !topicId) {
+    return state;
+  }
+
+  const total = sanitizeNonNegInt(totalCount);
+  const correct = Math.min(total, sanitizeNonNegInt(correctCount));
+  const prev = getTopicPracticeStats(state, topicId);
+
+  const prevRatio = prev.bestTotal > 0 ? prev.bestCorrect / prev.bestTotal : -1;
+  const newRatio = total > 0 ? correct / total : -1;
+  const isNewBest =
+    total > 0 &&
+    (newRatio > prevRatio || (newRatio === prevRatio && correct > prev.bestCorrect));
+
+  const nextEntry = {
+    attempted: prev.attempted + total,
+    correct: prev.correct + correct,
+    sessionsCompleted: prev.sessionsCompleted + 1,
+    bestCorrect: isNewBest ? correct : prev.bestCorrect,
+    bestTotal: isNewBest ? total : prev.bestTotal,
+    lastCorrect: correct,
+    lastTotal: total
+  };
+
+  return {
+    ...state,
+    taskStats: {
+      ...(state.taskStats || {}),
+      [topicId]: nextEntry
+    }
+  };
+}
+
 export function resetProgress(state) {
   return {
     ...state,
-    progress: {}
+    progress: {},
+    taskStats: {}
   };
 }
 

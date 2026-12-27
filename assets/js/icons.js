@@ -259,6 +259,28 @@ export function createUiIcon(name, className = 'ui-svg') {
         el('rect', { x: 11, y: 11, width: 6, height: 6, rx: 1, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8 })
       ]);
 
+    case 'play':
+      return makeSvg('0 0 18 18', className, [
+        el('polygon', { points: '5,3.5 14.5,9 5,14.5', fill: 'currentColor', stroke: 'currentColor', 'stroke-width': 1.4, 'stroke-linejoin': 'round' })
+      ]);
+
+    case 'hint':
+      return makeSvg('0 0 20 20', className, [
+        el('path', { d: 'M10 3 A5.2 5.2 0 0 0 6.7 12.2 C7.3 12.8 7.6 13.5 7.6 14.3 H12.4 C12.4 13.5 12.7 12.8 13.3 12.2 A5.2 5.2 0 0 0 10 3 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linejoin': 'round' }),
+        el('line', { x1: 8, y1: 16.8, x2: 12, y2: 16.8, stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round' })
+      ]);
+
+    case 'check':
+      return makeSvg('0 0 18 18', className, [
+        el('polyline', { points: '3.5,9.5 7.2,13.2 14.5,5.3', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.3, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      ]);
+
+    case 'arrow-right':
+      return makeSvg('0 0 18 18', className, [
+        el('line', { x1: 3.5, y1: 9, x2: 14, y2: 9, stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        el('polyline', { points: '10,5 14.2,9 10,13', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      ]);
+
     case 'soon':
       return makeSvg('0 0 18 18', className, [
         el('rect', { x: 3.5, y: 8, width: 11, height: 7.5, rx: 1.5, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8 }),

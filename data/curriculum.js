@@ -88,31 +88,31 @@ export const DOMAINS = [
             id: 'brojevi-operacije:basic:1',
             title: 'Čitanje, zapisivanje, upoređivanje i predstavljanje brojeva na brojevnoj pravoj',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:basic:2',
             title: 'Osnovne računske operacije sa celim brojevima, razlomcima i decimalnim brojevima i redosled operacija',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:basic:3',
             title: 'Deljivost prirodnih brojeva, prosti i složeni brojevi, NZD i NZS',
             grade: '5. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:basic:4',
             title: 'Suprotan broj, apsolutna vrednost i zaokrugljivanje decimalnih brojeva',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:basic:5',
             title: 'Osnovno izračunavanje procenta od datog broja u svakodnevnim situacijama (popust, deo celine)',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

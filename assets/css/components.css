@@ -289,9 +289,16 @@
   color: var(--d3-on-accent);
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   color: var(--d3-on-accent);
   background: var(--d3-text);
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-secondary {
@@ -1075,6 +1082,13 @@
   flex-wrap: wrap;
 }
 
+.topic-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .topic-grade {
   font-family: var(--font-mono);
   font-size: 0.74rem;
@@ -1083,6 +1097,60 @@
   background: var(--paper-tint);
   padding: 0.18rem 0.45rem;
   border-radius: 4px;
+}
+
+.topic-best-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--domain-text);
+  background: var(--domain-soft);
+  border: 1.5px solid var(--domain-accent);
+  padding: 0.14rem 0.44rem;
+  border-radius: 4px;
+}
+
+.topic-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin-left: auto;
+}
+
+/* Taktilno dugme „Vežbaj“ na kartici teme */
+.practice-topic-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-height: 44px;
+  padding: 0.35rem 0.72rem;
+  background: var(--domain-accent);
+  border: 1.8px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--domain-on-accent);
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press);
+}
+
+.practice-topic-btn .practice-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.practice-topic-btn:hover {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+  background: var(--domain-text);
+  color: var(--paper-card);
+}
+
+.practice-topic-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
 }
 
 /* Taktilno ciklično dugme statusa teme */
@@ -1130,13 +1198,34 @@
   color: var(--lvl-basic-text);
 }
 
-/* Savet nastavnice + diskretna oznaka za Fazu 2 */
+/* Savet nastavnice + dugme za ceo nivo ili diskretna oznaka za Fazu 2 */
 .level-column-foot {
   margin-top: auto;
   padding: 0 0.85rem 0.85rem;
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+}
+
+.practice-level-btn {
+  width: 100%;
+  background: var(--domain-accent);
+  color: var(--domain-on-accent);
+  font-size: 0.88rem;
+  padding: 0.65rem 0.9rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.practice-level-btn:hover {
+  background: var(--domain-text);
+  color: var(--paper-card);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.practice-level-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
 }
 
 .teacher-tip {
@@ -1666,7 +1755,781 @@
   color: var(--ink);
 }
 
-/* ---------- 9. Skriveni kontejner za čistu štampu ček-liste ---------- */
+/* ---------- 9. Studio za vežbanje (Faza 2 — Modalni list radne sveske) ---------- */
+body.practice-modal-open {
+  overflow: hidden;
+}
+
+/* Štampani razlomak unutar .math-token */
+.math-token--frac {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.14em;
+  vertical-align: middle;
+  padding: 0.12em 0.38em;
+  line-height: 1.05;
+}
+
+.math-frac-sign {
+  font-weight: 700;
+}
+
+.math-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.84em;
+  line-height: 1.05;
+}
+
+.math-frac-num {
+  padding-inline: 0.16em;
+  border-bottom: 1.6px solid currentColor;
+  padding-bottom: 0.08em;
+}
+
+.math-frac-den {
+  padding-inline: 0.16em;
+  padding-top: 0.08em;
+}
+
+.practice-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(24, 32, 38, 0.62);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: clamp(0.75rem, 3vw, 2rem);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.practice-sheet {
+  width: 100%;
+  max-width: 760px;
+  margin-block: auto;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-top: 8px solid var(--domain-accent, var(--d1-accent));
+  border-radius: var(--radius-lg);
+  box-shadow: 6px 6px 0 var(--ink);
+  overflow: hidden;
+  outline: none;
+}
+
+.practice-header {
+  background: var(--paper-tint);
+  border-bottom: var(--border-ink);
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.practice-header-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.9rem;
+}
+
+.practice-header-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.practice-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--level-text);
+  background: var(--level-bg);
+  border: 1.5px solid var(--level-border);
+  border-radius: 4px;
+  padding: 0.16rem 0.52rem;
+}
+
+.practice-code-badge .level-steps-svg {
+  width: 17px;
+  height: 14px;
+}
+
+.practice-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.06rem, 2.2vw, 1.3rem);
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.28;
+}
+
+.practice-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.practice-script-switch .script-btn {
+  min-height: 40px;
+  min-width: 44px;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.practice-close-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press);
+}
+
+.practice-close-btn .ui-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.practice-close-btn:hover {
+  background: var(--lvl-adv-bg);
+  color: var(--lvl-adv-text);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.practice-close-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.practice-status-bar {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.practice-task-counter {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.practice-progress-track {
+  width: 100%;
+  height: 10px;
+  background: var(--paper-card);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.practice-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--domain-accent, var(--d1-accent));
+  transition: width 220ms ease;
+}
+
+.practice-correct-badge {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--lvl-basic-text);
+  background: var(--lvl-basic-bg);
+  border: 1.5px solid var(--lvl-basic-border);
+  border-radius: 4px;
+  padding: 0.14rem 0.5rem;
+}
+
+/* Telo zadatka */
+.practice-body {
+  padding: 1.35rem 1.35rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.practice-mixed-topic-tag {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--domain-text);
+  background: var(--domain-soft);
+  border-left: 3px solid var(--domain-accent);
+  border-radius: 0 4px 4px 0;
+  padding: 0.3rem 0.65rem;
+}
+
+.practice-prompt-box {
+  background: var(--paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 1.05rem 1.15rem;
+}
+
+.practice-prompt {
+  font-size: clamp(1.04rem, 1.8vw, 1.18rem);
+  font-weight: 600;
+  line-height: 1.62;
+  color: var(--ink);
+}
+
+.practice-visual-box {
+  background: var(--paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 0.65rem;
+}
+
+.practice-number-line-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 4 opcije (mc4) u 2x2 mreži */
+.practice-mc-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.practice-mc-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 60px;
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--ink);
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press), border-color var(--ease-press);
+}
+
+.practice-mc-btn:hover:not(:disabled) {
+  background: var(--domain-soft);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.practice-mc-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.practice-mc-btn.is-selected {
+  background: var(--domain-soft);
+  border-color: var(--domain-accent);
+  outline: 2px solid var(--domain-accent);
+  outline-offset: -4px;
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.practice-mc-btn.is-correct {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+  box-shadow: none;
+}
+
+.practice-mc-btn.is-wrong {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+  box-shadow: none;
+}
+
+.practice-mc-btn.is-muted {
+  opacity: 0.62;
+  box-shadow: none;
+}
+
+.practice-mc-btn:disabled {
+  cursor: default;
+}
+
+.practice-mc-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  background: var(--paper-tint);
+  border: 1.8px solid var(--ink);
+  border-radius: 5px;
+  color: var(--ink);
+}
+
+.practice-mc-btn.is-selected .practice-mc-letter {
+  background: var(--domain-accent);
+  color: var(--domain-on-accent);
+}
+
+.practice-mc-btn.is-correct .practice-mc-letter {
+  background: var(--lvl-basic-border);
+  border-color: var(--lvl-basic-border);
+  color: var(--paper-card);
+}
+
+.practice-mc-btn.is-wrong .practice-mc-letter {
+  background: var(--lvl-adv-border);
+  border-color: var(--lvl-adv-border);
+  color: var(--paper-card);
+}
+
+.practice-mc-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.practice-mc-mark {
+  font-family: var(--font-mono);
+  font-size: 1.1rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* Kratak numerički unos (num) */
+.practice-num-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.practice-num-label {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+}
+
+.practice-num-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.practice-num-input-wrap {
+  position: relative;
+  flex: 1 1 240px;
+  max-width: 360px;
+  display: flex;
+  align-items: center;
+}
+
+.practice-num-input {
+  width: 100%;
+  min-height: 54px;
+  padding: 0.65rem 2.6rem 0.65rem 0.95rem;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-mono);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.practice-num-input::placeholder {
+  color: var(--ink-soft);
+  font-weight: 500;
+  font-size: 0.96rem;
+}
+
+.practice-num-input-wrap.is-correct .practice-num-input {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+  box-shadow: none;
+}
+
+.practice-num-input-wrap.is-wrong .practice-num-input {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+  box-shadow: none;
+}
+
+.practice-num-mark {
+  position: absolute;
+  right: 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.practice-num-input-wrap.is-correct .practice-num-mark {
+  color: var(--lvl-basic-text);
+}
+
+.practice-num-input-wrap.is-wrong .practice-num-mark {
+  color: var(--lvl-adv-text);
+}
+
+.practice-num-unit {
+  font-family: var(--font-mono);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--paper-tint);
+  border: 1.8px solid var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.85rem;
+  min-height: 54px;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Topla rukopisna kartica za nagoveštaj */
+.practice-hint-card {
+  background: #FFFBF0;
+  border: 1.8px dashed var(--lvl-inter-border);
+  border-left: 5px solid var(--d4-accent);
+  border-radius: var(--radius-sm);
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.practice-hint-title {
+  font-family: var(--font-hand);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--d4-text);
+  line-height: 1.15;
+}
+
+.practice-hint-text {
+  font-size: 0.94rem;
+  line-height: 1.52;
+  color: var(--ink);
+}
+
+/* Akciona traka */
+.practice-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.practice-action-row--end {
+  justify-content: flex-end;
+}
+
+.practice-kb-tip {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--ink-soft);
+}
+
+/* Povratna traka posle provere */
+.practice-feedback-card {
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.05rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.practice-feedback-card--correct {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+}
+
+.practice-feedback-card--wrong {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+}
+
+.practice-feedback-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.practice-feedback-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+}
+
+.practice-feedback-card--correct .practice-feedback-icon {
+  background: var(--lvl-basic-border);
+  color: var(--paper-card);
+}
+
+.practice-feedback-card--wrong .practice-feedback-icon {
+  background: var(--lvl-adv-border);
+  color: var(--paper-card);
+}
+
+.practice-feedback-title {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.practice-feedback-detail {
+  font-size: 0.94rem;
+  line-height: 1.5;
+  color: var(--ink);
+  padding-left: 2.25rem;
+}
+
+/* Korak-po-korak objašnjenje */
+.practice-steps-card {
+  background: var(--paper);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.practice-steps-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.practice-steps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.practice-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.94rem;
+  line-height: 1.52;
+  color: var(--ink);
+}
+
+.practice-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: var(--paper-card);
+  border: 1.6px solid var(--ink);
+  border-radius: 50%;
+  color: var(--ink);
+}
+
+.practice-step-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Ekran rezultata na kraju sesije */
+.practice-summary {
+  align-items: center;
+  text-align: center;
+  padding-block: 1.85rem 2rem;
+}
+
+.practice-stamp {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 170px;
+  padding: 1rem 1.5rem;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hard);
+  transform: rotate(-1.5deg);
+}
+
+.practice-stamp--high {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+}
+
+.practice-stamp--mid {
+  background: var(--lvl-inter-bg);
+  border-color: var(--lvl-inter-border);
+  color: var(--lvl-inter-text);
+}
+
+.practice-stamp--keep {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+}
+
+.practice-stamp-score {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, 2.75rem);
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.practice-stamp-pct {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
+}
+
+.practice-summary-title {
+  font-size: clamp(1.35rem, 2.8vw, 1.7rem);
+  font-weight: 800;
+  outline: none;
+}
+
+.practice-summary-msg {
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: var(--ink);
+  max-width: 48ch;
+}
+
+.practice-summary-sub {
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  max-width: 48ch;
+}
+
+.practice-summary-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.45rem;
+}
+
+.practice-result-chip {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.22rem 0.52rem;
+  border-radius: 4px;
+  border: 1.5px solid var(--ink);
+}
+
+.practice-result-chip--ok {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+}
+
+.practice-result-chip--no {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+}
+
+.practice-mark-status-btn--mastered {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+}
+
+.practice-mark-status-btn--mastered:hover {
+  background: #c5ebd6;
+}
+
+.practice-mark-status-btn--practicing {
+  background: var(--lvl-inter-bg);
+  border-color: var(--lvl-inter-border);
+  color: var(--lvl-inter-text);
+}
+
+.practice-mark-status-btn--practicing:hover {
+  background: #fde5a2;
+}
+
+.practice-status-applied {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 0.45rem 0.85rem;
+  border-radius: var(--radius-sm);
+  border: 1.8px solid var(--ink);
+}
+
+.practice-status-applied--mastered {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+}
+
+.practice-status-applied--practicing {
+  background: var(--lvl-inter-bg);
+  border-color: var(--lvl-inter-border);
+  color: var(--lvl-inter-text);
+}
+
+.practice-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.35rem;
+}
+
+/* ---------- 9b. Skriveni kontejner za čistu štampu ček-liste ---------- */
 .print-only-sheet {
   display: none;
 }
@@ -1766,6 +2629,70 @@
   }
 }
 
+@media (max-width: 560px) {
+  .practice-backdrop {
+    padding: 0.5rem;
+  }
+
+  .practice-header {
+    padding: 0.85rem 0.95rem;
+  }
+
+  .practice-header-top {
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .practice-header-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .practice-status-bar {
+    grid-template-columns: 1fr auto;
+    gap: 0.45rem 0.65rem;
+  }
+
+  .practice-progress-track {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  .practice-body {
+    padding: 1rem 0.95rem 1.25rem;
+  }
+
+  .practice-mc-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .practice-action-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .practice-action-row .btn {
+    width: 100%;
+  }
+
+  .practice-kb-tip {
+    display: none;
+  }
+
+  .practice-feedback-detail {
+    padding-left: 0;
+  }
+
+  .practice-summary-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .practice-summary-actions .btn {
+    width: 100%;
+  }
+}
+
 @media (max-width: 420px) {
   .topbar-progress-bar {
     display: none;
@@ -1804,6 +2731,11 @@
   .mode-switch {
     grid-template-columns: 1fr;
   }
+
+  .topic-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
 }
 
 /* ---------- 11. Štampa (@media print) ---------- */
@@ -1826,7 +2758,8 @@
   .reminder-section,
   .utility-bar,
   .site-footer,
-  .skip-link {
+  .skip-link,
+  #practice-modal-root {
     display: none !important;
   }
 

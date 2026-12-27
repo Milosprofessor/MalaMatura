@@ -6,14 +6,14 @@
 import { DOMAINS, LEVELS, EXAM_INFO } from '../../data/curriculum.js';
 import { UI_STRINGS } from '../../data/ui-strings.js';
 import { t, renderRichText, normalizeForSearch } from './transliterate.js';
-import { getTopicStatus } from './state.js';
+import { getTopicStatus, getTopicPracticeStats } from './state.js';
 import {
   createDomainIllustration,
   createLevelStepsIcon,
   createStatusIcon,
   createUiIcon
 } from './icons.js';
-import { isTasksPhaseReady } from './tasks/registry.js';
+import { hasTasksForTopic, hasTasksForDomainLevel } from './tasks/registry.js';
 
 function h(tag, className = '', attrs = {}) {
   const node = document.createElement(tag);
@@ -216,6 +216,10 @@ export function renderExplorerControls(state, stats) {
 
   const btnDomains = document.getElementById('mode-btn-domains');
   btnDomains.setAttribute('aria-pressed', String(state.viewMode === 'domains'));
+  btnDomains.setAttribute(
+    'aria-label',
+    `${t(UI_STRINGS.explorer.modeDomains, script)} — ${t(UI_STRINGS.explorer.modeDomainsSub, script)}`
+  );
   btnDomains.replaceChildren();
   btnDomains.appendChild(createUiIcon('grid', 'ui-svg'));
   const dCopy = h('span', 'mode-btn-copy');
@@ -228,6 +232,10 @@ export function renderExplorerControls(state, stats) {
 
   const btnLevels = document.getElementById('mode-btn-levels');
   btnLevels.setAttribute('aria-pressed', String(state.viewMode === 'levels'));
+  btnLevels.setAttribute(
+    'aria-label',
+    `${t(UI_STRINGS.explorer.modeLevels, script)} — ${t(UI_STRINGS.explorer.modeLevelsSub, script)}`
+  );
   btnLevels.replaceChildren();
   btnLevels.appendChild(createUiIcon('layers', 'ui-svg'));
   const lCopy = h('span', 'mode-btn-copy');
@@ -290,6 +298,8 @@ function buildTopicCard(topic, indexNumber, state) {
   const script = state.script;
   const status = getTopicStatus(state, topic.id);
   const statusText = getStatusLabel(status, script);
+  const hasTasks = hasTasksForTopic(topic.id);
+  const practiceStats = hasTasks ? getTopicPracticeStats(state, topic.id) : null;
 
   const li = h('li', 'topic-card', { 'data-status': status });
 
@@ -301,8 +311,32 @@ function buildTopicCard(topic, indexNumber, state) {
   top.append(num, titleEl);
 
   const foot = h('div', 'topic-footer');
+
+  const meta = h('div', 'topic-meta');
   const grade = h('span', 'topic-grade');
   grade.textContent = t(topic.grade, script);
+  meta.appendChild(grade);
+
+  if (practiceStats && practiceStats.bestTotal > 0) {
+    const bestBadge = h('span', 'topic-best-badge');
+    bestBadge.textContent = `${t(UI_STRINGS.explorer.bestScorePrefix, script)} ${practiceStats.bestCorrect}/${practiceStats.bestTotal}`;
+    meta.appendChild(bestBadge);
+  }
+
+  const actions = h('div', 'topic-actions');
+
+  if (hasTasks) {
+    const practiceBtn = h('button', 'practice-topic-btn', {
+      type: 'button',
+      'data-practice-topic': topic.id,
+      'aria-label': `${t(UI_STRINGS.explorer.practiceTopicAriaPrefix, script)} ${t(topic.title, script)}`
+    });
+    practiceBtn.append(createUiIcon('play', 'practice-svg'));
+    const pText = h('span');
+    pText.textContent = t(UI_STRINGS.explorer.practiceBtn, script);
+    practiceBtn.appendChild(pText);
+    actions.appendChild(practiceBtn);
+  }
 
   const statusBtn = h('button', 'status-btn', {
     type: 'button',
@@ -314,16 +348,17 @@ function buildTopicCard(topic, indexNumber, state) {
   const btnText = h('span');
   btnText.textContent = statusText;
   statusBtn.appendChild(btnText);
+  actions.appendChild(statusBtn);
 
-  foot.append(grade, statusBtn);
+  foot.append(meta, actions);
   li.append(top, foot);
   return li;
 }
 
 /**
- * Gradi „Savet nastavnice“ + diskretnu Faza 2 oznaku.
+ * Gradi „Savet nastavnice“ + dugme za mešovitu vežbu nivoa (ako postoje zadaci) ili diskretnu Faza 2 oznaku.
  */
-function buildLevelColumnFooter(tipText, script) {
+function buildLevelColumnFooter(tipText, script, domainId, levelId) {
   const foot = h('div', 'level-column-foot');
 
   const tipBox = h('div', 'teacher-tip');
@@ -335,7 +370,21 @@ function buildLevelColumnFooter(tipText, script) {
 
   foot.appendChild(tipBox);
 
-  if (!isTasksPhaseReady()) {
+  if (hasTasksForDomainLevel(domainId, levelId)) {
+    const levelLabel =
+      UI_STRINGS.explorer.practiceLevelLabels[levelId] ||
+      UI_STRINGS.explorer.practiceLevelLabels.basic;
+
+    const levelPracticeBtn = h('button', 'btn practice-level-btn', {
+      type: 'button',
+      'data-practice-level': `${domainId}:${levelId}`
+    });
+    levelPracticeBtn.append(
+      createUiIcon('play', 'ui-svg'),
+      document.createTextNode(t(levelLabel, script))
+    );
+    foot.appendChild(levelPracticeBtn);
+  } else {
     const stub = h('div', 'phase2-stub');
     const left = h('span', 'phase2-stub-left');
     left.append(
@@ -566,7 +615,7 @@ function renderByDomains(stage, state, stats) {
         list.appendChild(buildTopicCard(topic, idx, state));
       }
 
-      col.append(colHead, list, buildLevelColumnFooter(domain.levels[lvl.id].tip, script));
+      col.append(colHead, list, buildLevelColumnFooter(domain.levels[lvl.id].tip, script, domain.id, lvl.id));
       cols.appendChild(col);
     }
 
@@ -680,7 +729,7 @@ function renderByLevels(stage, state, stats) {
       list.appendChild(buildTopicCard(topic, idx, state));
     }
 
-    card.append(head, list, buildLevelColumnFooter(levelData.tip, script));
+    card.append(head, list, buildLevelColumnFooter(levelData.tip, script, domain.id, activeLevelObj.id));
     grid.appendChild(card);
   }
 

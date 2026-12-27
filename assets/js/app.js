@@ -8,12 +8,16 @@ import { UI_STRINGS } from '../../data/ui-strings.js';
 import {
   loadState,
   saveState,
+  setTopicStatus,
   cycleTopicStatus,
+  recordPracticeResult,
   resetProgress,
   computeStats,
   getTopicStatus
 } from './state.js';
 import { t } from './transliterate.js';
+import { registerBrojeviBasicTasks } from './tasks/brojevi-basic.js';
+import { createPracticeController } from './practice-ui.js';
 import {
   renderChromeAndHero,
   renderExplorerControls,
@@ -28,6 +32,7 @@ const validDomainIds = DOMAINS.map((d) => d.id);
 
 let state = loadState(validDomainIds);
 let resetConfirmOpen = false;
+let practiceController = null;
 
 function announce(message) {
   const live = document.getElementById('a11y-live');
@@ -70,6 +75,9 @@ function bindEvents() {
     const nextScript = btn.getAttribute('data-script-target');
     if (nextScript === state.script) return;
     updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+    if (practiceController) {
+      practiceController.syncScript();
+    }
     announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
   });
 
@@ -170,6 +178,25 @@ function bindEvents() {
       return;
     }
 
+    // 6e-1. Otvaranje vežbanja jedne teme (5 zadataka)
+    const practiceTopicBtn = event.target.closest('[data-practice-topic]');
+    if (practiceTopicBtn && practiceController) {
+      const topicId = practiceTopicBtn.getAttribute('data-practice-topic');
+      practiceController.openTopicSession(topicId, practiceTopicBtn);
+      return;
+    }
+
+    // 6e-2. Otvaranje mešovitog vežbanja celog nivoa (10 zadataka)
+    const practiceLevelBtn = event.target.closest('[data-practice-level]');
+    if (practiceLevelBtn && practiceController) {
+      const spec = practiceLevelBtn.getAttribute('data-practice-level') || '';
+      const [domainId, levelId] = spec.split(':');
+      if (domainId && levelId) {
+        practiceController.openLevelSession(domainId, levelId, practiceLevelBtn);
+      }
+      return;
+    }
+
     // 6e. Ciklično dugme statusa teme (Još nisam -> Vežbam -> Znam)
     const statusBtn = event.target.closest('[data-topic-id]');
     if (statusBtn) {
@@ -239,6 +266,33 @@ function registerServiceWorker() {
 }
 
 function init() {
+  registerBrojeviBasicTasks();
+
+  practiceController = createPracticeController({
+    getState: () => state,
+    onScriptChange: (nextScript) => {
+      if (nextScript === state.script) return;
+      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+    },
+    onRecordPractice: (entries) => {
+      let nextState = state;
+      for (const entry of entries) {
+        nextState = recordPracticeResult(nextState, entry.topicId, entry.correct, entry.total);
+      }
+      state = nextState;
+      saveState(state);
+      renderAll({ skipStaticSections: true });
+    },
+    onSetTopicStatus: (topicId, status) => {
+      state = setTopicStatus(state, topicId, status);
+      saveState(state);
+      renderAll({ skipStaticSections: true });
+      announce(`${t(UI_STRINGS.status[status], state.script)}`);
+    },
+    onAnnounce: (msg) => announce(msg)
+  });
+
   bindEvents();
   renderAll({ skipStaticSections: false });
   registerServiceWorker();

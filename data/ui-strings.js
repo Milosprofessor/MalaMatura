@@ -60,6 +60,14 @@ export const UI_STRINGS = {
     levelSelectLabel: 'Izbor nivoa postignuća',
     teacherTipTitle: 'Savet nastavnice',
     phase2Badge: 'Zadaci uskoro (Faza 2)',
+    practiceBtn: 'Vežbaj',
+    practiceTopicAriaPrefix: 'Vežbaj temu:',
+    bestScorePrefix: 'Najbolje:',
+    practiceLevelLabels: {
+      basic: 'Vežbaj ceo osnovni nivo (10 zadataka)',
+      intermediate: 'Vežbaj ceo srednji nivo (10 zadataka)',
+      advanced: 'Vežbaj ceo napredni nivo (10 zadataka)'
+    },
     topicsUnit: 'tema',
     shownCountPrefix: 'Prikazano tema:',
     emptyTitle: 'Nema tema za ovaj filter',
@@ -75,24 +83,73 @@ export const UI_STRINGS = {
     cycleHintAction: 'klikni za sledeći status'
   },
 
+  practice: {
+    dialogLabel: 'Studio za vežbanje zadataka',
+    mixedTitlePrefix: 'Mešovito vežbanje',
+    closeBtn: 'Zatvori',
+    closeAria: 'Zatvori vežbanje',
+    taskCounterWord: 'Zadatak',
+    correctCounterPrefix: 'Tačno:',
+    hintShowBtn: 'Nagoveštaj',
+    hintHideBtn: 'Sakrij nagoveštaj',
+    hintCardTitle: 'Mali nagoveštaj',
+    checkBtn: 'Proveri odgovor',
+    nextBtn: 'Sledeći zadatak',
+    finishBtn: 'Pogledaj rezultat',
+    inputLabel: 'Tvoj odgovor',
+    inputPlaceholderFallback: 'Unesi broj...',
+    mcGroupLabel: 'Ponuđeni odgovori',
+    keyboardTipMc: 'Prečice: tasteri 1–4 biraju opciju, Enter proverava ili ide dalje.',
+    keyboardTipNum: 'Savet: Enter proverava odgovor, a sledeći Enter vodi na naredni zadatak.',
+    correctPraises: [
+      'Tačno! Bravo.',
+      'Odlično! Potpuno tačno.',
+      'Bravo! Sve je na svom mestu.',
+      'Sjajno! Siguran korak.'
+    ],
+    correctAnswerLabel: 'Tačan odgovor:',
+    wrongTitlePrefix: 'Skoro! Tačan odgovor je',
+    stepsTitle: 'Postupak korak po korak',
+    summaryTitle: 'Runda je završena!',
+    summarySubtitleTopic: 'Svaka nova runda donosi sveže brojeve za ovu temu.',
+    summarySubtitleLevel: 'Prošao si mešovitu vežbu kroz svih 5 tema ovog nivoa.',
+    accuracyLabel: 'tačnosti',
+    summaryMessages: {
+      perfect: 'Bez greške! Ovu oblast držiš potpuno sigurno u rukama.',
+      great: 'Odličan rezultat! Još malo rutine i biće bez greške.',
+      good: 'Dobar rad! Pogledaj korake kod zadataka gde je bilo dileme pa probaj novu rundu.',
+      keepGoing: 'Svaki pokušaj gradi sigurnost. Obrati pažnju na postupak korak po korak i kreni u novu rundu!'
+    },
+    markMasteredBtn: 'Označi ovu temu kao Znam ✓',
+    markMasteredDone: 'Tema je označena kao Znam ✓',
+    markPracticingBtn: 'Označi ovu temu kao Vežbam',
+    markPracticingDone: 'Tema je označena kao Vežbam',
+    newRoundBtn: 'Nova runda (novi brojevi)',
+    backToMapBtn: 'Nazad na mapu oblasti',
+    numberLineAriaPrefix: 'Brojevna prava od',
+    numberLineAriaTo: 'do',
+    numberLineAriaPoint: 'sa označenom tačkom',
+    topicTagPrefix: 'Tema'
+  },
+
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'U ovoj prvoj verziji namerno nema zadataka za rešavanje. Pre nego što krenemo sa vežbanjem, najvažnije je da imaš čistu, preglednu mapu celog gradiva po oblastima i nivoima i da tačno vidiš šta već umeš.',
+    intro: 'Faza 2 je aktivna! Prvi paket interaktivnih zadataka — Brojevi i operacije (Osnovni nivo, MA.1.1) — već možeš da vežbaš uz korak-po-korak objašnjenja i neograničen broj novih kombinacija brojeva, dok ostale oblasti i nivoi stižu redom.',
     phases: [
       {
         code: 'FAZA 1',
         state: 'active',
-        badge: 'Aktivno sada',
+        badge: 'Aktivno',
         title: 'Mapa oblasti, nivoa i lična ček-lista',
         text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške i praćenje lične spremnosti.'
       },
       {
         code: 'FAZA 2',
-        state: 'next',
-        badge: 'Uskoro',
+        state: 'active',
+        badge: 'Aktivno sada',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Vežbanje bez pogađanja — svaka od 75 tema dobija svoje zadatke sa jasnim koracima rešenja i proverom odmah.'
+        text: 'Prvi paket — Brojevi i operacije, Osnovni nivo (svih 5 tema + mešovito vežbanje od 10 zadataka) — već je dostupan sa postupkom korak po korak! Ostale oblasti i nivoi stižu redom.'
       },
       {
         code: 'FAZA 3',
