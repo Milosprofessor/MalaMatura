@@ -129,13 +129,15 @@ export const UI_STRINGS = {
     numberLineAriaPrefix: 'Brojevna prava od',
     numberLineAriaTo: 'do',
     numberLineAriaPoint: 'sa označenom tačkom',
+    coordinatePlaneAria: 'Pravougli koordinatni sistem',
+    lineChartAria: 'Linijski grafikon',
     topicTagPrefix: 'Tema'
   },
 
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Faza 2 je aktivna! Prvi paket interaktivnih zadataka — Brojevi i operacije (Osnovni nivo, MA.1.1) — već možeš da vežbaš uz korak-po-korak objašnjenja i neograničen broj novih kombinacija brojeva, dok ostale oblasti i nivoi stižu redom.',
+    intro: 'Faza 2 je aktivna! Sada već možeš da vežbaš 2 oblasti na osnovnom nivou — Brojevi i operacije (MA.1.1) i Algebra i funkcije (MA.1.2), ukupno 10 tema sa dinamičkim zadacima i postupkom korak po korak, dok ostale oblasti i nivoi stižu redom.',
     phases: [
       {
         code: 'FAZA 1',
@@ -149,7 +151,7 @@ export const UI_STRINGS = {
         state: 'active',
         badge: 'Aktivno sada',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Prvi paket — Brojevi i operacije, Osnovni nivo (svih 5 tema + mešovito vežbanje od 10 zadataka) — već je dostupan sa postupkom korak po korak! Ostale oblasti i nivoi stižu redom.'
+        text: 'Sada su aktivne 2 oblasti na osnovnom nivou — Brojevi i operacije i Algebra i funkcije (ukupno 10 tema sa dinamičkim zadacima + mešovito vežbanje od 10 zadataka po oblasti)! Ostale oblasti i nivoi stižu redom.'
       },
       {
         code: 'FAZA 3',

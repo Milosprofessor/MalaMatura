@@ -17,6 +17,7 @@ import {
 } from './state.js';
 import { t } from './transliterate.js';
 import { registerBrojeviBasicTasks } from './tasks/brojevi-basic.js';
+import { registerAlgebraBasicTasks } from './tasks/algebra-basic.js';
 import { createPracticeController } from './practice-ui.js';
 import {
   renderChromeAndHero,
@@ -267,6 +268,7 @@ function registerServiceWorker() {
 
 function init() {
   registerBrojeviBasicTasks();
+  registerAlgebraBasicTasks();
 
   practiceController = createPracticeController({
     getState: () => state,

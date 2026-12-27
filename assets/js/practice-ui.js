@@ -311,6 +311,944 @@ function buildNumberLineSvg(visual, script) {
 }
 
 /**
+ * Određuje pametan pomeraj oznake tačke u koordinatnom sistemu
+ * tako da oznaka nikad ne preklapa ose ni brojeve na osama.
+ */
+function getCoordLabelOffset(vx, vy) {
+  if (vy === 0 && vx !== 0) {
+    // Tačka na x-osi: brojevi su ispod ose, pa oznaka ide iznad
+    return { dx: 0, dy: -20 };
+  }
+  if (vx === 0 && vy !== 0) {
+    // Tačka na y-osi: brojevi su levo od ose, pa oznaka ide desno
+    return { dx: 20, dy: 0 };
+  }
+  if (vx === 0 && vy === 0) {
+    return { dx: 18, dy: -18 };
+  }
+  // Tačka u kvadrantu: dijagonalno od koordinatnog početka (dalje od obe ose)
+  return {
+    dx: vx > 0 ? 16 : -16,
+    dy: vy > 0 ? -16 : 16
+  };
+}
+
+/**
+ * Ručno stilizovan pravougli koordinatni sistem (createElementNS, 1:1 odnos osa,
+ * srpska školska konvencija sa strelicama isključivo na pozitivnim smerovima).
+ */
+function buildCoordinatePlaneSvg(visual, script, showSolution = false) {
+  const minX = Number.isFinite(Number(visual.minX)) ? Number(visual.minX) : -6;
+  const maxX = Number.isFinite(Number(visual.maxX)) ? Number(visual.maxX) : 6;
+  const minY = Number.isFinite(Number(visual.minY)) ? Number(visual.minY) : -6;
+  const maxY = Number.isFinite(Number(visual.maxY)) ? Number(visual.maxY) : 6;
+  const points = Array.isArray(visual.points) ? visual.points : [];
+  const line = visual.line && typeof visual.line === 'object' ? visual.line : null;
+  const linePoints = Array.isArray(visual.linePoints) ? visual.linePoints : [];
+  const projection =
+    showSolution && visual.solutionProjection && typeof visual.solutionProjection === 'object'
+      ? visual.solutionProjection
+      : null;
+
+  const size = 420;
+  const pad = 36;
+  const plotSize = size - pad * 2; // 348px za tačan 1:1 kvadrat
+  const spanX = Math.max(1, maxX - minX);
+  const spanY = Math.max(1, maxY - minY);
+  const unitPx = plotSize / Math.max(spanX, spanY);
+  const gridW = spanX * unitPx;
+  const gridH = spanY * unitPx;
+  const originLeft = (size - gridW) / 2;
+  const originTop = (size - gridH) / 2;
+
+  const xFor = (vx) => originLeft + (vx - minX) * unitPx;
+  const yFor = (vy) => originTop + (maxY - vy) * unitPx;
+  const axisX = xFor(0);
+  const axisY = yFor(0);
+
+  // Opisni aria-label na izabranom pismu
+  const ariaParts = [t(UI_STRINGS.practice.coordinatePlaneAria, script)];
+  if (points.length > 0) {
+    const labels = points
+      .map((p) => (typeof p.label === 'string' && p.label ? p.label : ''))
+      .filter(Boolean);
+    if (labels.length > 0) {
+      ariaParts.push(labels.join(', '));
+    }
+  }
+  const ariaLabel = `${ariaParts.join(' — ')}.`;
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${size} ${size}`,
+    class: 'practice-coord-svg',
+    role: 'img',
+    'aria-label': ariaLabel
+  });
+
+  // 1. Topla papir-podloga u stilu radne sveske
+  svg.appendChild(
+    svgEl('rect', {
+      x: 2,
+      y: 2,
+      width: size - 4,
+      height: size - 4,
+      rx: 12,
+      fill: '#FFFDF8',
+      stroke: '#DDD4C3',
+      'stroke-width': 1.5
+    })
+  );
+
+  // 2. Celobrojna kvadratna mreža (1:1)
+  const gridGroup = svgEl('g', { 'aria-hidden': 'true' });
+  for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx += 1) {
+    const px = xFor(gx);
+    gridGroup.appendChild(
+      svgEl('line', {
+        x1: px.toFixed(2),
+        y1: originTop.toFixed(2),
+        x2: px.toFixed(2),
+        y2: (originTop + gridH).toFixed(2),
+        stroke: '#E3DAC7',
+        'stroke-width': 1
+      })
+    );
+  }
+  for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy += 1) {
+    const py = yFor(gy);
+    gridGroup.appendChild(
+      svgEl('line', {
+        x1: originLeft.toFixed(2),
+        y1: py.toFixed(2),
+        x2: (originLeft + gridW).toFixed(2),
+        y2: py.toFixed(2),
+        stroke: '#E3DAC7',
+        'stroke-width': 1
+      })
+    );
+  }
+  svg.appendChild(gridGroup);
+
+  // 3. Koordinatne ose po srpskoj školskoj konvenciji (strelice SAMO na pozitivnim smerovima)
+  const axesGroup = svgEl('g', { 'aria-hidden': 'true' });
+
+  const xAxisStart = originLeft - 8;
+  const xAxisEnd = originLeft + gridW + 14;
+  const yAxisBottom = originTop + gridH + 8;
+  const yAxisTop = originTop - 14;
+
+  // x-osa
+  if (minY <= 0 && maxY >= 0) {
+    axesGroup.appendChild(
+      svgEl('line', {
+        x1: xAxisStart.toFixed(2),
+        y1: axisY.toFixed(2),
+        x2: xAxisEnd.toFixed(2),
+        y2: axisY.toFixed(2),
+        stroke: '#182026',
+        'stroke-width': 2,
+        'stroke-linecap': 'round'
+      })
+    );
+    // Strelica nadesno (pozitivan smer x)
+    axesGroup.appendChild(
+      svgEl('polyline', {
+        points: `${(xAxisEnd - 9).toFixed(2)},${(axisY - 5).toFixed(2)} ${xAxisEnd.toFixed(2)},${axisY.toFixed(2)} ${(xAxisEnd - 9).toFixed(2)},${(axisY + 5).toFixed(2)}`,
+        fill: 'none',
+        stroke: '#182026',
+        'stroke-width': 2,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      })
+    );
+    // Kurzivno x pored strelice
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (xAxisEnd - 2).toFixed(2),
+          y: (axisY + 18).toFixed(2),
+          'text-anchor': 'end',
+          fill: '#182026',
+          'font-family': 'Bitter, Georgia, serif',
+          'font-style': 'italic',
+          'font-size': 16,
+          'font-weight': 700
+        },
+        'x'
+      )
+    );
+  }
+
+  // y-osa
+  if (minX <= 0 && maxX >= 0) {
+    axesGroup.appendChild(
+      svgEl('line', {
+        x1: axisX.toFixed(2),
+        y1: yAxisBottom.toFixed(2),
+        x2: axisX.toFixed(2),
+        y2: yAxisTop.toFixed(2),
+        stroke: '#182026',
+        'stroke-width': 2,
+        'stroke-linecap': 'round'
+      })
+    );
+    // Strelica naviše (pozitivan smer y)
+    axesGroup.appendChild(
+      svgEl('polyline', {
+        points: `${(axisX - 5).toFixed(2)},${(yAxisTop + 9).toFixed(2)} ${axisX.toFixed(2)},${yAxisTop.toFixed(2)} ${(axisX + 5).toFixed(2)},${(yAxisTop + 9).toFixed(2)}`,
+        fill: 'none',
+        stroke: '#182026',
+        'stroke-width': 2,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      })
+    );
+    // Kurzivno y pored strelice
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (axisX + 11).toFixed(2),
+          y: (yAxisTop + 9).toFixed(2),
+          'text-anchor': 'start',
+          fill: '#182026',
+          'font-family': 'Bitter, Georgia, serif',
+          'font-style': 'italic',
+          'font-size': 16,
+          'font-weight': 700
+        },
+        'y'
+      )
+    );
+  }
+
+  // Oznaka koordinatnog početka O (dole-levo bez preklapanja sa brojevima)
+  if (minX <= 0 && maxX >= 0 && minY <= 0 && maxY >= 0) {
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (axisX - 7).toFixed(2),
+          y: (axisY + 15).toFixed(2),
+          'text-anchor': 'end',
+          fill: '#3B4650',
+          'font-family': 'Bitter, Georgia, serif',
+          'font-style': 'italic',
+          'font-size': 13,
+          'font-weight': 700,
+          'paint-order': 'stroke',
+          stroke: '#FFFDF8',
+          'stroke-width': 3,
+          'stroke-linejoin': 'round'
+        },
+        'O'
+      )
+    );
+  }
+
+  // Podeoci i celobrojni brojevi na x-osi (bez duplirane nule i bez gušenja strelica na krajnjim ivicama)
+  if (minY <= 0 && maxY >= 0) {
+    for (let ix = Math.ceil(minX); ix <= Math.floor(maxX); ix += 1) {
+      if (ix === 0) continue;
+      const px = xFor(ix);
+      axesGroup.appendChild(
+        svgEl('line', {
+          x1: px.toFixed(2),
+          y1: (axisY - 4).toFixed(2),
+          x2: px.toFixed(2),
+          y2: (axisY + 4).toFixed(2),
+          stroke: '#182026',
+          'stroke-width': 1.5,
+          'stroke-linecap': 'round'
+        })
+      );
+      if (ix > minX && ix < maxX) {
+        axesGroup.appendChild(
+          svgEl(
+            'text',
+            {
+              x: px.toFixed(2),
+              y: (axisY + 17).toFixed(2),
+              'text-anchor': 'middle',
+              fill: '#3B4650',
+              'font-family': 'IBM Plex Mono, monospace',
+              'font-size': 11.5,
+              'font-weight': 600,
+              'paint-order': 'stroke',
+              stroke: '#FFFDF8',
+              'stroke-width': 3,
+              'stroke-linejoin': 'round'
+            },
+            formatAxisInteger(ix)
+          )
+        );
+      }
+    }
+  }
+
+  // Podeoci i celobrojni brojevi na y-osi
+  if (minX <= 0 && maxX >= 0) {
+    for (let iy = Math.ceil(minY); iy <= Math.floor(maxY); iy += 1) {
+      if (iy === 0) continue;
+      const py = yFor(iy);
+      axesGroup.appendChild(
+        svgEl('line', {
+          x1: (axisX - 4).toFixed(2),
+          y1: py.toFixed(2),
+          x2: (axisX + 4).toFixed(2),
+          y2: py.toFixed(2),
+          stroke: '#182026',
+          'stroke-width': 1.5,
+          'stroke-linecap': 'round'
+        })
+      );
+      if (iy > minY && iy < maxY) {
+        axesGroup.appendChild(
+          svgEl(
+            'text',
+            {
+              x: (axisX - 8).toFixed(2),
+              y: (py + 4).toFixed(2),
+              'text-anchor': 'end',
+              fill: '#3B4650',
+              'font-family': 'IBM Plex Mono, monospace',
+              'font-size': 11.5,
+              'font-weight': 600,
+              'paint-order': 'stroke',
+              stroke: '#FFFDF8',
+              'stroke-width': 3,
+              'stroke-linejoin': 'round'
+            },
+            formatAxisInteger(iy)
+          )
+        );
+      }
+    }
+  }
+
+  svg.appendChild(axesGroup);
+
+  // 4. Prava (grafik linearne funkcije) + celobrojni čvorovi na pravoj
+  if (line) {
+    const lineGroup = svgEl('g', { 'aria-hidden': 'true' });
+    lineGroup.appendChild(
+      svgEl('line', {
+        x1: xFor(Number(line.x1)).toFixed(2),
+        y1: yFor(Number(line.y1)).toFixed(2),
+        x2: xFor(Number(line.x2)).toFixed(2),
+        y2: yFor(Number(line.y2)).toFixed(2),
+        stroke: '#C8432E',
+        'stroke-width': 2.6,
+        'stroke-linecap': 'round'
+      })
+    );
+
+    for (const lp of linePoints) {
+      lineGroup.appendChild(
+        svgEl('circle', {
+          cx: xFor(Number(lp.x)).toFixed(2),
+          cy: yFor(Number(lp.y)).toFixed(2),
+          r: 2.8,
+          fill: '#C8432E',
+          stroke: '#FFFDF8',
+          'stroke-width': 1.2
+        })
+      );
+    }
+
+    svg.appendChild(lineGroup);
+  }
+
+  // 5. Projekcione linije za vizuelno rešenje (posle provere odgovora)
+  if (projection) {
+    const px = xFor(Number(projection.x));
+    const py = yFor(Number(projection.y));
+    const projGroup = svgEl('g', { 'aria-hidden': 'true' });
+
+    if (Number(projection.y) !== 0 && minY <= 0 && maxY >= 0) {
+      projGroup.appendChild(
+        svgEl('line', {
+          x1: px.toFixed(2),
+          y1: py.toFixed(2),
+          x2: px.toFixed(2),
+          y2: axisY.toFixed(2),
+          stroke: '#1A7557',
+          'stroke-width': 2,
+          'stroke-dasharray': '4 4',
+          'stroke-linecap': 'round'
+        })
+      );
+      projGroup.appendChild(
+        svgEl('circle', {
+          cx: px.toFixed(2),
+          cy: axisY.toFixed(2),
+          r: 3.2,
+          fill: '#1A7557'
+        })
+      );
+    }
+
+    if (Number(projection.x) !== 0 && minX <= 0 && maxX >= 0) {
+      projGroup.appendChild(
+        svgEl('line', {
+          x1: px.toFixed(2),
+          y1: py.toFixed(2),
+          x2: axisX.toFixed(2),
+          y2: py.toFixed(2),
+          stroke: '#1A7557',
+          'stroke-width': 2,
+          'stroke-dasharray': '4 4',
+          'stroke-linecap': 'round'
+        })
+      );
+      projGroup.appendChild(
+        svgEl('circle', {
+          cx: axisX.toFixed(2),
+          cy: py.toFixed(2),
+          r: 3.2,
+          fill: '#1A7557'
+        })
+      );
+    }
+
+    svg.appendChild(projGroup);
+  }
+
+  // 6. Ucrtane tačke i pametni čitljivi bedževi za slova (A, B, C, D, M)
+  const isSinglePoint = points.length === 1;
+  const pointsGroup = svgEl('g', { 'aria-hidden': 'true' });
+
+  for (const pt of points) {
+    const vx = Number(pt.x);
+    const vy = Number(pt.y);
+    const px = xFor(vx);
+    const py = yFor(vy);
+
+    pointsGroup.appendChild(
+      svgEl('circle', {
+        cx: px.toFixed(2),
+        cy: py.toFixed(2),
+        r: 5.5,
+        fill: isSinglePoint ? '#C8432E' : '#182026',
+        stroke: '#FFFDF8',
+        'stroke-width': 2
+      })
+    );
+
+    if (typeof pt.label === 'string' && pt.label) {
+      const { dx, dy } = getCoordLabelOffset(vx, vy);
+      const badgeW = 20;
+      const badgeH = 20;
+      const bx = Math.max(16, Math.min(size - 16, px + dx));
+      const by = Math.max(16, Math.min(size - 16, py + dy));
+
+      pointsGroup.appendChild(
+        svgEl('rect', {
+          x: (bx - badgeW / 2).toFixed(2),
+          y: (by - badgeH / 2).toFixed(2),
+          width: badgeW,
+          height: badgeH,
+          rx: 5,
+          fill: '#FFFDF8',
+          'fill-opacity': 0.94,
+          stroke: '#182026',
+          'stroke-width': 1.4
+        })
+      );
+
+      pointsGroup.appendChild(
+        svgEl(
+          'text',
+          {
+            x: bx.toFixed(2),
+            y: (by + 4.5).toFixed(2),
+            'text-anchor': 'middle',
+            fill: isSinglePoint ? '#9E3120' : '#182026',
+            'font-family': 'Bitter, Georgia, serif',
+            'font-size': 12.5,
+            'font-weight': 800
+          },
+          pt.label
+        )
+      );
+    }
+  }
+  svg.appendChild(pointsGroup);
+
+  // 7. Istaknuti zeleni prsten oko tačke rešenja (posle provere odgovora)
+  if (projection) {
+    const vx = Number(projection.x);
+    const vy = Number(projection.y);
+    const px = xFor(vx);
+    const py = yFor(vy);
+    const hasPointAtProjection = points.some(
+      (p) => Number(p.x) === vx && Number(p.y) === vy
+    );
+
+    const ringGroup = svgEl('g', { 'aria-hidden': 'true' });
+    ringGroup.appendChild(
+      svgEl('circle', {
+        cx: px.toFixed(2),
+        cy: py.toFixed(2),
+        r: 11.5,
+        fill: 'rgba(26, 117, 87, 0.16)',
+        stroke: '#1A7557',
+        'stroke-width': 2.3
+      })
+    );
+
+    if (!hasPointAtProjection) {
+      ringGroup.appendChild(
+        svgEl('circle', {
+          cx: px.toFixed(2),
+          cy: py.toFixed(2),
+          r: 5,
+          fill: '#1A7557',
+          stroke: '#FFFDF8',
+          'stroke-width': 1.8
+        })
+      );
+    }
+
+    svg.appendChild(ringGroup);
+  }
+
+  return svg;
+}
+
+/**
+ * Ručno stilizovan linijski grafikon (prvi kvadrant, createElementNS)
+ * za čitanje vrednosti, maksimuma/minimuma i intervala rasta/opadanja.
+ */
+function buildLineChartSvg(visual, script, showSolution = false) {
+  const xTicks = Array.isArray(visual.xTicks) ? visual.xTicks.map(Number) : [];
+  const points = Array.isArray(visual.points) ? visual.points : [];
+  const yMin = Number.isFinite(Number(visual.yMin)) ? Number(visual.yMin) : 0;
+  const yMax = Number.isFinite(Number(visual.yMax)) ? Number(visual.yMax) : 24;
+  const yStep = Math.max(1, Number(visual.yStep) || 2);
+
+  const xLabelText = t(visual.xLabel || '', script);
+  const yLabelText = t(visual.yLabel || '', script);
+
+  const highlightPoint =
+    showSolution &&
+    visual.highlightPointOnSolution &&
+    typeof visual.highlightPointOnSolution === 'object'
+      ? visual.highlightPointOnSolution
+      : null;
+
+  const highlightSegment =
+    showSolution &&
+    visual.highlightSegmentOnSolution &&
+    typeof visual.highlightSegmentOnSolution === 'object'
+      ? visual.highlightSegmentOnSolution
+      : null;
+
+  const width = 600;
+  const height = 320;
+  const plotLeft = 66;
+  const plotRight = 556;
+  const plotTop = 44;
+  const plotBottom = 264;
+  const xTrackStart = plotLeft + 38;
+  const xTrackEnd = plotRight - 24;
+
+  const xMin = xTicks.length > 0 ? xTicks[0] : 0;
+  const xMax = xTicks.length > 1 ? xTicks[xTicks.length - 1] : xMin + 1;
+  const xSpan = xMax - xMin || 1;
+  const ySpan = yMax - yMin || 1;
+
+  const xFor = (vx) => xTrackStart + ((vx - xMin) / xSpan) * (xTrackEnd - xTrackStart);
+  const yFor = (vy) => plotBottom - ((vy - yMin) / ySpan) * (plotBottom - plotTop);
+
+  const ariaLabel = `${t(UI_STRINGS.practice.lineChartAria, script)}: ${yLabelText} / ${xLabelText}.`;
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${width} ${height}`,
+    class: 'practice-chart-svg',
+    role: 'img',
+    'aria-label': ariaLabel
+  });
+
+  // 1. Papir-podloga u stilu radne sveske
+  svg.appendChild(
+    svgEl('rect', {
+      x: 2,
+      y: 2,
+      width: width - 4,
+      height: height - 4,
+      rx: 12,
+      fill: '#FFFDF8',
+      stroke: '#DDD4C3',
+      'stroke-width': 1.5
+    })
+  );
+
+  // 2. Mreža grafikona (sve xTicks vertikale + svi y koraci)
+  const gridGroup = svgEl('g', { 'aria-hidden': 'true' });
+  for (let yv = yMin; yv <= yMax + 1e-9; yv += yStep) {
+    const py = yFor(yv);
+    gridGroup.appendChild(
+      svgEl('line', {
+        x1: plotLeft.toFixed(2),
+        y1: py.toFixed(2),
+        x2: plotRight.toFixed(2),
+        y2: py.toFixed(2),
+        stroke: '#E3DAC7',
+        'stroke-width': 1
+      })
+    );
+  }
+  for (const xt of xTicks) {
+    const px = xFor(xt);
+    gridGroup.appendChild(
+      svgEl('line', {
+        x1: px.toFixed(2),
+        y1: plotTop.toFixed(2),
+        x2: px.toFixed(2),
+        y2: plotBottom.toFixed(2),
+        stroke: '#E3DAC7',
+        'stroke-width': 1
+      })
+    );
+  }
+  svg.appendChild(gridGroup);
+
+  // 3. Blaga zelena traka ispod istaknutog segmenta (vizuelno rešenje za interval)
+  if (highlightSegment) {
+    const pFrom = points[highlightSegment.fromIndex];
+    const pTo = points[highlightSegment.toIndex];
+    if (pFrom && pTo) {
+      const x1 = xFor(Number(pFrom.x));
+      const y1 = yFor(Number(pFrom.y));
+      const x2 = xFor(Number(pTo.x));
+      const y2 = yFor(Number(pTo.y));
+
+      svg.appendChild(
+        svgEl('polygon', {
+          points: `${x1.toFixed(2)},${y1.toFixed(2)} ${x2.toFixed(2)},${y2.toFixed(2)} ${x2.toFixed(2)},${plotBottom.toFixed(2)} ${x1.toFixed(2)},${plotBottom.toFixed(2)}`,
+          fill: 'rgba(26, 117, 87, 0.14)',
+          stroke: 'none',
+          'aria-hidden': 'true'
+        })
+      );
+
+      // Blage vertikalne vodilje do x-ose za početak i kraj intervala
+      svg.appendChild(
+        svgEl('line', {
+          x1: x1.toFixed(2),
+          y1: y1.toFixed(2),
+          x2: x1.toFixed(2),
+          y2: plotBottom.toFixed(2),
+          stroke: '#1A7557',
+          'stroke-opacity': 0.5,
+          'stroke-width': 1.6,
+          'stroke-dasharray': '3 3',
+          'aria-hidden': 'true'
+        })
+      );
+      svg.appendChild(
+        svgEl('line', {
+          x1: x2.toFixed(2),
+          y1: y2.toFixed(2),
+          x2: x2.toFixed(2),
+          y2: plotBottom.toFixed(2),
+          stroke: '#1A7557',
+          'stroke-opacity': 0.5,
+          'stroke-width': 1.6,
+          'stroke-dasharray': '3 3',
+          'aria-hidden': 'true'
+        })
+      );
+    }
+  }
+
+  // 4. Ose sa strelicama isključivo na pozitivnim krajevima
+  const axesGroup = svgEl('g', { 'aria-hidden': 'true' });
+  const xAxisEnd = plotRight + 16;
+  const yAxisTop = plotTop - 18;
+
+  // x-osa
+  axesGroup.appendChild(
+    svgEl('line', {
+      x1: plotLeft.toFixed(2),
+      y1: plotBottom.toFixed(2),
+      x2: xAxisEnd.toFixed(2),
+      y2: plotBottom.toFixed(2),
+      stroke: '#182026',
+      'stroke-width': 2,
+      'stroke-linecap': 'round'
+    })
+  );
+  axesGroup.appendChild(
+    svgEl('polyline', {
+      points: `${(xAxisEnd - 9).toFixed(2)},${(plotBottom - 5).toFixed(2)} ${xAxisEnd.toFixed(2)},${plotBottom.toFixed(2)} ${(xAxisEnd - 9).toFixed(2)},${(plotBottom + 5).toFixed(2)}`,
+      fill: 'none',
+      stroke: '#182026',
+      'stroke-width': 2,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  // y-osa
+  axesGroup.appendChild(
+    svgEl('line', {
+      x1: plotLeft.toFixed(2),
+      y1: plotBottom.toFixed(2),
+      x2: plotLeft.toFixed(2),
+      y2: yAxisTop.toFixed(2),
+      stroke: '#182026',
+      'stroke-width': 2,
+      'stroke-linecap': 'round'
+    })
+  );
+  axesGroup.appendChild(
+    svgEl('polyline', {
+      points: `${(plotLeft - 5).toFixed(2)},${(yAxisTop + 9).toFixed(2)} ${plotLeft.toFixed(2)},${yAxisTop.toFixed(2)} ${(plotLeft + 5).toFixed(2)},${(yAxisTop + 9).toFixed(2)}`,
+      fill: 'none',
+      stroke: '#182026',
+      'stroke-width': 2,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  // Podeoci i oznake na y-osi
+  for (let yv = yMin; yv <= yMax + 1e-9; yv += yStep) {
+    const py = yFor(yv);
+    axesGroup.appendChild(
+      svgEl('line', {
+        x1: (plotLeft - 4).toFixed(2),
+        y1: py.toFixed(2),
+        x2: (plotLeft + 3).toFixed(2),
+        y2: py.toFixed(2),
+        stroke: '#182026',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round'
+      })
+    );
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (plotLeft - 10).toFixed(2),
+          y: (py + 4).toFixed(2),
+          'text-anchor': 'end',
+          fill: '#3B4650',
+          'font-family': 'IBM Plex Mono, monospace',
+          'font-size': 11.5,
+          'font-weight': 600
+        },
+        formatAxisInteger(Math.round(yv))
+      )
+    );
+  }
+
+  // Podeoci i oznake na x-osi
+  for (const xt of xTicks) {
+    const px = xFor(xt);
+    axesGroup.appendChild(
+      svgEl('line', {
+        x1: px.toFixed(2),
+        y1: (plotBottom - 3).toFixed(2),
+        x2: px.toFixed(2),
+        y2: (plotBottom + 5).toFixed(2),
+        stroke: '#182026',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round'
+      })
+    );
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: px.toFixed(2),
+          y: (plotBottom + 20).toFixed(2),
+          'text-anchor': 'middle',
+          fill: '#3B4650',
+          'font-family': 'IBM Plex Mono, monospace',
+          'font-size': 12,
+          'font-weight': 700
+        },
+        formatAxisInteger(xt)
+      )
+    );
+  }
+
+  // Jasni transliterovani nazivi osa
+  if (yLabelText) {
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: (plotLeft + 14).toFixed(2),
+          y: 26,
+          'text-anchor': 'start',
+          fill: '#182026',
+          'font-family': 'Bitter, Georgia, serif',
+          'font-size': 13,
+          'font-weight': 700
+        },
+        yLabelText
+      )
+    );
+  }
+
+  if (xLabelText) {
+    axesGroup.appendChild(
+      svgEl(
+        'text',
+        {
+          x: ((plotLeft + plotRight) / 2).toFixed(2),
+          y: height - 13,
+          'text-anchor': 'middle',
+          fill: '#182026',
+          'font-family': 'Bitter, Georgia, serif',
+          'font-size': 13,
+          'font-weight': 700
+        },
+        xLabelText
+      )
+    );
+  }
+
+  svg.appendChild(axesGroup);
+
+  // 5. Vodilje za istaknutu tačku (vizuelno rešenje)
+  if (highlightPoint) {
+    const hx = xFor(Number(highlightPoint.x));
+    const hy = yFor(Number(highlightPoint.y));
+    const guideGroup = svgEl('g', { 'aria-hidden': 'true' });
+
+    guideGroup.appendChild(
+      svgEl('line', {
+        x1: hx.toFixed(2),
+        y1: hy.toFixed(2),
+        x2: hx.toFixed(2),
+        y2: plotBottom.toFixed(2),
+        stroke: '#1A7557',
+        'stroke-width': 2,
+        'stroke-dasharray': '4 4',
+        'stroke-linecap': 'round'
+      })
+    );
+    guideGroup.appendChild(
+      svgEl('line', {
+        x1: hx.toFixed(2),
+        y1: hy.toFixed(2),
+        x2: plotLeft.toFixed(2),
+        y2: hy.toFixed(2),
+        stroke: '#1A7557',
+        'stroke-width': 2,
+        'stroke-dasharray': '4 4',
+        'stroke-linecap': 'round'
+      })
+    );
+    guideGroup.appendChild(
+      svgEl('circle', {
+        cx: hx.toFixed(2),
+        cy: plotBottom.toFixed(2),
+        r: 3.2,
+        fill: '#1A7557'
+      })
+    );
+    guideGroup.appendChild(
+      svgEl('circle', {
+        cx: plotLeft.toFixed(2),
+        cy: hy.toFixed(2),
+        r: 3.2,
+        fill: '#1A7557'
+      })
+    );
+    svg.appendChild(guideGroup);
+  }
+
+  // 6. Izlomljena linija u boji terakote
+  if (points.length > 0) {
+    const polyPts = points
+      .map((pt) => `${xFor(Number(pt.x)).toFixed(2)},${yFor(Number(pt.y)).toFixed(2)}`)
+      .join(' ');
+    svg.appendChild(
+      svgEl('polyline', {
+        points: polyPts,
+        fill: 'none',
+        stroke: '#C8432E',
+        'stroke-width': 2.8,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'aria-hidden': 'true'
+      })
+    );
+  }
+
+  // 7. Podebljani zeleni segment za vizuelno rešenje intervala
+  if (highlightSegment) {
+    const pFrom = points[highlightSegment.fromIndex];
+    const pTo = points[highlightSegment.toIndex];
+    if (pFrom && pTo) {
+      svg.appendChild(
+        svgEl('line', {
+          x1: xFor(Number(pFrom.x)).toFixed(2),
+          y1: yFor(Number(pFrom.y)).toFixed(2),
+          x2: xFor(Number(pTo.x)).toFixed(2),
+          y2: yFor(Number(pTo.y)).toFixed(2),
+          stroke: '#1A7557',
+          'stroke-width': 4.8,
+          'stroke-linecap': 'round',
+          'aria-hidden': 'true'
+        })
+      );
+    }
+  }
+
+  // 8. Čvorovi na izlomljenoj liniji
+  const nodesGroup = svgEl('g', { 'aria-hidden': 'true' });
+  points.forEach((pt, idx) => {
+    const px = xFor(Number(pt.x));
+    const py = yFor(Number(pt.y));
+    const isHighlightedNode =
+      (highlightPoint &&
+        Number(pt.x) === Number(highlightPoint.x) &&
+        Number(pt.y) === Number(highlightPoint.y)) ||
+      (highlightSegment &&
+        (idx === highlightSegment.fromIndex || idx === highlightSegment.toIndex));
+
+    nodesGroup.appendChild(
+      svgEl('circle', {
+        cx: px.toFixed(2),
+        cy: py.toFixed(2),
+        r: 5,
+        fill: isHighlightedNode ? '#1A7557' : '#C8432E',
+        stroke: '#FFFDF8',
+        'stroke-width': 2
+      })
+    );
+  });
+  svg.appendChild(nodesGroup);
+
+  // 9. Istaknuti zeleni prsten oko tačke rešenja
+  if (highlightPoint) {
+    const hx = xFor(Number(highlightPoint.x));
+    const hy = yFor(Number(highlightPoint.y));
+    svg.appendChild(
+      svgEl('circle', {
+        cx: hx.toFixed(2),
+        cy: hy.toFixed(2),
+        r: 11,
+        fill: 'rgba(26, 117, 87, 0.16)',
+        stroke: '#1A7557',
+        'stroke-width': 2.3,
+        'aria-hidden': 'true'
+      })
+    );
+  }
+
+  return svg;
+}
+
+/**
  * Pronalazi metapodatke (oblast, nivo, tema, indeks teme) za zadati topicId.
  */
 function findTopicMeta(topicId) {
@@ -865,11 +1803,22 @@ export function createPracticeController(callbacks) {
     promptBox.appendChild(promptEl);
     body.appendChild(promptBox);
 
-    // Vizuelni prikaz: SVG Brojevna prava
-    if (task.visual && task.visual.type === 'number-line') {
-      const visualWrap = h('div', 'practice-visual-box');
-      visualWrap.appendChild(buildNumberLineSvg(task.visual, script));
-      body.appendChild(visualWrap);
+    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem ili linijski grafikon)
+    if (task.visual) {
+      const showSolution = Boolean(session.checkedResult);
+      let visualSvg = null;
+      if (task.visual.type === 'number-line') {
+        visualSvg = buildNumberLineSvg(task.visual, script);
+      } else if (task.visual.type === 'coordinate-plane') {
+        visualSvg = buildCoordinatePlaneSvg(task.visual, script, showSolution);
+      } else if (task.visual.type === 'line-chart') {
+        visualSvg = buildLineChartSvg(task.visual, script, showSolution);
+      }
+      if (visualSvg) {
+        const visualWrap = h('div', 'practice-visual-box');
+        visualWrap.appendChild(visualSvg);
+        body.appendChild(visualWrap);
+      }
     }
 
     // Prostor za odgovor (mc4 ili num)

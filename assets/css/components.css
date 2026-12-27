@@ -2005,6 +2005,22 @@ body.practice-modal-open {
   display: block;
 }
 
+.practice-coord-svg {
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
+.practice-chart-svg {
+  width: 100%;
+  max-width: 580px;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
 /* 4 opcije (mc4) u 2x2 mreži */
 .practice-mc-grid {
   display: grid;
@@ -2735,6 +2751,10 @@ body.practice-modal-open {
   .topic-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+
+  .practice-visual-box {
+    padding: 0.35rem;
   }
 }
 

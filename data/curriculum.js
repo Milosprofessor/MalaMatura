@@ -209,31 +209,31 @@ export const DOMAINS = [
             id: 'algebra-funkcije:basic:1',
             title: 'Izračunavanje brojne vrednosti jednostavnih algebarskih izraza',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:basic:2',
             title: 'Sređivanje monoma i sabiranje i oduzimanje polinoma',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:basic:3',
             title: 'Rešavanje osnovnih linearnih jednačina sa jednom nepoznatom',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:basic:4',
             title: 'Očitavanje i ucrtavanje tačaka u pravouglom koordinatnom sistemu',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:basic:5',
             title: 'Čitanje osnovnih informacija sa grafika funkcije (vrednost funkcije, rast i opadanje)',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

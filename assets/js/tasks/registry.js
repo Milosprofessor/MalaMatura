@@ -12,7 +12,7 @@ export const TASKS_PHASE = {
   currentPhase: 2,
   tasksAvailable: true,
   plannedTasksPerTopic: 5,
-  activeModules: ['brojevi-operacije:basic']
+  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic']
 };
 
 const UNIT_ALIASES = {
@@ -25,7 +25,9 @@ const UNIT_ALIASES = {
   stabala: ['stabala', 'stablo', 'stabla'],
   minuta: ['minuta', 'minut', 'min', 'min.'],
   sekundi: ['sekundi', 'sekunda', 'sekunde', 'sek', 'sek.', 's'],
-  dana: ['dana', 'dan']
+  dana: ['dana', 'dan'],
+  '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', 'stepeni', 'stepena', 'stepen'],
+  c: ['°c', '° c', 'c', '°ц', '° ц', 'ц']
 };
 
 function shuffleCopy(items) {
@@ -115,7 +117,7 @@ function stripOptionalUnit(input, unit) {
 function parseNumericStringToRational(rawStr, unit = '') {
   if (typeof rawStr !== 'string') return null;
 
-  let s = rawStr.trim();
+  let s = rawStr.replace(/\[\[|\]\]/g, '').trim();
   if (!s) return { empty: true };
 
   s = stripOptionalUnit(s, unit);
