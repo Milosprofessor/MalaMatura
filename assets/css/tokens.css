@@ -1,0 +1,140 @@
+/* ==========================================================================
+   MalaMatura — Design Tokens (Taktilna radna sveska / Risograf plakat)
+   ========================================================================== */
+
+:root {
+  /* Papir i tuš */
+  --paper: #FBF7EE;
+  --paper-card: #FFFDF8;
+  --paper-tint: #F2EBDC;
+  --paper-line: #DDD4C3;
+  --margin-red: #D65A47;
+
+  --ink: #182026;
+  --ink-muted: #4A5560;
+  --ink-soft: #636F7A;
+
+  /* 5 autentičnih marker boja oblasti */
+  --d1-accent: #1D56B8;
+  --d1-text: #174391;
+  --d1-soft: #E6F0FF;
+  --d1-on-accent: #FFFDF8;
+
+  --d2-accent: #C8432E;
+  --d2-text: #9E3120;
+  --d2-soft: #FCEAE6;
+  --d2-on-accent: #FFFDF8;
+
+  --d3-accent: #1A7557;
+  --d3-text: #135942;
+  --d3-soft: #E3F5EE;
+  --d3-on-accent: #FFFDF8;
+
+  /* PAŽNJA: na #D98218 uvek tamni tekst #182026 za WCAG kontrast */
+  --d4-accent: #D98218;
+  --d4-text: #8A4E08;
+  --d4-soft: #FDF1DC;
+  --d4-on-accent: #182026;
+
+  --d5-accent: #6D3B8E;
+  --d5-text: #552B70;
+  --d5-soft: #F2E9F9;
+  --d5-on-accent: #FFFDF8;
+
+  /* 3 nivoa postignuća */
+  --lvl-basic-bg: #DCF3E6;
+  --lvl-basic-border: #1C7C54;
+  --lvl-basic-text: #13563A;
+
+  --lvl-inter-bg: #FEF0C7;
+  --lvl-inter-border: #B5680A;
+  --lvl-inter-text: #784204;
+
+  --lvl-adv-bg: #FDE2DC;
+  --lvl-adv-border: #BE3824;
+  --lvl-adv-text: #8C2415;
+
+  /* Fokus i stanja */
+  --focus-ring: #1D56B8;
+
+  /* Tipografija */
+  --font-display: 'Bitter', Georgia, 'Times New Roman', serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-hand: 'Caveat', 'Segoe Print', cursive;
+
+  /* Ivice i taktilne ofset senke */
+  --border-w: 2px;
+  --border-ink: 2px solid var(--ink);
+  --shadow-hard: 4px 4px 0 var(--ink);
+  --shadow-hover: 2px 2px 0 var(--ink);
+  --shadow-sm: 2px 2px 0 var(--ink);
+  --shadow-active: 0 0 0 var(--ink);
+
+  /* Radijusi */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+
+  /* Širine i razmaci */
+  --container-max: 1200px;
+  --gutter: clamp(1rem, 3vw, 2rem);
+
+  /* Brze, taktilne tranzicije */
+  --ease-press: 120ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Dinamičko mapiranje marker boja na kontejnere oblasti */
+[data-domain-color="d1"] {
+  --domain-accent: var(--d1-accent);
+  --domain-text: var(--d1-text);
+  --domain-soft: var(--d1-soft);
+  --domain-on-accent: var(--d1-on-accent);
+}
+
+[data-domain-color="d2"] {
+  --domain-accent: var(--d2-accent);
+  --domain-text: var(--d2-text);
+  --domain-soft: var(--d2-soft);
+  --domain-on-accent: var(--d2-on-accent);
+}
+
+[data-domain-color="d3"] {
+  --domain-accent: var(--d3-accent);
+  --domain-text: var(--d3-text);
+  --domain-soft: var(--d3-soft);
+  --domain-on-accent: var(--d3-on-accent);
+}
+
+[data-domain-color="d4"] {
+  --domain-accent: var(--d4-accent);
+  --domain-text: var(--d4-text);
+  --domain-soft: var(--d4-soft);
+  --domain-on-accent: var(--d4-on-accent);
+}
+
+[data-domain-color="d5"] {
+  --domain-accent: var(--d5-accent);
+  --domain-text: var(--d5-text);
+  --domain-soft: var(--d5-soft);
+  --domain-on-accent: var(--d5-on-accent);
+}
+
+/* Dinamičko mapiranje 3 nivoa */
+[data-level="basic"] {
+  --level-bg: var(--lvl-basic-bg);
+  --level-border: var(--lvl-basic-border);
+  --level-text: var(--lvl-basic-text);
+}
+
+[data-level="intermediate"] {
+  --level-bg: var(--lvl-inter-bg);
+  --level-border: var(--lvl-inter-border);
+  --level-text: var(--lvl-inter-text);
+}
+
+[data-level="advanced"] {
+  --level-bg: var(--lvl-adv-bg);
+  --level-border: var(--lvl-adv-border);
+  --level-text: var(--lvl-adv-text);
+}

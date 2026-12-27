@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="sr-Latn" data-script="latn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MalaMatura — Matematika | Mapa oblasti i nivoa za završni ispit</title>
+  <meta name="description" content="Pregledna mapa svih 5 oblasti i 3 nivoa težine za završni ispit (malu maturu) iz matematike u Republici Srbiji, sa ličnom ček-listom spremnosti i savetima.">
+  <meta name="theme-color" content="#FBF7EE">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="MalaMatura — Matematika">
+  <meta property="og:description" content="5 oblasti, 3 nivoa, 75 tema i lična ček-lista spremnosti za malu maturu iz matematike.">
+  <meta property="og:url" content="https://milosprofessor.github.io/MalaMatura/">
+
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="manifest" href="./manifest.webmanifest">
+
+  <!-- Anti-FOUC za izabrano pismo iz localStorage -->
+  <script>
+    (function () {
+      try {
+        var raw = window.localStorage.getItem('malamatura_v1_state');
+        if (!raw) return;
+        var parsed = JSON.parse(raw);
+        if (parsed && parsed.script === 'cyrl') {
+          document.documentElement.lang = 'sr-Cyrl';
+          document.documentElement.dataset.script = 'cyrl';
+        }
+      } catch (e) {
+        // Ignoriši ako je storage blokiran
+      }
+    })();
+  </script>
+
+  <!-- Google Fonts: Bitter, IBM Plex Sans, IBM Plex Mono, Caveat -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:wght@600;700;800&family=Caveat:wght@600;700&family=IBM+Plex+Mono:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="./assets/css/tokens.css">
+  <link rel="stylesheet" href="./assets/css/base.css">
+  <link rel="stylesheet" href="./assets/css/components.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content" id="skip-link">Preskoči na glavni sadržaj</a>
+
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="topbar-left">
+        <a class="brand-link" href="#top" id="brand-link">
+          <span class="brand-icon" id="brand-icon-slot" aria-hidden="true"></span>
+          <span class="brand-text">
+            <span class="brand-name" id="brand-name">MalaMatura</span>
+            <span class="brand-sub" id="brand-sub">Matematika</span>
+          </span>
+        </a>
+        <a class="portal-back-link" href="https://milosprofessor.github.io/" id="portal-back-link">
+          <span id="portal-back-icon" aria-hidden="true"></span>
+          <span id="portal-back-text">Svi projekti</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div class="topbar-progress" id="topbar-progress" aria-live="polite">
+          <span class="topbar-progress-bar" aria-hidden="true">
+            <span class="topbar-progress-fill" id="topbar-progress-fill"></span>
+          </span>
+          <span id="topbar-progress-text">0/75 Znam</span>
+        </div>
+
+        <div class="script-switch" role="group" id="script-switch" aria-label="Izbor pisma">
+          <button type="button" class="script-btn" id="btn-script-latn" data-script-target="latn" aria-pressed="true" lang="sr-Latn">Lat</button>
+          <button type="button" class="script-btn" id="btn-script-cyrl" data-script-target="cyrl" aria-pressed="false" lang="sr-Cyrl">Ћир</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <!-- Hero sekcija -->
+    <section class="hero" id="top" aria-labelledby="hero-heading">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="hero-eyebrow" id="hero-eyebrow"></p>
+          <h1 class="hero-title" id="hero-heading"></h1>
+          <p class="hero-lead" id="hero-lead"></p>
+
+          <div class="hero-facts" id="hero-facts"></div>
+
+          <div class="hero-actions">
+            <a href="#oblasti" class="btn btn-primary" id="hero-cta-explore"></a>
+            <a href="#podsetnik" class="btn btn-secondary" id="hero-cta-reminder"></a>
+          </div>
+        </div>
+
+        <!-- Kartica tvoje spremnosti (autentičan list sveske na linije) -->
+        <aside class="readiness-card" id="readiness-card" aria-labelledby="readiness-heading"></aside>
+      </div>
+    </section>
+
+    <!-- Istraživač kurikuluma (Po oblastima / Po nivoima + filteri + pretraga) -->
+    <section class="explorer-section" id="oblasti" aria-labelledby="explorer-heading">
+      <div class="container">
+        <div class="explorer-header">
+          <h2 class="section-heading" id="explorer-heading"></h2>
+          <p class="shown-counter" id="shown-counter" aria-live="polite"></p>
+        </div>
+
+        <div class="explorer-controls">
+          <div class="mode-switch" role="group" id="mode-switch">
+            <button type="button" class="mode-btn" id="mode-btn-domains" data-view-mode="domains" aria-pressed="true"></button>
+            <button type="button" class="mode-btn" id="mode-btn-levels" data-view-mode="levels" aria-pressed="false"></button>
+          </div>
+
+          <div class="filter-search-bar">
+            <div class="filter-chips" role="group" id="filter-chips"></div>
+
+            <div class="search-box">
+              <span class="search-icon" id="search-icon-slot" aria-hidden="true"></span>
+              <label class="sr-only" for="search-input" id="search-label">Pretraži teme</label>
+              <input
+                type="search"
+                id="search-input"
+                class="search-input"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Traži temu (npr. Pitagora, procenat, medijana...)"
+              >
+              <button type="button" id="search-clear-btn" class="search-clear-btn" hidden aria-label="Obriši pretragu"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Glavna scena kurikuluma -->
+        <div id="curriculum-stage"></div>
+      </div>
+    </section>
+
+    <!-- Iskrena najava Faze 2 i plana razvoja -->
+    <section class="roadmap-section" id="plan-razvoja" aria-labelledby="roadmap-heading">
+      <div class="container" id="roadmap-container"></div>
+    </section>
+
+    <!-- Podsetnik za dan ispita -->
+    <section class="reminder-section" id="podsetnik" aria-labelledby="reminder-heading">
+      <div class="container" id="reminder-container"></div>
+    </section>
+
+    <!-- Akciona traka: Štampa ček-liste + Reset napretka -->
+    <section class="utility-bar" aria-label="Alati za ček-listu">
+      <div class="container utility-bar-inner" id="utility-bar-container"></div>
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner" id="footer-container"></div>
+  </footer>
+
+  <!-- Čista ček-lista svih 75 tema za štampanje (@media print) -->
+  <section class="print-only-sheet" id="print-sheet" aria-hidden="true"></section>
+
+  <!-- Live region za čitače ekrana -->
+  <div class="sr-only" id="a11y-live" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="./assets/js/app.js"></script>
+</body>
+</html>

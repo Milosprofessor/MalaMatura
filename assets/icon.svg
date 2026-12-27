@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MalaMatura">
+  <rect x="6" y="6" width="116" height="116" rx="22" fill="#FBF7EE" stroke="#182026" stroke-width="6"/>
+  <!-- Notebook page shadow -->
+  <rect x="26" y="22" width="66" height="84" rx="6" fill="#182026"/>
+  <!-- Notebook page -->
+  <rect x="22" y="18" width="66" height="84" rx="6" fill="#FFFDF8" stroke="#182026" stroke-width="4.5"/>
+  <!-- Red margin line -->
+  <line x1="36" y1="20" x2="36" y2="100" stroke="#C8432E" stroke-width="2.5"/>
+  <!-- Ruled notebook lines -->
+  <line x1="25" y1="38" x2="85" y2="38" stroke="#D9D2C2" stroke-width="2"/>
+  <line x1="25" y1="54" x2="85" y2="54" stroke="#D9D2C2" stroke-width="2"/>
+  <line x1="25" y1="70" x2="85" y2="70" stroke="#D9D2C2" stroke-width="2"/>
+  <line x1="25" y1="86" x2="85" y2="86" stroke="#D9D2C2" stroke-width="2"/>
+  <!-- Green geometry set-square / protractor overlay -->
+  <path d="M54 102 L106 102 L106 46 Z" fill="#1A7557" stroke="#182026" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M74 92 L96 92 L96 68 Z" fill="#FBF7EE" stroke="#182026" stroke-width="3" stroke-linejoin="round"/>
+  <!-- Checkmark on notebook -->
+  <path d="M44 48 L51 55 L65 39" fill="none" stroke="#1A7557" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Ruler ticks -->
+  <line x1="68" y1="102" x2="68" y2="96" stroke="#FBF7EE" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="80" y1="102" x2="80" y2="96" stroke="#FBF7EE" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="92" y1="102" x2="92" y2="96" stroke="#FBF7EE" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

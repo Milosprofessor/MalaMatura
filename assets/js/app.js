@@ -1,0 +1,247 @@
+/**
+ * Glavni ulazni kontroler aplikacije MalaMatura.
+ * Povezuje stanje, DOM događaje, transliteraciju i Service Worker.
+ */
+
+import { DOMAINS, LEVELS } from '../../data/curriculum.js';
+import { UI_STRINGS } from '../../data/ui-strings.js';
+import {
+  loadState,
+  saveState,
+  cycleTopicStatus,
+  resetProgress,
+  computeStats,
+  getTopicStatus
+} from './state.js';
+import { t } from './transliterate.js';
+import {
+  renderChromeAndHero,
+  renderExplorerControls,
+  renderCurriculumStage,
+  renderRoadmapSection,
+  renderReminderSection,
+  renderUtilityAndFooter,
+  renderPrintSheet
+} from './ui-render.js';
+
+const validDomainIds = DOMAINS.map((d) => d.id);
+
+let state = loadState(validDomainIds);
+let resetConfirmOpen = false;
+
+function announce(message) {
+  const live = document.getElementById('a11y-live');
+  if (!live) return;
+  live.textContent = '';
+  window.requestAnimationFrame(() => {
+    live.textContent = message;
+  });
+}
+
+function renderAll({ skipStaticSections = false } = {}) {
+  const stats = computeStats(state, DOMAINS, LEVELS);
+
+  renderChromeAndHero(state, stats);
+  renderExplorerControls(state, stats);
+  renderCurriculumStage(state, stats);
+
+  if (!skipStaticSections) {
+    renderRoadmapSection(state);
+    renderReminderSection(state);
+  }
+
+  renderUtilityAndFooter(state, resetConfirmOpen);
+  renderPrintSheet(state, stats);
+}
+
+function updateState(patch, { persist = true, skipStaticSections = false } = {}) {
+  state = { ...state, ...patch };
+  if (persist) {
+    saveState(state);
+  }
+  renderAll({ skipStaticSections });
+}
+
+function bindEvents() {
+  // 1. Prekidač pisma Lat | Ћир
+  document.getElementById('script-switch').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-script-target]');
+    if (!btn) return;
+    const nextScript = btn.getAttribute('data-script-target');
+    if (nextScript === state.script) return;
+    updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+    announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+  });
+
+  // 2. Klik na oblast iz Hero „Kartice tvoje spremnosti“
+  document.getElementById('readiness-card').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-jump-domain]');
+    if (!btn) return;
+    const domainId = btn.getAttribute('data-jump-domain');
+    updateState(
+      {
+        viewMode: 'domains',
+        activeDomain: domainId,
+        showAllDomains: false
+      },
+      { persist: true, skipStaticSections: true }
+    );
+    const explorer = document.getElementById('oblasti');
+    if (explorer) {
+      explorer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  });
+
+  // 3. Prekidač pogleda (Po oblastima / Po nivoima)
+  document.getElementById('mode-switch').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-view-mode]');
+    if (!btn) return;
+    const nextMode = btn.getAttribute('data-view-mode');
+    if (nextMode === state.viewMode) return;
+    updateState({ viewMode: nextMode }, { persist: true, skipStaticSections: true });
+  });
+
+  // 4. Filter čipovi spremnosti
+  document.getElementById('filter-chips').addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-filter]');
+    if (!btn) return;
+    const nextFilter = btn.getAttribute('data-filter');
+    if (nextFilter === state.statusFilter) return;
+    updateState({ statusFilter: nextFilter }, { persist: true, skipStaticSections: true });
+  });
+
+  // 5. Brza pretraga (bez čuvanja u localStorage, bez gubitka fokusa)
+  const searchInput = document.getElementById('search-input');
+  searchInput.addEventListener('input', (event) => {
+    state = { ...state, searchQuery: event.target.value };
+    const stats = computeStats(state, DOMAINS, LEVELS);
+    renderExplorerControls(state, stats);
+    renderCurriculumStage(state, stats);
+  });
+
+  document.getElementById('search-clear-btn').addEventListener('click', () => {
+    state = { ...state, searchQuery: '' };
+    const stats = computeStats(state, DOMAINS, LEVELS);
+    renderExplorerControls(state, stats);
+    renderCurriculumStage(state, stats);
+    searchInput.focus();
+  });
+
+  // 6. Delegirani klikovi unutar #curriculum-stage
+  document.getElementById('curriculum-stage').addEventListener('click', (event) => {
+    // 6a. Izbor oblasti u gornjim indeks-karticama
+    const domainTab = event.target.closest('[data-select-domain]');
+    if (domainTab) {
+      const domainId = domainTab.getAttribute('data-select-domain');
+      updateState(
+        { activeDomain: domainId, showAllDomains: false },
+        { persist: true, skipStaticSections: true }
+      );
+      return;
+    }
+
+    // 6b. Prikaz svih 5 oblasti odjednom / vrati na jednu
+    const toggleAll = event.target.closest('[data-toggle-all-domains]');
+    if (toggleAll) {
+      updateState(
+        { showAllDomains: !state.showAllDomains },
+        { persist: true, skipStaticSections: true }
+      );
+      return;
+    }
+
+    // 6c. Mobilni tabovi nivoa unutar oblasti
+    const mobTab = event.target.closest('[data-mobile-level-tab]');
+    if (mobTab) {
+      const lvlId = mobTab.getAttribute('data-mobile-level-tab');
+      if (lvlId !== state.mobileLevelTab) {
+        updateState({ mobileLevelTab: lvlId }, { persist: true, skipStaticSections: true });
+      }
+      return;
+    }
+
+    // 6d. Izbor nivoa u režimu „Po nivoima“
+    const levelBtn = event.target.closest('[data-select-level]');
+    if (levelBtn) {
+      const lvlId = levelBtn.getAttribute('data-select-level');
+      if (lvlId !== state.activeLevel) {
+        updateState({ activeLevel: lvlId }, { persist: true, skipStaticSections: true });
+      }
+      return;
+    }
+
+    // 6e. Ciklično dugme statusa teme (Još nisam -> Vežbam -> Znam)
+    const statusBtn = event.target.closest('[data-topic-id]');
+    if (statusBtn) {
+      const topicId = statusBtn.getAttribute('data-topic-id');
+      state = cycleTopicStatus(state, topicId);
+      saveState(state);
+      const nextStatus = getTopicStatus(state, topicId);
+      renderAll({ skipStaticSections: true });
+
+      // Vrati fokus na isto dugme posle re-rendera radi pristupačnosti tastaturom
+      const updatedBtn = document.querySelector(`[data-topic-id="${CSS.escape(topicId)}"]`);
+      if (updatedBtn) {
+        updatedBtn.focus({ preventScroll: true });
+      }
+
+      announce(`${t(UI_STRINGS.status[nextStatus], state.script)}`);
+      return;
+    }
+
+    // 6f. Poništavanje filtera iz praznog stanja
+    const resetFiltersBtn = event.target.closest('[data-reset-filters]');
+    if (resetFiltersBtn) {
+      updateState(
+        { statusFilter: 'all', searchQuery: '' },
+        { persist: true, skipStaticSections: true }
+      );
+    }
+  });
+
+  // 7. Akciona traka: Štampa + Dvokorak Reset napretka
+  document.getElementById('utility-bar-container').addEventListener('click', (event) => {
+    if (event.target.closest('[data-action-print]')) {
+      window.print();
+      return;
+    }
+
+    if (event.target.closest('[data-action-reset-ask]')) {
+      resetConfirmOpen = true;
+      renderUtilityAndFooter(state, resetConfirmOpen);
+      return;
+    }
+
+    if (event.target.closest('[data-action-reset-cancel]')) {
+      resetConfirmOpen = false;
+      renderUtilityAndFooter(state, resetConfirmOpen);
+      return;
+    }
+
+    if (event.target.closest('[data-action-reset-confirm]')) {
+      resetConfirmOpen = false;
+      state = resetProgress(state);
+      saveState(state);
+      renderAll({ skipStaticSections: true });
+      announce(t(UI_STRINGS.actions.resetDoneLive, state.script));
+    }
+  });
+}
+
+function registerServiceWorker() {
+  if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {
+        // Tiho ignoriši ako okruženje ne dozvoljava SW
+      });
+    });
+  }
+}
+
+function init() {
+  bindEvents();
+  renderAll({ skipStaticSections: false });
+  registerServiceWorker();
+}
+
+init();

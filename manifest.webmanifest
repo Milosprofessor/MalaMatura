@@ -1,0 +1,19 @@
+{
+  "name": "MalaMatura — Matematika",
+  "short_name": "MalaMatura",
+  "description": "Mapa oblasti, nivoa i lična ček-lista spremnosti za završni ispit iz matematike u Republici Srbiji.",
+  "lang": "sr-Latn",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF7EE",
+  "theme_color": "#FBF7EE",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
