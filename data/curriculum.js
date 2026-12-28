@@ -245,31 +245,31 @@ export const DOMAINS = [
             id: 'algebra-funkcije:intermediate:1',
             title: 'Množenje polinoma, kvadrat binoma i razlika kvadrata',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:intermediate:2',
             title: 'Rastavljanje polinoma na činioce (izvlačenje zajedničkog činioca i primena formula)',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:intermediate:3',
             title: 'Linearne jednačine i nejednačine sa zagradama i razlomcima i prikaz rešenja na brojevnoj pravoj',
             grade: '6–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:intermediate:4',
             title: 'Sistemi dve linearne jednačine sa dve nepoznate (metoda zamene i suprotnih koeficijenata)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:intermediate:5',
             title: 'Linearna funkcija ([[y = kx + n]]): crtanje grafika, nula, znak, preseci sa osama i tok funkcije',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

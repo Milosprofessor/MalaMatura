@@ -340,6 +340,217 @@ function buildNumberLineSvg(visual, script) {
 }
 
 /**
+ * Ručno stilizovana SVG brojevna prava za skup rešenja linearne nejednačine
+ * (osenčeni poluprava + pun kružić za ≤/≥ ili prazan kružić za </>).
+ */
+function buildInequalityLineSvg(visual, script) {
+  const min = Number(visual.min);
+  const max = Number(visual.max);
+  const boundary = Number(visual.boundary);
+  const direction = visual.direction === 'left' ? 'left' : 'right';
+  const inclusive = Boolean(visual.inclusive);
+
+  const width = 640;
+  const height = 132;
+  const padLeft = 44;
+  const padRight = 64;
+  const trackWidth = width - padLeft - padRight;
+  const axisY = 78;
+  const span = max - min || 1;
+  const xFor = (val) => padLeft + ((val - min) / span) * trackWidth;
+
+  const dirText = direction === 'left' ? 'ulevo od' : 'udesno od';
+  const incText = inclusive ? 'uključujući granicu (pun kružić)' : 'bez granice (prazan kružić)';
+  const ariaLabel = t(
+    `Brojevna prava od ${formatAxisInteger(min)} do ${formatAxisInteger(max)}, osenčena ${dirText} ${formatAxisInteger(boundary)}, ${incText}.`,
+    script
+  );
+
+  const svg = svgEl('svg', {
+    viewBox: `0 0 ${width} ${height}`,
+    class: 'practice-number-line-svg',
+    role: 'img',
+    'aria-label': ariaLabel
+  });
+
+  // Papir-podloga
+  svg.appendChild(
+    svgEl('rect', {
+      x: 2,
+      y: 2,
+      width: width - 4,
+      height: height - 4,
+      rx: 10,
+      fill: '#FFFDF8',
+      stroke: '#DDD4C3',
+      'stroke-width': 1.5
+    })
+  );
+
+  const lineStartX = padLeft - 22;
+  const lineEndX = width - padRight + 32;
+  const bx = xFor(boundary);
+  const shadeStart = direction === 'left' ? lineStartX + 4 : bx;
+  const shadeEnd = direction === 'left' ? bx : lineEndX - 10;
+  const shadeW = Math.max(0, shadeEnd - shadeStart);
+
+  // Osenčeni pojas iznad brojevne prave sa dijagonalnim šrafurama (autentičan školski prikaz)
+  if (shadeW > 0) {
+    svg.appendChild(
+      svgEl('rect', {
+        x: shadeStart.toFixed(2),
+        y: (axisY - 26).toFixed(2),
+        width: shadeW.toFixed(2),
+        height: 26,
+        fill: '#FCEAE6',
+        'fill-opacity': 0.85
+      })
+    );
+    const hatchStep = 12;
+    for (let hx = shadeStart + 6; hx < shadeEnd - 4; hx += hatchStep) {
+      svg.appendChild(
+        svgEl('line', {
+          x1: hx.toFixed(2),
+          y1: axisY.toFixed(2),
+          x2: Math.min(shadeEnd, hx + 10).toFixed(2),
+          y2: (axisY - 24).toFixed(2),
+          stroke: '#C8432E',
+          'stroke-opacity': 0.45,
+          'stroke-width': 1.5,
+          'stroke-linecap': 'round'
+        })
+      );
+    }
+    svg.appendChild(
+      svgEl('line', {
+        x1: shadeStart.toFixed(2),
+        y1: (axisY - 26).toFixed(2),
+        x2: shadeEnd.toFixed(2),
+        y2: (axisY - 26).toFixed(2),
+        stroke: '#C8432E',
+        'stroke-width': 1.6,
+        'stroke-dasharray': '5 4'
+      })
+    );
+  }
+
+  // Osnovna horizontalna tuš-linija ose
+  svg.appendChild(
+    svgEl('line', {
+      x1: lineStartX,
+      y1: axisY,
+      x2: lineEndX,
+      y2: axisY,
+      stroke: '#182026',
+      'stroke-width': 2.2,
+      'stroke-linecap': 'round'
+    })
+  );
+
+  // Strelica ose na desnom kraju
+  svg.appendChild(
+    svgEl('polyline', {
+      points: `${lineEndX - 10},${axisY - 6} ${lineEndX},${axisY} ${lineEndX - 10},${axisY + 6}`,
+      fill: 'none',
+      stroke: '#182026',
+      'stroke-width': 2.2,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  // Podeoci i celi brojevi
+  for (let i = min; i <= max; i += 1) {
+    const x = xFor(i);
+    const isZero = i === 0;
+    const isBound = i === boundary;
+
+    if (isZero) {
+      svg.appendChild(
+        svgEl('rect', {
+          x: (x - 14).toFixed(2),
+          y: axisY + 15,
+          width: 28,
+          height: 24,
+          rx: 5,
+          fill: '#E6F0FF',
+          stroke: '#1D56B8',
+          'stroke-width': 1.4
+        })
+      );
+    }
+
+    svg.appendChild(
+      svgEl('line', {
+        x1: x.toFixed(2),
+        y1: isZero ? axisY - 13 : axisY - 9,
+        x2: x.toFixed(2),
+        y2: isZero ? axisY + 13 : axisY + 9,
+        stroke: isZero ? '#1D56B8' : '#182026',
+        'stroke-width': isZero ? 2.6 : 2,
+        'stroke-linecap': 'round'
+      })
+    );
+
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: x.toFixed(2),
+          y: axisY + 32,
+          'text-anchor': 'middle',
+          fill: isBound ? '#9E3120' : isZero ? '#174391' : '#182026',
+          'font-family': 'IBM Plex Mono, monospace',
+          'font-size': isBound || isZero ? 16 : 15,
+          'font-weight': 700
+        },
+        formatAxisInteger(i)
+      )
+    );
+  }
+
+  // Istaknuti crveni poluprava po osi
+  svg.appendChild(
+    svgEl('line', {
+      x1: shadeStart.toFixed(2),
+      y1: axisY,
+      x2: shadeEnd.toFixed(2),
+      y2: axisY,
+      stroke: '#C8432E',
+      'stroke-width': 4.2,
+      'stroke-linecap': 'round'
+    })
+  );
+
+  // Vertikalni granični oslonac do visine šrafure
+  svg.appendChild(
+    svgEl('line', {
+      x1: bx.toFixed(2),
+      y1: axisY,
+      x2: bx.toFixed(2),
+      y2: (axisY - 26).toFixed(2),
+      stroke: '#C8432E',
+      'stroke-width': 2.2,
+      'stroke-linecap': 'round'
+    })
+  );
+
+  // Pun (≤/≥) ili prazan (</>) granični kružić
+  svg.appendChild(
+    svgEl('circle', {
+      cx: bx.toFixed(2),
+      cy: axisY,
+      r: 8,
+      fill: inclusive ? '#C8432E' : '#FFFDF8',
+      stroke: inclusive ? '#182026' : '#C8432E',
+      'stroke-width': inclusive ? 2.4 : 3.2
+    })
+  );
+
+  return svg;
+}
+
+/**
  * Određuje pametan pomeraj oznake tačke u koordinatnom sistemu
  * tako da oznaka nikad ne preklapa ose ni brojeve na osama.
  */
@@ -1335,6 +1546,9 @@ export function buildTaskVisualNode(task, script = 'latn', showSolution = false)
   const visual = task.visual;
   if (visual.type === 'number-line') {
     return buildNumberLineSvg(visual, script);
+  }
+  if (visual.type === 'inequality-line') {
+    return buildInequalityLineSvg(visual, script);
   }
   if (visual.type === 'coordinate-plane') {
     return buildCoordinatePlaneSvg(visual, script, showSolution);
