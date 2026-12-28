@@ -10,6 +10,7 @@ import { t, parseRichSegments } from './transliterate.js';
 import { getTopicStatus } from './state.js';
 import { createLevelStepsIcon, createUiIcon } from './icons.js';
 import { buildGeometryVisualSvg } from './geometry-svg.js';
+import { buildMeasurementVisualSvg } from './measurement-svg.js';
 import {
   generateTopicSession,
   generateLevelSession,
@@ -27,10 +28,21 @@ const SI_AND_SYMBOL_UNITS = new Set([
   'm',
   'km',
   'cm²',
+  'dm²',
   'm²',
+  'a',
+  'ha',
   'cm³',
+  'dm³',
   'm³',
+  'g',
+  'kg',
+  't',
+  'l',
+  'ml',
+  'dl',
   '°',
+  "'",
   '°C',
   '%'
 ]);
@@ -1852,7 +1864,7 @@ export function createPracticeController(callbacks) {
     promptBox.appendChild(promptEl);
     body.appendChild(promptBox);
 
-    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon ili geometrijska skica)
+    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon, geometrijska ili skica merenja)
     if (task.visual) {
       const showSolution = Boolean(session.checkedResult);
       let visualSvg = null;
@@ -1864,6 +1876,8 @@ export function createPracticeController(callbacks) {
         visualSvg = buildLineChartSvg(task.visual, script, showSolution);
       } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('geo-')) {
         visualSvg = buildGeometryVisualSvg(task.visual, script, showSolution);
+      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('meas-')) {
+        visualSvg = buildMeasurementVisualSvg(task.visual, script, showSolution);
       }
       if (visualSvg) {
         const visualWrap = h('div', 'practice-visual-box');

@@ -12,7 +12,7 @@ export const TASKS_PHASE = {
   currentPhase: 2,
   tasksAvailable: true,
   plannedTasksPerTopic: 5,
-  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic', 'geometrija:basic']
+  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic', 'geometrija:basic', 'merenje:basic']
 };
 
 const UNIT_ALIASES = {
@@ -41,7 +41,14 @@ const UNIT_ALIASES = {
   '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', 'stepeni', 'stepena', 'stepen'],
   c: ['°c', '° c', 'c', '°ц', '° ц', 'ц'],
   '°': ['°', 'stepeni', 'stepena', 'stepen'],
-  cm: ['cm', 'centimetara', 'centimetra', 'centimetar']
+  "'": ["'", '′', '’', 'min', 'min.', 'minuta', 'minut'],
+  cm: ['cm', 'centimetara', 'centimetra', 'centimetar'],
+  m: ['m', 'metara', 'metra', 'metar'],
+  g: ['g', 'grama', 'gram', 'gr', 'gr.'],
+  kg: ['kg', 'kilograma', 'kilogram'],
+  'cm²': ['cm²', 'cm2', 'cm^2', 'kvadratnih centimetara', 'kvadratna centimetra', 'kvadratni centimetar'],
+  'm²': ['m²', 'm2', 'm^2', 'kvadratnih metara', 'kvadratna metra', 'kvadratni metar'],
+  a: ['a', 'ari', 'ara', 'ar']
 };
 
 function shuffleCopy(items) {

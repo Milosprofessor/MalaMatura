@@ -136,13 +136,14 @@ export const UI_STRINGS = {
     coordinatePlaneAria: 'Pravougli koordinatni sistem',
     lineChartAria: 'Linijski grafikon',
     geometryVisualAria: 'Geometrijska skica za zadatak',
+    measurementVisualAria: 'Skica merenja za zadatak',
     topicTagPrefix: 'Tema'
   },
 
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Faza 2 je aktivna! Sada već možeš da vežbaš 3 oblasti na osnovnom nivou — Brojevi i operacije (MA.1.1), Algebra i funkcije (MA.1.2) i Geometrija (MA.1.3), ukupno 15 tema sa dinamičkim zadacima, SVG skicama i postupkom korak po korak, dok ostale oblasti i nivoi stižu redom.',
+    intro: 'Faza 2 je aktivna! Sada već možeš da vežbaš 4 oblasti na osnovnom nivou — Brojevi i operacije (MA.1.1), Algebra i funkcije (MA.1.2), Geometrija (MA.1.3) i Merenje (MA.1.4), ukupno 20 tema sa dinamičkim zadacima, SVG skicama i postupkom korak po korak — još samo Obrada podataka ostaje za ceo Osnovni nivo!',
     phases: [
       {
         code: 'FAZA 1',
@@ -156,7 +157,7 @@ export const UI_STRINGS = {
         state: 'active',
         badge: 'Aktivno sada',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Sada su aktivne 3 oblasti na osnovnom nivou — Brojevi i operacije (MA.1.1), Algebra i funkcije (MA.1.2) i Geometrija (MA.1.3), ukupno 15 tema sa dinamičkim zadacima, SVG skicama i mešovitim vežbanjem od 10 zadataka po oblasti! Ostale oblasti i nivoi stižu redom.'
+        text: 'Aktivne su 4 oblasti na osnovnom nivou — Brojevi i operacije (MA.1.1), Algebra i funkcije (MA.1.2), Geometrija (MA.1.3) i Merenje (MA.1.4), ukupno 20 tema sa dinamičkim zadacima, SVG skicama i mešovitim vežbanjem od 10 zadataka po oblasti — još samo Obrada podataka ostaje za ceo Osnovni nivo!'
       },
       {
         code: 'FAZA 3',

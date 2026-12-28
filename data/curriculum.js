@@ -451,31 +451,31 @@ export const DOMAINS = [
             id: 'merenje:basic:1',
             title: 'Pretvaranje osnovnih mernih jedinica za dužinu, masu, vreme i novac',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:basic:2',
             title: 'Merenje uglova i računanje sa stepenima, minutima i sekundama',
             grade: '5. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:basic:3',
             title: 'Obim i površina kvadrata, pravougaonika i trougla',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:basic:4',
             title: 'Pretvaranje jedinica za površinu (ar, hektar) i zapreminu ([[1 dm³ = 1 l]])',
             grade: '5–6. i 8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:basic:5',
             title: 'Razmera na geografskoj karti i planu u osnovnim situacijama',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

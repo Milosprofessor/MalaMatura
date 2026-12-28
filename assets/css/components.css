@@ -2023,7 +2023,8 @@ body.practice-modal-open {
   margin-inline: auto;
 }
 
-.practice-geo-svg {
+.practice-geo-svg,
+.practice-meas-svg {
   display: block;
   width: 100%;
   max-width: 440px;
