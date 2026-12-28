@@ -17,7 +17,8 @@ export const TASKS_PHASE = {
     'algebra-funkcije:basic',
     'geometrija:basic',
     'merenje:basic',
-    'obrada-podataka:basic'
+    'obrada-podataka:basic',
+    'brojevi-operacije:intermediate'
   ]
 };
 
@@ -69,14 +70,18 @@ const UNIT_ALIASES = {
   sekunda: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
   dana: ['dana', 'dan'],
   dan: ['dana', 'dan'],
+  h: ['h', 'sati', 'sata', 'sat', 'časova', 'časa', 'čas'],
+  sati: ['sati', 'sata', 'sat', 'h', 'časova', 'časa', 'čas'],
   '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', '°с', '° с', '°', 'stepeni celzijusa', 'stepena celzijusa', 'stepen celzijusa', 'stepeni', 'stepena', 'stepen'],
   c: ['°c', '° c', 'c', '°ц', '° ц', 'ц', '°с', '° с'],
   '°': ['°', 'stepeni', 'stepena', 'stepen'],
   "'": ["'", '′', '’', 'min', 'min.', 'minuta', 'minut'],
   cm: ['cm', 'centimetara', 'centimetra', 'centimetar'],
   m: ['m', 'metara', 'metra', 'metar'],
+  km: ['km', 'kilometara', 'kilometra', 'kilometar'],
   g: ['g', 'grama', 'gram', 'gr', 'gr.'],
   kg: ['kg', 'kilograma', 'kilogram'],
+  l: ['l', 'litara', 'litra', 'litar'],
   'cm²': ['cm²', 'cm2', 'cm^2', 'kvadratnih centimetara', 'kvadratna centimetra', 'kvadratni centimetar'],
   'm²': ['m²', 'm2', 'm^2', 'kvadratnih metara', 'kvadratna metra', 'kvadratni metar'],
   a: ['a', 'ari', 'ara', 'ar']

@@ -124,31 +124,31 @@ export const DOMAINS = [
             id: 'brojevi-operacije:intermediate:1',
             title: 'Složeni brojevni izrazi sa razlomcima, decimalnim brojevima, zagradama i stepenima',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:intermediate:2',
             title: 'Pretvaranje razlomaka u decimalne brojeve i obrnuto u višestepenom računanju',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:intermediate:3',
             title: 'Kvadriranje, kvadratni koren i procena vrednosti korena između dva uzastopna cela broja',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:intermediate:4',
             title: 'Razmera, proporcija i podela u datom odnosu u realnim situacijama',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:intermediate:5',
             title: 'Procentni račun: povećanje i smanjenje za procenat i određivanje celine na osnovu procenta',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },
