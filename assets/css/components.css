@@ -2023,6 +2023,14 @@ body.practice-modal-open {
   margin-inline: auto;
 }
 
+.practice-geo-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin: 0 auto;
+}
+
 /* 4 opcije (mc4) u 2x2 mreži */
 .practice-mc-grid {
   display: grid;

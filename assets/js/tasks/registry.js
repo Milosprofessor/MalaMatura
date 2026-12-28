@@ -12,7 +12,7 @@ export const TASKS_PHASE = {
   currentPhase: 2,
   tasksAvailable: true,
   plannedTasksPerTopic: 5,
-  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic']
+  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic', 'geometrija:basic']
 };
 
 const UNIT_ALIASES = {
@@ -39,7 +39,9 @@ const UNIT_ALIASES = {
   dana: ['dana', 'dan'],
   dan: ['dana', 'dan'],
   '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', 'stepeni', 'stepena', 'stepen'],
-  c: ['°c', '° c', 'c', '°ц', '° ц', 'ц']
+  c: ['°c', '° c', 'c', '°ц', '° ц', 'ц'],
+  '°': ['°', 'stepeni', 'stepena', 'stepen'],
+  cm: ['cm', 'centimetara', 'centimetra', 'centimetar']
 };
 
 function shuffleCopy(items) {

@@ -330,31 +330,31 @@ export const DOMAINS = [
             id: 'geometrija:basic:1',
             title: 'Vrste uglova, uporedni, unakrsni i uglovi sa paralelnim i normalnim kracima',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:basic:2',
             title: 'Osnovne osobine trougla i četvorougla (zbir uglova, vrste trouglova i četvorouglova)',
             grade: '6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:basic:3',
             title: 'Osna i centralna simetrija, translacija i prepoznavanje simetričnih figura',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:basic:4',
             title: 'Elementi kruga i kružnice i uzajamni položaj prave i kružnice',
             grade: '5. i 7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:basic:5',
             title: 'Prepoznavanje geometrijskih tela (prizma, piramida, valjak, kupa, lopta), njihovih elemenata i mreža',
             grade: '5. i 8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

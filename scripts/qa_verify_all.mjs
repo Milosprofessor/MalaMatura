@@ -113,6 +113,7 @@ const REQUIRED_FILES = [
   'assets/css/base.css',
   'assets/css/components.css',
   'assets/js/app.js',
+  'assets/js/geometry-svg.js',
   'assets/js/icons.js',
   'assets/js/practice-ui.js',
   'assets/js/state.js',
@@ -121,6 +122,7 @@ const REQUIRED_FILES = [
   'assets/js/tasks/registry.js',
   'assets/js/tasks/brojevi-basic.js',
   'assets/js/tasks/algebra-basic.js',
+  'assets/js/tasks/geometrija-basic.js',
   'data/curriculum.js',
   'data/ui-strings.js'
 ];
@@ -260,14 +262,24 @@ if (cacheArrayMatch) {
   const cachedSet = new Set(cachedItems);
   const uncachedCore = expectedCoreAssets.filter((asset) => !cachedSet.has(asset));
   check(
-    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući brojevi-basic.js, algebra-basic.js i practice-ui.js) uključeni su u sw.js keš',
+    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući brojevi-basic.js, algebra-basic.js, geometrija-basic.js, geometry-svg.js i practice-ui.js) uključeni su u sw.js keš',
     uncachedCore.length === 0 &&
       cachedSet.has('./assets/js/tasks/brojevi-basic.js') &&
       cachedSet.has('./assets/js/tasks/algebra-basic.js') &&
+      cachedSet.has('./assets/js/tasks/geometrija-basic.js') &&
+      cachedSet.has('./assets/js/geometry-svg.js') &&
       cachedSet.has('./assets/js/practice-ui.js'),
     uncachedCore.length ? `Nedostaju u sw.js: ${uncachedCore.join(', ')}` : ''
   );
 }
+
+const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
+const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
+check(
+  'sw.js: CACHE_NAME je >= 5 (malamatura-v5 ili novija verzija)',
+  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 5,
+  swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
+);
 
 // Provera ES modul import/export putanja u assets/js/ i data/
 const importRegex = /(?:^|\n)\s*(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
@@ -399,6 +411,8 @@ const uiStringsMod = await import(pathToFileURL(path.join(ROOT, 'data/ui-strings
 const registryMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/registry.js')).href);
 const brojeviBasicMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/brojevi-basic.js')).href);
 const algebraBasicMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/algebra-basic.js')).href);
+const geometrijaBasicMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/geometrija-basic.js')).href);
+const geometrySvgMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/geometry-svg.js')).href);
 const stateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/state.js')).href);
 const translitMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/transliterate.js')).href);
 
@@ -425,6 +439,12 @@ const {
   ALL_ALGEBRA_BASIC_GENERATORS,
   registerAlgebraBasicTasks
 } = algebraBasicMod;
+const {
+  GEOMETRIJA_BASIC_GENERATORS,
+  ALL_GEOMETRIJA_BASIC_GENERATORS,
+  registerGeometrijaBasicTasks
+} = geometrijaBasicMod;
+const { buildGeometryVisualSvg } = geometrySvgMod;
 const {
   createDefaultState,
   setTopicStatus,
@@ -521,7 +541,10 @@ DOMAINS.forEach((domain, dIdx) => {
       }
 
       const shouldBeReady =
-        (domain.id === 'brojevi-operacije' || domain.id === 'algebra-funkcije') && lvlId === 'basic';
+        (domain.id === 'brojevi-operacije' ||
+          domain.id === 'algebra-funkcije' ||
+          domain.id === 'geometrija') &&
+        lvlId === 'basic';
       if (shouldBeReady) {
         if (topic.taskStatus === 'ready') {
           readyStatusCount += 1;
@@ -556,16 +579,18 @@ check(
 );
 
 check(
-  'Faza 2 kurikulum: tačno 10 tema (brojevi-operacije:basic:1..5 i algebra-funkcije:basic:1..5) ima taskStatus="ready", ostalih 65 ima "coming_soon"',
-  readyStatusCount === 10 && comingSoonStatusCount === 65 && phase2StatusIssues.length === 0,
+  'Faza 2 kurikulum: tačno 15 tema (brojevi-operacije:basic:1..5, algebra-funkcije:basic:1..5 i geometrija:basic:1..5) ima taskStatus="ready", ostalih 60 ima "coming_soon"',
+  readyStatusCount === 15 && comingSoonStatusCount === 60 && phase2StatusIssues.length === 0,
   phase2StatusIssues.slice(0, 8).join('; ')
 );
 
-// Faza 2 registracija generatora oba modula (idempotentna provera)
+// Faza 2 registracija generatora sva 3 modula (idempotentna provera)
 registerBrojeviBasicTasks();
 registerBrojeviBasicTasks();
 registerAlgebraBasicTasks();
 registerAlgebraBasicTasks();
+registerGeometrijaBasicTasks();
+registerGeometrijaBasicTasks();
 
 const READY_BROJEVI_TOPIC_IDS = [
   'brojevi-operacije:basic:1',
@@ -581,14 +606,29 @@ const READY_ALGEBRA_TOPIC_IDS = [
   'algebra-funkcije:basic:4',
   'algebra-funkcije:basic:5'
 ];
-const READY_TOPIC_IDS = [...READY_BROJEVI_TOPIC_IDS, ...READY_ALGEBRA_TOPIC_IDS];
+const READY_GEOMETRIJA_TOPIC_IDS = [
+  'geometrija:basic:1',
+  'geometrija:basic:2',
+  'geometrija:basic:3',
+  'geometrija:basic:4',
+  'geometrija:basic:5'
+];
+const READY_TOPIC_IDS = [
+  ...READY_BROJEVI_TOPIC_IDS,
+  ...READY_ALGEBRA_TOPIC_IDS,
+  ...READY_GEOMETRIJA_TOPIC_IDS
+];
 const readyTopicSet = new Set(READY_TOPIC_IDS);
 
 let trueDomainLevelCount = 0;
 let falseDomainLevelCount = 0;
 const domainLevelChecksOk = DOMAINS.every((d) =>
   EXPECTED_LEVEL_IDS.every((lvl) => {
-    const expected = (d.id === 'brojevi-operacije' || d.id === 'algebra-funkcije') && lvl === 'basic';
+    const expected =
+      (d.id === 'brojevi-operacije' ||
+        d.id === 'algebra-funkcije' ||
+        d.id === 'geometrija') &&
+      lvl === 'basic';
     const actual = hasTasksForDomainLevel(d.id, lvl);
     if (actual) trueDomainLevelCount += 1;
     else falseDomainLevelCount += 1;
@@ -600,13 +640,13 @@ const perTopicHasTasksOk = ALL_TOPICS.every(
 );
 
 check(
-  'Faza 2 registar: registerBrojeviBasicTasks() + registerAlgebraBasicTasks() -> getReadyTopicCount()===10, hasTasksForDomainLevel true za 2 i false za 13 kombinacija',
+  'Faza 2 registar: registerBrojeviBasicTasks() + registerAlgebraBasicTasks() + registerGeometrijaBasicTasks() -> getReadyTopicCount()===15, hasTasksForDomainLevel true za 3 i false za 12 kombinacija',
   TASKS_PHASE.currentPhase === 2 &&
     TASKS_PHASE.tasksAvailable === true &&
-    getReadyTopicCount() === 10 &&
+    getReadyTopicCount() === 15 &&
     isTasksPhaseReady() === true &&
-    trueDomainLevelCount === 2 &&
-    falseDomainLevelCount === 13 &&
+    trueDomainLevelCount === 3 &&
+    falseDomainLevelCount === 12 &&
     domainLevelChecksOk &&
     perTopicHasTasksOk,
   `readyCount=${getReadyTopicCount()}, isReady=${isTasksPhaseReady()}, trueDL=${trueDomainLevelCount}, falseDL=${falseDomainLevelCount}, dlOk=${domainLevelChecksOk}, topicOk=${perTopicHasTasksOk}`
@@ -2266,9 +2306,1044 @@ check(
 );
 
 // ============================================================================
-// 7. SESIJE ZA SVIH 10 TEMA I OBA MODULA (MA.1.1 + MA.1.2)
+// 7. FAZA 2 STRES-TEST (MA.1.3): 1 800 ZADATAKA ZA GEOMETRIJA-BASIC.JS
 // ============================================================================
-section('7. Sesije: generateTopicSession (10 tema) i generateLevelSession (oba modula)');
+section('7. Faza 2 stres-test (MA.1.3): 1 800 zadataka za geometrija-basic.js (18 arhetipova × 100)');
+
+const geometrijaCodeNoComments = stripJsComments(readText('assets/js/tasks/geometrija-basic.js'));
+check(
+  'geometrija-basic.js ne koristi .toFixed() u izvršnom kodu',
+  !/\.toFixed\s*\(/.test(geometrijaCodeNoComments),
+  'Pronađeno .toFixed( u assets/js/tasks/geometrija-basic.js'
+);
+
+check(
+  'GEOMETRIJA_BASIC_GENERATORS pokriva svih 5 tema i tačno 18 arhetipova (GEO-B1-1..GEO-B5-4: 12 mc4 + 6 num)',
+  Object.keys(GEOMETRIJA_BASIC_GENERATORS).length === 5 &&
+    ALL_GEOMETRIJA_BASIC_GENERATORS.length === 18 &&
+    ALL_GEOMETRIJA_BASIC_GENERATORS.filter((g) => g.kind === 'mc4').length === 12 &&
+    ALL_GEOMETRIJA_BASIC_GENERATORS.filter((g) => g.kind === 'num').length === 6,
+  `Teme: ${Object.keys(GEOMETRIJA_BASIC_GENERATORS).length}, arhetipovi: ${ALL_GEOMETRIJA_BASIC_GENERATORS.length}`
+);
+
+// Nezavisne referentne tabele za geometrijske orakle
+const EXPECTED_SYMMETRY_AXES = {
+  rectangle: '[[2]]',
+  square: '[[4]]',
+  'equilateral-triangle': '[[3]]',
+  'isosceles-triangle': '[[1]]',
+  parallelogram: '[[0]]',
+  rhombus: '[[2]]',
+  'isosceles-trapezoid': '[[1]]',
+  circle: 'Beskonačno mnogo'
+};
+
+const EXPECTED_CIRCLE_ELEMENTS = {
+  radius: 'Poluprečnik',
+  diameter: 'Prečnik',
+  chord: 'Tetiva',
+  tangent: 'Tangenta',
+  secant: 'Sečica'
+};
+
+const EXPECTED_SOLIDS_B5_1 = {
+  cube: 'Kocka',
+  cuboid: 'Kvadar',
+  'prism-3': 'Trostrana prizma',
+  'pyramid-4': 'Četvorostrana piramida',
+  cylinder: 'Valjak',
+  cone: 'Kupa',
+  sphere: 'Lopta'
+};
+
+const EXPECTED_POLYHEDRA_B5_2 = {
+  cube: { V: 8, E: 12, F: 6 },
+  cuboid: { V: 8, E: 12, F: 6 },
+  'prism-3': { V: 6, E: 9, F: 5 },
+  'prism-4': { V: 8, E: 12, F: 6 },
+  'prism-5': { V: 10, E: 15, F: 7 },
+  'prism-6': { V: 12, E: 18, F: 8 },
+  'pyramid-3': { V: 4, E: 6, F: 4 },
+  'pyramid-4': { V: 5, E: 8, F: 5 },
+  'pyramid-5': { V: 6, E: 10, F: 6 },
+  'pyramid-6': { V: 7, E: 12, F: 7 }
+};
+
+const EXPECTED_NETS_B5_3 = {
+  cube: 'Kocka',
+  cuboid: 'Kvadar',
+  'prism-3': 'Trostrana prizma',
+  'pyramid-4': 'Četvorostrana piramida',
+  cylinder: 'Valjak',
+  cone: 'Kupa'
+};
+
+const EXPECTED_REVOLVE_B5_4 = {
+  rectangle: 'Valjak',
+  'right-triangle': 'Kupa',
+  semicircle: 'Lopta'
+};
+
+const FALSE_HIERARCHY_REGEXES = [
+  /kvadrat\s+nije\s+(?:pravougaonik|romb|paralelogram)/i,
+  /romb\s+nije\s+paralelogram/i,
+  /pravougaonik\s+nije\s+paralelogram/i,
+  /kocka\s+nije\s+kvadar/i,
+  /prečnik\s+nije\s+tetiva/i
+];
+
+function parseDecSr(str) {
+  const cleaned = String(str).replace(/[−–—]/g, '-').replace(/,/g, '.').replace(/[\s\u00A0\u202F]+/g, '');
+  const n = Number(cleaned);
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function isGridInteriorPt(pt) {
+  return (
+    pt &&
+    Number.isInteger(pt.x) &&
+    Number.isInteger(pt.y) &&
+    pt.x >= 1 &&
+    pt.x <= 9 &&
+    pt.y >= 1 &&
+    pt.y <= 7
+  );
+}
+
+// Lagani bezbedni SVG DOM mock za smoke-test buildGeometryVisualSvg u Node.js (0 spoljnih zavisnosti)
+function createMockSvgDocument() {
+  function makeNode(ns, tag) {
+    return {
+      namespaceURI: ns,
+      tagName: tag,
+      attrs: Object.create(null),
+      children: [],
+      textContent: '',
+      setAttribute(k, v) {
+        this.attrs[k] = String(v);
+      },
+      appendChild(child) {
+        this.children.push(child);
+        return child;
+      }
+    };
+  }
+  return {
+    createElementNS(ns, tag) {
+      return makeNode(ns, tag);
+    }
+  };
+}
+
+function inspectSvgTree(node, issues, ctx) {
+  for (const [k, v] of Object.entries(node.attrs || {})) {
+    if (/\b(?:NaN|undefined|Infinity)\b/.test(v)) {
+      issues.push(`${ctx}: neispravan atribut ${k}="${v}" u <${node.tagName}>`);
+    }
+    if (v.includes('[[') || v.includes(']]')) {
+      issues.push(`${ctx}: zaostale [[ ili ]] u atributu ${k}="${v}"`);
+    }
+  }
+  if (typeof node.textContent === 'string' && node.textContent.length > 0) {
+    if (/\b(?:NaN|undefined|Infinity)\b/.test(node.textContent)) {
+      issues.push(`${ctx}: neispravan textContent="${node.textContent}" u <${node.tagName}>`);
+    }
+    if (node.textContent.includes('[[') || node.textContent.includes(']]')) {
+      issues.push(`${ctx}: zaostale [[ ili ]] u textContent="${node.textContent}"`);
+    }
+    if (/цм/i.test(node.textContent)) {
+      issues.push(`${ctx}: pokvareno цм u SVG tekstu "${node.textContent}"`);
+    }
+    if (/\d\s+°/.test(node.textContent)) {
+      issues.push(`${ctx}: razmak ispred ° u SVG tekstu "${node.textContent}"`);
+    }
+  }
+  for (const child of node.children || []) {
+    inspectSvgTree(child, issues, ctx);
+  }
+}
+
+const geoTasks = [];
+const geoHygieneViolations = [];
+const geoMc4Violations = [];
+const geoNumViolations = [];
+const geoOracleB1Violations = [];
+const geoOracleB2Violations = [];
+const geoOracleB3Violations = [];
+const geoOracleB4Violations = [];
+const geoOracleB5Violations = [];
+const geoCyrillicViolations = [];
+const geoSvgViolations = [];
+
+const seenSymmetryShapes = new Set();
+const seenPolyhedraB5_2 = new Set();
+const seenCubeVariants = new Set();
+const seenGeoVisualTypes = new Set();
+
+const prevGlobalDocument = globalThis.document;
+globalThis.document = createMockSvgDocument();
+
+try {
+  for (const gen of ALL_GEOMETRIJA_BASIC_GENERATORS) {
+    for (let i = 0; i < SAMPLES_PER_ARCHETYPE; i += 1) {
+      const task = gen.generate();
+      geoTasks.push(task);
+
+      // Sakupi sva korisnička tekstualna polja zadatka
+      const textFields = [
+        { field: 'prompt', value: task.prompt },
+        { field: 'hint', value: task.hint },
+        { field: 'answer.display', value: task.answer?.display }
+      ];
+      if (task.inputPlaceholder) {
+        textFields.push({ field: 'inputPlaceholder', value: task.inputPlaceholder });
+      }
+      if (Array.isArray(task.steps)) {
+        task.steps.forEach((s, idx) => textFields.push({ field: `steps[${idx}]`, value: s }));
+      }
+      if (Array.isArray(task.options)) {
+        task.options.forEach((opt, idx) => {
+          textFields.push({ field: `options[${idx}].label`, value: opt.label });
+          if (opt.mistakeNote) {
+            textFields.push({ field: `options[${idx}].mistakeNote`, value: opt.mistakeNote });
+          }
+        });
+      }
+      if (task.visual && typeof task.visual === 'object') {
+        for (const labelKey of ['rLabel', 'dLabel', 'r1Label', 'r2Label']) {
+          if (typeof task.visual[labelKey] === 'string') {
+            textFields.push({ field: `visual.${labelKey}`, value: task.visual[labelKey] });
+          }
+        }
+      }
+
+      if (typeof task.prompt !== 'string' || task.prompt.trim().length === 0) {
+        geoHygieneViolations.push(`${task.id}: prazan prompt`);
+      }
+      if (typeof task.hint !== 'string' || task.hint.trim().length < 5) {
+        geoHygieneViolations.push(`${task.id}: prazan ili prekratak hint`);
+      }
+      if (
+        !Array.isArray(task.steps) ||
+        task.steps.length === 0 ||
+        task.steps.some((s) => typeof s !== 'string' || s.trim().length === 0)
+      ) {
+        geoHygieneViolations.push(`${task.id}: prazni ili neispravni steps`);
+      }
+
+      // Higijena teksta i ćirilična transliteracija
+      for (const { field, value } of textFields) {
+        if (typeof value !== 'string') {
+          geoHygieneViolations.push(`${task.id}.${field}: nije string (${typeof value})`);
+          continue;
+        }
+        if (/\b(?:NaN|undefined|Infinity)\b/.test(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: sadrži NaN/undefined/Infinity (${value})`);
+        }
+        if (/[−-]0(?![,\d])/.test(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: sadrži −0 (${value})`);
+        }
+        if (/\d\s+°/.test(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: razmak ispred ° (${value})`);
+        }
+        if (/\b\d+\.\d+\b/.test(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: engleska decimalna tačka (${value})`);
+        }
+        if (hasUnbalancedBrackets(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: neuravnotežene [[ ili ]] (${value})`);
+        }
+        if (EMOJI_REGEX.test(value)) {
+          geoHygieneViolations.push(`${task.id}.${field}: sadrži emodži (${value})`);
+        }
+
+        // Provera math tokena (0 ASCII '-') i non-math transliteracije
+        const segs = parseRichSegments(value);
+        for (const seg of segs) {
+          if (seg.type === 'math') {
+            if (/-/.test(seg.value)) {
+              geoHygieneViolations.push(`${task.id}.${field}: ASCII '-' u math tokenu [[${seg.value}]]`);
+            }
+            if (/\d\s+°/.test(seg.value)) {
+              geoHygieneViolations.push(`${task.id}.${field}: razmak ispred ° u math tokenu [[${seg.value}]]`);
+            }
+          } else {
+            // visual.r1Label može biti čista matematička oznaka 'r₁' bez [[...]] u SVG objektu
+            if (field.startsWith('visual.')) continue;
+            const convertedSeg = t(seg.value, 'cyrl');
+            const withoutAllowedSi = convertedSeg.replace(
+              /\b\d+(?:,\d+)?\s?(?:(?:mm|cm|dm|m)[²³]|(?:mm|cm|dm|km|mg|kg|ml|dl|hl|ha|m|g|l)\b)/g,
+              ''
+            );
+            if (/[A-Za-zČčĆćĐđŠšŽž]/.test(withoutAllowedSi)) {
+              geoCyrillicViolations.push(
+                `${task.id}.${field}: nekonvertovano latinično slovo u "${convertedSeg}"`
+              );
+            }
+          }
+        }
+
+        const cyr = t(value, 'cyrl');
+        const lat = t(value, 'latn');
+        if (cyr.includes('[[') || cyr.includes(']]') || lat.includes('[[') || lat.includes(']]')) {
+          geoCyrillicViolations.push(`${task.id}.${field}: zaostale [[ ili ]] posle t()`);
+        }
+        if (!field.startsWith('visual.') && /цм/i.test(cyr)) {
+          geoCyrillicViolations.push(`${task.id}.${field}: pokvareno цм u ćirilici (${cyr})`);
+        }
+      }
+
+      // Smoke-test SVG rendera za svaki zadatak sa visual !== null
+      if (task.visual !== null) {
+        seenGeoVisualTypes.add(task.visual.type);
+        try {
+          const svgLat = buildGeometryVisualSvg(task.visual, 'latn', false);
+          const svgCyrSol = buildGeometryVisualSvg(task.visual, 'cyrl', true);
+          if (!svgLat || svgLat.tagName !== 'svg' || !svgLat.attrs.viewBox || svgLat.children.length === 0) {
+            geoSvgViolations.push(`${task.id}: neispravan SVG (latn, showSolution=false)`);
+          } else {
+            inspectSvgTree(svgLat, geoSvgViolations, `${task.id}[latn]`);
+          }
+          if (!svgCyrSol || svgCyrSol.tagName !== 'svg' || !svgCyrSol.attrs.viewBox || svgCyrSol.children.length === 0) {
+            geoSvgViolations.push(`${task.id}: neispravan SVG (cyrl, showSolution=true)`);
+          } else {
+            inspectSvgTree(svgCyrSol, geoSvgViolations, `${task.id}[cyrl-sol]`);
+          }
+        } catch (err) {
+          geoSvgViolations.push(`${task.id}: izuzetak u buildGeometryVisualSvg: ${err.message}`);
+        }
+      }
+
+      // Provera MC4 zadataka
+      if (task.kind === 'mc4') {
+        if (!Array.isArray(task.options) || task.options.length !== 4) {
+          geoMc4Violations.push(`${task.id}: nema tačno 4 opcije`);
+        } else {
+          const labels = new Set(task.options.map((o) => o.label));
+          const canonLabels = new Set(
+            task.options.map((o) => o.label.replace(/\[\[|\]\]/g, '').trim().toLowerCase())
+          );
+          if (labels.size !== 4 || canonLabels.size !== 4) {
+            geoMc4Violations.push(
+              `${task.id}: duplirane opcije (${task.options.map((o) => o.label).join(', ')})`
+            );
+          }
+
+          const correctRes = checkTaskAnswer(task, task.correctOptionId);
+          if (!correctRes.isCorrect || correctRes.invalidFormat !== false) {
+            geoMc4Violations.push(`${task.id}: checkTaskAnswer(correctOptionId) vratio neočekivan rezultat`);
+          }
+
+          const wrongOpts = task.options.filter((o) => o.id !== task.correctOptionId);
+          if (wrongOpts.length !== 3) {
+            geoMc4Violations.push(`${task.id}: broj netačnih opcija je ${wrongOpts.length} umesto 3`);
+          }
+          for (const wOpt of wrongOpts) {
+            const wRes = checkTaskAnswer(task, wOpt.id);
+            if (wRes.isCorrect !== false || wRes.invalidFormat !== false) {
+              geoMc4Violations.push(`${task.id}: netačna opcija ${wOpt.id} neispravno ocenjena`);
+            }
+            if (typeof wRes.feedback !== 'string' || wRes.feedback.trim().length < 5) {
+              geoMc4Violations.push(`${task.id}: netačna opcija ${wOpt.id} nema neprazan feedback`);
+            }
+          }
+        }
+      }
+
+      // Provera NUM zadataka
+      if (task.kind === 'num') {
+        const disp = task.answer?.display;
+        const numVal = task.answer?.numericValue;
+        const unit = task.answer?.unit || '';
+
+        if (task.inputPlaceholder !== 'Upiši broj...') {
+          geoHygieneViolations.push(
+            `${task.id}: inputPlaceholder=${JSON.stringify(task.inputPlaceholder)} (mora "Upiši broj...")`
+          );
+        }
+        if (!Number.isFinite(numVal) || Object.is(numVal, -0)) {
+          geoNumViolations.push(`${task.id}: neispravan numericValue (${numVal})`);
+        }
+        if (!['', '°', 'cm'].includes(unit)) {
+          geoNumViolations.push(`${task.id}: neočekivan unit=${JSON.stringify(unit)}`);
+        }
+
+        const dispRes = checkTaskAnswer(task, disp);
+        if (!dispRes.isCorrect || dispRes.invalidFormat !== false) {
+          geoNumViolations.push(`${task.id}: checkTaskAnswer(display="${disp}") vratio false`);
+        }
+
+        const plainDot = String(numVal);
+        const plainComma = plainDot.replace('.', ',');
+        const validInputs = [plainDot, plainComma, `  ${plainComma}  `];
+
+        if (unit === '°') {
+          validInputs.push(`${plainComma}°`, `${plainComma} °`, `${plainComma} stepeni`, `${plainComma} степени`);
+        } else if (unit === 'cm') {
+          validInputs.push(
+            `${plainComma} cm`,
+            `${plainComma}cm`,
+            `${plainComma} centimetara`,
+            `${plainComma} центиметара`,
+            `${plainComma} цм`,
+            `${plainComma}цм`
+          );
+        }
+
+        for (const variant of validInputs) {
+          const r = checkTaskAnswer(task, variant);
+          if (!r.isCorrect || r.invalidFormat !== false) {
+            geoNumViolations.push(`${task.id}: odbijena validna varijanta "${variant}" za numVal=${numVal}`);
+          }
+        }
+
+        // Odbija pogrešne brojeve sa invalidFormat: false
+        for (const wrongNum of [String(numVal + 1).replace('.', ','), String(numVal + 5).replace('.', ',')]) {
+          const wr = checkTaskAnswer(task, wrongNum);
+          if (wr.isCorrect !== false || wr.invalidFormat !== false) {
+            geoNumViolations.push(
+              `${task.id}: pogrešan broj "${wrongNum}" dao {isCorrect:${wr.isCorrect}, invalidFormat:${wr.invalidFormat}}`
+            );
+          }
+        }
+
+        // Za "", "-", "abc" (i samu jedinicu) mora vratiti invalidFormat: true
+        const invalidInputs = ['', '   ', '-', '−', 'abc'];
+        if (unit) invalidInputs.push(unit);
+        for (const inv of invalidInputs) {
+          const ir = checkTaskAnswer(task, inv);
+          if (
+            ir.isCorrect !== false ||
+            ir.invalidFormat !== true ||
+            typeof ir.feedback !== 'string' ||
+            ir.feedback.trim().length === 0
+          ) {
+            geoNumViolations.push(
+              `${task.id}: nevalidan unos ${JSON.stringify(inv)} dao {isCorrect:${ir.isCorrect}, invalidFormat:${ir.invalidFormat}}`
+            );
+          }
+        }
+      }
+
+      // ----------------------------------------------------------------------
+      // NEZAVISNI GEOMETRIJSKI ORAKLI ZA SVIH 18 ARHETIPOVA (GEO-B1-1..B5-4)
+      // ----------------------------------------------------------------------
+
+      // Orakl 1: GEO-B1-1..4 (uglovi)
+      if (task.archetype === 'GEO-B1-1') {
+        const v = task.visual;
+        if (!v || v.type !== 'geo-angle' || v.mode !== 'single') {
+          geoOracleB1Violations.push(`${task.id}: neispravan visual za GEO-B1-1`);
+        } else {
+          const deg = v.angleDeg;
+          const inRange = deg > 0 && deg < 360;
+          const expectedKind =
+            deg < 90 ? 'Oštar' : deg === 90 ? 'Prav' : deg < 180 ? 'Tup' : deg === 180 ? 'Opružen' : null;
+          const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+          if (!inRange || !expectedKind || task.answer.display !== expectedKind || correctOpt?.label !== expectedKind) {
+            geoOracleB1Violations.push(
+              `${task.id}: GEO-B1-1 za ${deg}° očekivano "${expectedKind}", dobijeno "${task.answer.display}"`
+            );
+          }
+        }
+      }
+
+      if (task.archetype === 'GEO-B1-2') {
+        const v = task.visual;
+        const a = v?.angleDeg;
+        const b = task.answer.numericValue;
+        if (
+          !v ||
+          v.type !== 'geo-angle' ||
+          v.mode !== 'supplementary' ||
+          !(a > 0 && a < 180 && b > 0 && b < 180) ||
+          a + b !== 180
+        ) {
+          geoOracleB1Violations.push(`${task.id}: GEO-B1-2 uporedni uglovi a=${a}, b=${b} (a+b !== 180)`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B1-3') {
+        const v = task.visual;
+        const a = v?.angleDeg;
+        const b = task.answer.numericValue;
+        const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+        if (
+          !v ||
+          v.type !== 'geo-angle' ||
+          v.mode !== 'vertical' ||
+          !(a > 0 && a < 180) ||
+          a !== b ||
+          correctOpt?.label !== `[[${a}°]]`
+        ) {
+          geoOracleB1Violations.push(`${task.id}: GEO-B1-3 unakrsni uglovi a=${a}, b=${b}`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B1-4') {
+        const v = task.visual;
+        const a = v?.angleDeg;
+        const b = task.answer.numericValue;
+        const expectedB = v?.variant === 'cointerior' ? 180 - a : a;
+        if (
+          !v ||
+          v.type !== 'geo-angle' ||
+          v.mode !== 'parallel' ||
+          !['corresponding', 'alternate', 'cointerior'].includes(v.variant) ||
+          !(a > 0 && a < 180 && b > 0 && b < 180) ||
+          b !== expectedB
+        ) {
+          geoOracleB1Violations.push(
+            `${task.id}: GEO-B1-4 paralelni (${v?.variant}) a=${a}, b=${b}, očekivano=${expectedB}`
+          );
+        }
+      }
+
+      // Orakl 2: GEO-B2-1..4 (trouglovi i četvorouglovi)
+      if (task.archetype === 'GEO-B2-1') {
+        const v = task.visual;
+        const ang = v?.angles;
+        if (!v || v.type !== 'geo-polygon' || !ang) {
+          geoOracleB2Violations.push(`${task.id}: nedostaje geo-polygon sa angles`);
+        } else {
+          const { a, b, c } = ang;
+          const sumOk = a > 0 && b > 0 && c > 0 && a + b + c === 180;
+          const ansOk = ang[v.unknownKey] === task.answer.numericValue;
+          const rightOk = v.shape !== 'triangle-right' || c === 90;
+          const isoOk = v.shape !== 'triangle-isosceles' || a === b;
+          if (!sumOk || !ansOk || !rightOk || !isoOk) {
+            geoOracleB2Violations.push(
+              `${task.id}: GEO-B2-1 (${v.shape}) uglovi (${a},${b},${c}), unk=${v.unknownKey}, ans=${task.answer.numericValue}`
+            );
+          }
+        }
+      }
+
+      if (task.archetype === 'GEO-B2-2') {
+        const v = task.visual;
+        if (v !== null) {
+          if (v.type !== 'geo-polygon' || v.shape !== 'triangle-sides' || !Array.isArray(v.sides) || v.sides.length !== 3) {
+            geoOracleB2Violations.push(`${task.id}: GEO-B2-2 neispravan visual za triangle-sides`);
+          } else {
+            const sorted = v.sides.slice().sort((x, y) => x - y);
+            const [s1, s2, s3] = sorted;
+            const triIneq = s1 > 0 && s1 + s2 > s3;
+            const notPyth = s1 * s1 + s2 * s2 !== s3 * s3;
+            const expectedLabel =
+              s1 === s3 ? 'Jednakostranični' : s1 === s2 || s2 === s3 ? 'Jednakokraki' : 'Raznostranični';
+            const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+            if (!triIneq || !notPyth || task.answer.display !== expectedLabel || correctOpt?.label !== expectedLabel) {
+              geoOracleB2Violations.push(
+                `${task.id}: GEO-B2-2 triangle-sides [${v.sides.join(',')}] triIneq=${triIneq} notPyth=${notPyth} ans="${task.answer.display}"`
+              );
+            }
+          }
+        } else {
+          const m = /iznose \[\[(\d+)°\]\] i \[\[(\d+)°\]\]/.exec(task.prompt);
+          if (!m) {
+            geoOracleB2Violations.push(`${task.id}: GEO-B2-2 uglovi — neprepoznat prompt (${task.prompt})`);
+          } else {
+            const g1 = Number(m[1]);
+            const g2 = Number(m[2]);
+            const g3 = 180 - g1 - g2;
+            const maxG = Math.max(g1, g2, g3);
+            const expectedLabel = maxG < 90 ? 'Oštrougli' : maxG === 90 ? 'Pravougli' : 'Tupougli';
+            const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+            if (
+              !(g1 > 0 && g2 > 0 && g3 > 0 && g1 + g2 + g3 === 180) ||
+              (g1 === 60 && g2 === 60) ||
+              task.answer.display !== expectedLabel ||
+              correctOpt?.label !== expectedLabel
+            ) {
+              geoOracleB2Violations.push(
+                `${task.id}: GEO-B2-2 uglovi (${g1},${g2},${g3}) očekivano "${expectedLabel}", dobijeno "${task.answer.display}"`
+              );
+            }
+          }
+        }
+      }
+
+      if (task.archetype === 'GEO-B2-3') {
+        const fullText = [
+          task.prompt,
+          task.hint,
+          ...(task.steps || []),
+          ...(task.options || []).flatMap((o) => [o.label, o.mistakeNote || ''])
+        ].join(' | ');
+        for (const rx of FALSE_HIERARCHY_REGEXES) {
+          if (rx.test(fullText)) {
+            geoOracleB2Violations.push(`${task.id}: GEO-B2-3 sadrži lažnu hijerarhijsku tvrdnju (${rx})`);
+          }
+        }
+        const optLabels = (task.options || []).map((o) => o.label);
+        if (task.answer.display === 'Kvadrat' && optLabels.includes('Paralelogram')) {
+          geoOracleB2Violations.push(`${task.id}: GEO-B2-3 Kvadrat ima dvosmislen distraktor Paralelogram`);
+        }
+        if (task.answer.display === 'Romb' && optLabels.includes('Paralelogram')) {
+          geoOracleB2Violations.push(`${task.id}: GEO-B2-3 Romb ima dvosmislen distraktor Paralelogram`);
+        }
+        if (task.answer.display === 'Pravougaonik' && optLabels.includes('Paralelogram')) {
+          geoOracleB2Violations.push(`${task.id}: GEO-B2-3 Pravougaonik ima dvosmislen distraktor Paralelogram`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B2-4') {
+        const v = task.visual;
+        const ang = v?.angles;
+        if (!v || v.type !== 'geo-polygon' || !ang) {
+          geoOracleB2Violations.push(`${task.id}: GEO-B2-4 nedostaje visual`);
+        } else if (v.shape === 'quad-general') {
+          const { a, b, c, d } = ang;
+          if (
+            !(a > 0 && b > 0 && c > 0 && d > 0 && a < 180 && b < 180 && c < 180 && d < 180) ||
+            a + b + c + d !== 360 ||
+            d !== task.answer.numericValue
+          ) {
+            geoOracleB2Violations.push(
+              `${task.id}: GEO-B2-4 quad-general (${a},${b},${c},${d}) ans=${task.answer.numericValue}`
+            );
+          }
+        } else if (v.shape === 'parallelogram') {
+          const { a, b, c, d } = ang;
+          if (
+            !(a > 0 && b > 0 && a < 180 && b < 180) ||
+            a + b !== 180 ||
+            c !== a ||
+            d !== b ||
+            b !== task.answer.numericValue
+          ) {
+            geoOracleB2Violations.push(
+              `${task.id}: GEO-B2-4 parallelogram (${a},${b},${c},${d}) ans=${task.answer.numericValue}`
+            );
+          }
+        } else {
+          geoOracleB2Violations.push(`${task.id}: GEO-B2-4 nepoznat shape="${v.shape}"`);
+        }
+      }
+
+      // Orakl 3: GEO-B3-1..3 (simetrija i translacija)
+      if (task.archetype === 'GEO-B3-1') {
+        const v = task.visual;
+        const expected = v ? EXPECTED_SYMMETRY_AXES[v.shape] : undefined;
+        const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+        if (v?.shape) seenSymmetryShapes.add(v.shape);
+        if (!v || v.type !== 'geo-symmetry-shape' || !expected || task.answer.display !== expected || correctOpt?.label !== expected) {
+          geoOracleB3Violations.push(
+            `${task.id}: GEO-B3-1 za shape="${v?.shape}" očekivano "${expected}", dobijeno "${task.answer.display}"`
+          );
+        }
+      }
+
+      if (task.archetype === 'GEO-B3-2' || task.archetype === 'GEO-B3-3') {
+        const v = task.visual;
+        if (!v || v.type !== 'geo-grid') {
+          geoOracleB3Violations.push(`${task.id}: nedostaje visual.type === 'geo-grid'`);
+        } else {
+          const pointsToCheck = [];
+          if (v.pointA) pointsToCheck.push({ name: 'pointA', pt: v.pointA });
+          if (v.centerO) pointsToCheck.push({ name: 'centerO', pt: v.centerO });
+          if (v.vector?.from) pointsToCheck.push({ name: 'vector.from', pt: v.vector.from });
+          if (v.vector?.to) pointsToCheck.push({ name: 'vector.to', pt: v.vector.to });
+          if (Array.isArray(v.candidates)) {
+            v.candidates.forEach((c, idx) => pointsToCheck.push({ name: `candidates[${idx}]`, pt: c }));
+          }
+          if (Array.isArray(v.shapeF)) {
+            v.shapeF.forEach((p, idx) => pointsToCheck.push({ name: `shapeF[${idx}]`, pt: p }));
+          }
+          if (Array.isArray(v.shapeFPrime)) {
+            v.shapeFPrime.forEach((p, idx) => pointsToCheck.push({ name: `shapeFPrime[${idx}]`, pt: p }));
+          }
+
+          for (const { name, pt } of pointsToCheck) {
+            if (!isGridInteriorPt(pt)) {
+              geoOracleB3Violations.push(`${task.id}: ${name}=(${pt?.x},${pt?.y}) nije strogo u [1..9]×[1..7]`);
+            }
+          }
+
+          if (v.mode === 'axial' || v.mode === 'central' || v.mode === 'translation') {
+            if (!Array.isArray(v.candidates) || v.candidates.length !== 4) {
+              geoOracleB3Violations.push(`${task.id}: geo-grid nema tačno 4 kandidata`);
+            } else {
+              const candKeys = new Set(v.candidates.map((c) => `${c.x},${c.y}`));
+              const aKey = `${v.pointA.x},${v.pointA.y}`;
+              const oKey = v.centerO ? `${v.centerO.x},${v.centerO.y}` : null;
+              if (candKeys.size !== 4) {
+                geoOracleB3Violations.push(`${task.id}: preklapanje među kandidatima`);
+              }
+              if (candKeys.has(aKey)) {
+                geoOracleB3Violations.push(`${task.id}: kandidat se preklapa sa tačkom A (${aKey})`);
+              }
+              if (oKey && candKeys.has(oKey)) {
+                geoOracleB3Violations.push(`${task.id}: kandidat se preklapa sa centrom O (${oKey})`);
+              }
+
+              let expectedPt;
+              if (v.mode === 'axial') {
+                expectedPt =
+                  v.axis.orientation === 'v'
+                    ? { x: 2 * v.axis.pos - v.pointA.x, y: v.pointA.y }
+                    : { x: v.pointA.x, y: 2 * v.axis.pos - v.pointA.y };
+              } else if (v.mode === 'central') {
+                expectedPt = {
+                  x: 2 * v.centerO.x - v.pointA.x,
+                  y: 2 * v.centerO.y - v.pointA.y
+                };
+              } else {
+                expectedPt = { x: v.pointA.x + v.vector.dx, y: v.pointA.y + v.vector.dy };
+                if (
+                  v.vector.to.x - v.vector.from.x !== v.vector.dx ||
+                  v.vector.to.y - v.vector.from.y !== v.vector.dy
+                ) {
+                  geoOracleB3Violations.push(`${task.id}: vektor strelice se ne poklapa sa (dx, dy)`);
+                }
+              }
+
+              const correctCand = v.candidates.find((c) => c.label === v.correctLabel);
+              const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+              if (
+                !correctCand ||
+                correctCand.x !== expectedPt.x ||
+                correctCand.y !== expectedPt.y ||
+                correctOpt?.label !== `Tačka [[${v.correctLabel}]]`
+              ) {
+                geoOracleB3Violations.push(
+                  `${task.id}: geo-grid tačan kandidat (${correctCand?.x},${correctCand?.y}) !== očekivano (${expectedPt.x},${expectedPt.y})`
+                );
+              }
+            }
+          } else if (v.mode === 'identify-transform') {
+            if (!Array.isArray(v.shapeF) || !Array.isArray(v.shapeFPrime) || v.shapeF.length !== v.shapeFPrime.length) {
+              geoOracleB3Violations.push(`${task.id}: identify-transform neispravni poligoni`);
+            } else {
+              const mapPt = (p) => {
+                if (v.transformType === 'translation') {
+                  return { x: p.x + v.translationVector.dx, y: p.y + v.translationVector.dy };
+                }
+                if (v.transformType === 'axial') {
+                  return v.axis.orientation === 'v'
+                    ? { x: 2 * v.axis.pos - p.x, y: p.y }
+                    : { x: p.x, y: 2 * v.axis.pos - p.y };
+                }
+                return { x: 2 * v.centerO.x - p.x, y: 2 * v.centerO.y - p.y };
+              };
+              const allMatch = v.shapeF.every((p, idx) => {
+                const mp = mapPt(p);
+                return mp.x === v.shapeFPrime[idx].x && mp.y === v.shapeFPrime[idx].y;
+              });
+              const expectedMap = {
+                translation: 'Translacija',
+                axial: 'Osna simetrija',
+                central: 'Centralna simetrija'
+              };
+              const expectedAns = expectedMap[v.transformType];
+              if (!allMatch || task.answer.display !== expectedAns) {
+                geoOracleB3Violations.push(
+                  `${task.id}: identify-transform (${v.transformType}) allMatch=${allMatch}, ans="${task.answer.display}"`
+                );
+              }
+            }
+          }
+        }
+      }
+
+      // Orakl 4: GEO-B4-1..3 (krug i kružnica)
+      if (task.archetype === 'GEO-B4-1') {
+        const v = task.visual;
+        const expected = v ? EXPECTED_CIRCLE_ELEMENTS[v.element] : undefined;
+        const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+        const optLabels = (task.options || []).map((o) => o.label);
+        if (!v || v.type !== 'geo-circle' || !expected || task.answer.display !== expected || correctOpt?.label !== expected) {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-1 neispravan element "${v?.element}" -> "${task.answer.display}"`);
+        }
+        if (expected === 'Prečnik' && optLabels.includes('Tetiva')) {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-1 sadrži opciju "Tetiva" kada je tačno "Prečnik"!`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B4-2') {
+        const v = task.visual;
+        if (!v || v.type !== 'geo-circle') {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-2 nedostaje geo-circle`);
+        } else if (v.mode === 'radius') {
+          const m = /\[\[r = ([\d,]+) cm\]\]/.exec(task.prompt);
+          const r = m ? parseDecSr(m[1]) : NaN;
+          if (!Number.isFinite(r) || Math.abs(2 * r - task.answer.numericValue) > 1e-9) {
+            geoOracleB4Violations.push(`${task.id}: GEO-B4-2 d=2r nevažeće (r=${r}, ans=${task.answer.numericValue})`);
+          }
+        } else if (v.mode === 'diameter') {
+          const m = /\[\[d = ([\d,]+) cm\]\]/.exec(task.prompt);
+          const d = m ? parseDecSr(m[1]) : NaN;
+          if (!Number.isFinite(d) || Math.abs(d / 2 - task.answer.numericValue) > 1e-9) {
+            geoOracleB4Violations.push(`${task.id}: GEO-B4-2 r=d/2 nevažeće (d=${d}, ans=${task.answer.numericValue})`);
+          }
+        } else if (v.mode === 'tangent-circles') {
+          const mRR = /\[\[r₁ = (\d+) cm\]\] i \[\[r₂ = (\d+) cm\]\]/.exec(task.prompt);
+          const mDR = /\[\[d₁ = (\d+) cm\]\].*\[\[r₂ = (\d+) cm\]\]/.exec(task.prompt);
+          if (mRR) {
+            const expected = Number(mRR[1]) + Number(mRR[2]);
+            if (expected !== task.answer.numericValue) {
+              geoOracleB4Violations.push(`${task.id}: GEO-B4-2 r1+r2=${expected} !== ${task.answer.numericValue}`);
+            }
+          } else if (mDR) {
+            const expected = Number(mDR[1]) / 2 + Number(mDR[2]);
+            if (expected !== task.answer.numericValue) {
+              geoOracleB4Violations.push(`${task.id}: GEO-B4-2 d1/2+r2=${expected} !== ${task.answer.numericValue}`);
+            }
+          } else {
+            geoOracleB4Violations.push(`${task.id}: GEO-B4-2 tangent-circles neprepoznat prompt`);
+          }
+        } else {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-2 nepoznat mode="${v.mode}"`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B4-3') {
+        const allB43Texts = [
+          task.prompt,
+          task.hint,
+          ...(task.steps || []),
+          ...(task.options || []).flatMap((o) => [o.label, o.mistakeNote || ''])
+        ].join(' | ');
+
+        if (!task.prompt.includes('d(O, p)')) {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-3 ne koristi zapis d(O, p) u promptu`);
+        }
+        if (/(?<![A-Za-z])d\s*=/.test(allB43Texts)) {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-3 sadrži golo "d =" umesto "d(O, p) ="`);
+        }
+
+        const rM = /Poluprečnik kružnice sa centrom \[\[O\]\] iznosi \[\[r = (\d+) cm\]\]/.exec(task.prompt);
+        const dM = /Prečnik kružnice sa centrom \[\[O\]\] iznosi \[\[(\d+) cm\]\]/.exec(task.prompt);
+        const distM = /\[\[d\(O, p\) = (\d+) cm\]\]/.exec(task.prompt);
+
+        const r = rM ? Number(rM[1]) : dM ? Number(dM[1]) / 2 : NaN;
+        const dist = distM ? Number(distM[1]) : NaN;
+
+        if (!Number.isFinite(r) || r <= 0 || !Number.isFinite(dist) || dist < 1) {
+          geoOracleB4Violations.push(`${task.id}: GEO-B4-3 neispravni parametri r=${r}, dist=${dist} (mora dist>=1)`);
+        } else {
+          const isCountQ = task.prompt.includes('Koliko zajedničkih tačaka');
+          let expectedDisplay;
+          if (isCountQ) {
+            expectedDisplay = dist < r ? '[[2]]' : dist === r ? '[[1]]' : '[[0]]';
+          } else {
+            expectedDisplay =
+              dist < r
+                ? 'Prava [[p]] seče kružnicu (sečica)'
+                : dist === r
+                  ? 'Prava [[p]] dodiruje kružnicu (tangenta)'
+                  : 'Prava [[p]] i kružnica nemaju zajedničkih tačaka';
+          }
+          const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+          if (task.answer.display !== expectedDisplay || correctOpt?.label !== expectedDisplay) {
+            geoOracleB4Violations.push(
+              `${task.id}: GEO-B4-3 za r=${r}, d(O,p)=${dist} očekivano "${expectedDisplay}", dobijeno "${task.answer.display}"`
+            );
+          }
+        }
+      }
+
+      // Orakl 5: GEO-B5-1..4 (geometrijska tela, elementi i mreže)
+      if (task.archetype === 'GEO-B5-1') {
+        const v = task.visual;
+        const expected = v ? EXPECTED_SOLIDS_B5_1[v.solid] : undefined;
+        const optLabels = (task.options || []).map((o) => o.label);
+        const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+        if (!v || v.type !== 'geo-solid' || !expected || task.answer.display !== expected || correctOpt?.label !== expected) {
+          geoOracleB5Violations.push(`${task.id}: GEO-B5-1 neispravno telo "${v?.solid}" -> "${task.answer.display}"`);
+        }
+        if (expected === 'Kocka' && optLabels.includes('Kvadar')) {
+          geoOracleB5Violations.push(`${task.id}: GEO-B5-1 sadrži opciju "Kvadar" kada je tačno "Kocka"!`);
+        }
+      }
+
+      if (task.archetype === 'GEO-B5-2') {
+        const v = task.visual;
+        const ref = v ? EXPECTED_POLYHEDRA_B5_2[v.solid] : undefined;
+        if (!v || v.type !== 'geo-solid' || !ref) {
+          geoOracleB5Violations.push(`${task.id}: GEO-B5-2 sadrži nevalidno ili oblo telo "${v?.solid}"`);
+        } else {
+          seenPolyhedraB5_2.add(v.solid);
+          if (ref.V - ref.E + ref.F !== 2) {
+            geoOracleB5Violations.push(`${task.id}: Ojlerova formula ne važi za ${v.solid}`);
+          }
+          const askKey = task.prompt.includes('temena')
+            ? 'V'
+            : task.prompt.includes('ivica')
+              ? 'E'
+              : task.prompt.includes('strana')
+                ? 'F'
+                : null;
+          if (!askKey || task.answer.numericValue !== ref[askKey]) {
+            geoOracleB5Violations.push(
+              `${task.id}: GEO-B5-2 za ${v.solid} (${askKey}) očekivano ${askKey ? ref[askKey] : '?'}, dobijeno ${task.answer.numericValue}`
+            );
+          }
+          const plainB52 = [task.hint, ...(task.steps || [])].join(' | ').replace(/\[\[|\]\]/g, '');
+          const badDecl = /\b[34]\s+(?:ivica|bočnih)\b/i.exec(plainB52);
+          if (badDecl) {
+            geoOracleB5Violations.push(`${task.id}: GEO-B5-2 neispravan padež "${badDecl[0]}"`);
+          }
+        }
+      }
+
+      if (task.archetype === 'GEO-B5-3') {
+        const v = task.visual;
+        const expected = v ? EXPECTED_NETS_B5_3[v.net] : undefined;
+        const optLabels = (task.options || []).map((o) => o.label);
+        const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+        if (!v || v.type !== 'geo-net' || !expected || task.answer.display !== expected || correctOpt?.label !== expected) {
+          geoOracleB5Violations.push(`${task.id}: GEO-B5-3 neispravna mreža "${v?.net}" -> "${task.answer.display}"`);
+        }
+        if (v?.net === 'cube') {
+          if (optLabels.includes('Kvadar')) {
+            geoOracleB5Violations.push(`${task.id}: GEO-B5-3 sadrži opciju "Kvadar" kada je tačno "Kocka"!`);
+          }
+          if (![0, 1, 2].includes(v.cubeVariant)) {
+            geoOracleB5Violations.push(`${task.id}: GEO-B5-3 cubeVariant=${JSON.stringify(v.cubeVariant)} nije u {0, 1, 2}`);
+          } else {
+            seenCubeVariants.add(v.cubeVariant);
+          }
+        }
+      }
+
+      if (task.archetype === 'GEO-B5-4') {
+        const v = task.visual;
+        if (v !== null) {
+          const expected = EXPECTED_REVOLVE_B5_4[v.profile];
+          const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+          if (!expected || v.type !== 'geo-revolve' || task.answer.display !== expected || correctOpt?.label !== expected) {
+            geoOracleB5Violations.push(`${task.id}: GEO-B5-4 revolve "${v.profile}" -> "${task.answer.display}"`);
+          }
+        } else {
+          const expectedConcept = task.prompt.includes('prave prizme')
+            ? 'Pravougaonici'
+            : task.prompt.includes('svake piramide')
+              ? 'Trouglovi'
+              : task.prompt.includes('nema nijednu ravnu stranu')
+                ? 'Lopta'
+                : null;
+          const correctOpt = task.options.find((o) => o.id === task.correctOptionId);
+          if (!expectedConcept || task.answer.display !== expectedConcept || correctOpt?.label !== expectedConcept) {
+            geoOracleB5Violations.push(
+              `${task.id}: GEO-B5-4 konceptualno očekivano "${expectedConcept}", dobijeno "${task.answer.display}"`
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // Dopunsko uzorkovanje ako neki retki oblik nije pao u prvih 100 slučajnih uzoraka (0% rizika od flaky testa)
+  const genB3_1 = ALL_GEOMETRIJA_BASIC_GENERATORS.find((g) => g.archetype === 'GEO-B3-1');
+  for (let tries = 0; tries < 400 && seenSymmetryShapes.size < 8; tries += 1) {
+    const extra = genB3_1.generate();
+    if (extra.visual?.shape && EXPECTED_SYMMETRY_AXES[extra.visual.shape] === extra.answer.display) {
+      seenSymmetryShapes.add(extra.visual.shape);
+    }
+  }
+  const genB5_2 = ALL_GEOMETRIJA_BASIC_GENERATORS.find((g) => g.archetype === 'GEO-B5-2');
+  for (let tries = 0; tries < 400 && seenPolyhedraB5_2.size < 10; tries += 1) {
+    const extra = genB5_2.generate();
+    const ref = extra.visual?.solid ? EXPECTED_POLYHEDRA_B5_2[extra.visual.solid] : null;
+    if (ref && ref.V - ref.E + ref.F === 2) {
+      seenPolyhedraB5_2.add(extra.visual.solid);
+    }
+  }
+  const genB5_3 = ALL_GEOMETRIJA_BASIC_GENERATORS.find((g) => g.archetype === 'GEO-B5-3');
+  for (let tries = 0; tries < 400 && seenCubeVariants.size < 3; tries += 1) {
+    const extra = genB5_3.generate();
+    if (extra.visual?.net === 'cube' && [0, 1, 2].includes(extra.visual.cubeVariant)) {
+      seenCubeVariants.add(extra.visual.cubeVariant);
+    }
+  }
+} finally {
+  if (prevGlobalDocument === undefined) {
+    delete globalThis.document;
+  } else {
+    globalThis.document = prevGlobalDocument;
+  }
+}
+
+// Proveri Ojlerovu invarijantu za svih 10 definisanih poliedara u tabeli
+const all10PolyhedraEulerOk =
+  Object.keys(EXPECTED_POLYHEDRA_B5_2).length === 10 &&
+  seenPolyhedraB5_2.size === 10 &&
+  seenCubeVariants.size === 3 &&
+  Object.values(EXPECTED_POLYHEDRA_B5_2).every(({ V, E, F }) => V - E + F === 2);
+
+check(
+  `Stres-test generisao tačno ${ALL_GEOMETRIJA_BASIC_GENERATORS.length * SAMPLES_PER_ARCHETYPE} zadataka za geometrija-basic.js (ukupno ${generatedTasks.length + algebraTasks.length + geoTasks.length} zadataka za MA.1.1 + MA.1.2 + MA.1.3)`,
+  geoTasks.length === 1800 && generatedTasks.length + algebraTasks.length + geoTasks.length === 5400
+);
+
+check(
+  'Higijena svih 1 800 geometrija-basic zadataka: nula NaN/undefined/Infinity/−0, razmaka ispred °, ASCII "-" u math tokenima, neuravnoteženih [[ ]], emodžija i praznih nagoveštaja/koraka; svi num imaju "Upiši broj..."',
+  geoHygieneViolations.length === 0,
+  geoHygieneViolations.slice(0, 8).join('; ')
+);
+
+check(
+  'Svi MC4 zadaci u geometrija-basic (1 200 primeraka): 4 jedinstvene opcije, tačna provera i neprazan feedback za 3 netačne opcije',
+  geoMc4Violations.length === 0,
+  geoMc4Violations.slice(0, 8).join('; ')
+);
+
+check(
+  'Svi NUM zadaci u geometrija-basic (600 primeraka): prihvataju čist broj, jedinicu (°, stepeni, cm, centimetara, цм), odbijaju pogrešne brojeve (invalidFormat:false), a za "", "-", "abc" vraćaju invalidFormat:true',
+  geoNumViolations.length === 0,
+  geoNumViolations.slice(0, 8).join('; ')
+);
+
+check(
+  'Nezavisni geometrijski orakl GEO-B1-1..4 (400/400): uglovi u (0°, 360°), uporedni a+b===180, unakrsni a===b, paralelni a ili 180−a',
+  geoOracleB1Violations.length === 0,
+  geoOracleB1Violations.slice(0, 8).join('; ')
+);
+
+check(
+  'Nezavisni geometrijski orakl GEO-B2-1..4 (400/400): zbir uglova trougla 180°, nejednakost trougla bez Pitagorinih trojki, četvorougao 360° / paralelogram 180°, 0 lažnih hijerarhijskih tvrdnji',
+  geoOracleB2Violations.length === 0,
+  geoOracleB2Violations.slice(0, 8).join('; ')
+);
+
+check(
+  `Nezavisni geometrijski orakl GEO-B3-1..3 (300/300): tačan broj osa simetrije za svih 8 figura (viđeno ${seenSymmetryShapes.size}/8), sve geo-grid tačke i poligoni u [1..9]×[1..7] bez preklapanja sa A/O`,
+  geoOracleB3Violations.length === 0 && seenSymmetryShapes.size === 8,
+  geoOracleB3Violations.length
+    ? geoOracleB3Violations.slice(0, 8).join('; ')
+    : `Viđeno figura simetrije: ${seenSymmetryShapes.size}/8`
+);
+
+check(
+  'Nezavisni geometrijski orakl GEO-B4-1..3 (300/300): bez "Tetiva" kad je tačno "Prečnik", tačno d=2r, GEO-B4-3 strogo d(O, p) (nikad golo d=) i dist >= 1',
+  geoOracleB4Violations.length === 0,
+  geoOracleB4Violations.slice(0, 8).join('; ')
+);
+
+check(
+  `Nezavisni geometrijski orakl GEO-B5-1..4 (400/400): bez "Kvadar" kad je tačno "Kocka", Ojlerova invarijanta V−E+F===2 za svih 10 poliedara (0 oblih tela, viđeno ${seenPolyhedraB5_2.size}/10), cubeVariant ∈ {0,1,2}`,
+  geoOracleB5Violations.length === 0 && all10PolyhedraEulerOk && seenCubeVariants.size >= 1,
+  geoOracleB5Violations.slice(0, 8).join('; ')
+);
+
+check(
+  'Ćirilična transliteracija svih 1 800 geometrija-basic zadataka: 0 zaostalih [[ ]], 0 цм u generisanim tekstovima, 0 nekonvertovanih srpskih reči',
+  geoCyrillicViolations.length === 0,
+  geoCyrillicViolations.slice(0, 8).join('; ')
+);
+
+check(
+  `SVG render smoke-test (geometry-svg.js) za sve geometrijske vizuale (${seenGeoVisualTypes.size}/8 tipova, Lat + Ћир sa rešenjem): 0 izuzetaka, 0 NaN/undefined, 0 цм`,
+  geoSvgViolations.length === 0 && seenGeoVisualTypes.size === 8,
+  geoSvgViolations.length
+    ? geoSvgViolations.slice(0, 8).join('; ')
+    : `Viđeno geo-* visual tipova: ${[...seenGeoVisualTypes].join(', ')}`
+);
+
+// ============================================================================
+// 8. SESIJE ZA SVIH 15 TEMA I SVA 3 MODULA (MA.1.1 + MA.1.2 + MA.1.3)
+// ============================================================================
+section('8. Sesije: generateTopicSession (15 tema) i generateLevelSession (sva 3 modula)');
 
 const sessionIssues = [];
 for (const topicId of READY_TOPIC_IDS) {
@@ -2308,21 +3383,22 @@ function verifyLevelSession(domainId, levelId, expectedTopics) {
 
 const brojeviLevelCheck = verifyLevelSession('brojevi-operacije', 'basic', READY_BROJEVI_TOPIC_IDS);
 const algebraLevelCheck = verifyLevelSession('algebra-funkcije', 'basic', READY_ALGEBRA_TOPIC_IDS);
+const geometrijaLevelCheck = verifyLevelSession('geometrija', 'basic', READY_GEOMETRIJA_TOPIC_IDS);
 
 check(
-  'Sesije: generateTopicSession(topicId, 5) za svih 10 tema i generateLevelSession za oba modula (brojevi-operacije:basic i algebra-funkcije:basic — po 10 zadataka, tačno po 2 iz svake teme)',
-  sessionIssues.length === 0 && brojeviLevelCheck.ok && algebraLevelCheck.ok,
+  'Sesije: generateTopicSession(topicId, 5) za svih 15 tema i generateLevelSession za sva 3 modula (brojevi-operacije:basic, algebra-funkcije:basic i geometrija:basic — po 10 zadataka, tačno po 2 iz svake teme)',
+  sessionIssues.length === 0 && brojeviLevelCheck.ok && algebraLevelCheck.ok && geometrijaLevelCheck.ok,
   sessionIssues.length
     ? sessionIssues.join('; ')
-    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}`
+    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}, geometrija=${JSON.stringify(geometrijaLevelCheck)}`
 );
 
 // ============================================================================
-// 8. REGRESIONE PROVERE (MOBILNI UNOS, INVALIDFORMAT, PLACEHOLDERI, 2C, PADEŽI)
+// 9. REGRESIONE PROVERE (MOBILNI UNOS, INVALIDFORMAT, PLACEHOLDERI, 2C, PADEŽI)
 // ============================================================================
-section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, padeži i nagoveštaji)');
+section('9. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, padeži i nagoveštaji)');
 
-// 8.1 practice-ui.js, CSS mobilna zaštita i sw.js verzija keša
+// 9.1 practice-ui.js, CSS mobilna zaštita i sw.js verzija keša
 {
   const practiceUiCode = stripJsComments(readText('assets/js/practice-ui.js'));
   const hasForbiddenDecimalInputMode = /inputmode\s*[:=]\s*['"]decimal['"]/i.test(practiceUiCode);
@@ -2381,13 +3457,13 @@ section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, p
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v4 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 4,
+    'sw.js: CACHE_NAME je podignut na malamatura-v5 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 5,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
 
-// 8.2 checkTaskAnswer invalidFormat testovi za num zadatke
+// 9.2 checkTaskAnswer invalidFormat testovi za num zadatke (bez jedinice, dinara, °, cm)
 {
   const invalidInputs = ['', '-', '−', '--5', '8,,5', '3/0', 'abc', 'dinara'];
   const sampleNumPlain =
@@ -2402,11 +3478,15 @@ section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, p
       kind: 'num',
       answer: { display: '120', numericValue: 120, unit: 'dinara' }
     };
+  const sampleNumDeg = geoTasks.find((task) => task.kind === 'num' && task.answer?.unit === '°');
+  const sampleNumCm = geoTasks.find((task) => task.kind === 'num' && task.answer?.unit === 'cm');
 
   const invalidFormatIssues = [];
   const testTargets = [
     { name: 'num-bez-jedinice', task: sampleNumPlain },
-    { name: 'num-sa-dinara', task: sampleNumDinara }
+    { name: 'num-sa-dinara', task: sampleNumDinara },
+    { name: 'num-sa-stepenom', task: sampleNumDeg },
+    { name: 'num-sa-cm', task: sampleNumCm }
   ];
 
   for (const { name, task } of testTargets) {
@@ -2414,7 +3494,8 @@ section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, p
       invalidFormatIssues.push(`${name}: nedostaje uzorak num zadatka`);
       continue;
     }
-    for (const bad of invalidInputs) {
+    const perTargetInvalid = task.answer?.unit ? [...invalidInputs, task.answer.unit] : invalidInputs;
+    for (const bad of perTargetInvalid) {
       const res = checkTaskAnswer(task, bad);
       if (
         res.isCorrect !== false ||
@@ -2445,16 +3526,16 @@ section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, p
   }
 
   check(
-    'checkTaskAnswer invalidFormat: "", "-", "−", "--5", "8,,5", "3/0", "abc", "dinara" vraćaju {isCorrect:false, invalidFormat:true} uz neprazan feedback, a validan tačan/netačan broj vraća invalidFormat:false',
+    'checkTaskAnswer invalidFormat (plain, dinara, °, cm): "", "-", "−", "--5", "8,,5", "3/0", "abc", sama jedinica vraćaju {isCorrect:false, invalidFormat:true} uz neprazan feedback, a validan tačan/netačan broj vraća invalidFormat:false',
     invalidFormatIssues.length === 0,
     invalidFormatIssues.slice(0, 8).join('; ')
   );
 }
 
-// 8.3 Neutralan inputPlaceholder u svih 3 600 generisanih zadataka
+// 9.3 Neutralan inputPlaceholder u svih 5 400 generisanih zadataka
 {
-  const all3600Tasks = [...generatedTasks, ...algebraTasks];
-  const allNumTasks = all3600Tasks.filter((task) => task.kind === 'num');
+  const all5400Tasks = [...generatedTasks, ...algebraTasks, ...geoTasks];
+  const allNumTasks = all5400Tasks.filter((task) => task.kind === 'num');
   const placeholderViolations = [];
 
   for (const task of allNumTasks) {
@@ -2472,8 +3553,8 @@ section('8. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, p
   }
 
   check(
-    `Neutralan inputPlaceholder u svih 3 600 zadataka (${allNumTasks.length} num zadataka): svuda tačno "Upiši broj..." i bez cifara`,
-    all3600Tasks.length === 3600 && allNumTasks.length > 0 && placeholderViolations.length === 0,
+    `Neutralan inputPlaceholder u svih 5 400 zadataka (${allNumTasks.length} num zadataka): svuda tačno "Upiši broj..." i bez cifara`,
+    all5400Tasks.length === 5400 && allNumTasks.length > 0 && placeholderViolations.length === 0,
     placeholderViolations.slice(0, 8).join('; ')
   );
 }

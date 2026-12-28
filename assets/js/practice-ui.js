@@ -9,6 +9,7 @@ import { UI_STRINGS } from '../../data/ui-strings.js';
 import { t, parseRichSegments } from './transliterate.js';
 import { getTopicStatus } from './state.js';
 import { createLevelStepsIcon, createUiIcon } from './icons.js';
+import { buildGeometryVisualSvg } from './geometry-svg.js';
 import {
   generateTopicSession,
   generateLevelSession,
@@ -18,6 +19,21 @@ import {
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const TOPIC_SESSION_COUNT = 5;
 const LEVEL_SESSION_COUNT = 10;
+
+const SI_AND_SYMBOL_UNITS = new Set([
+  'cm',
+  'mm',
+  'dm',
+  'm',
+  'km',
+  'cm²',
+  'm²',
+  'cm³',
+  'm³',
+  '°',
+  '°C',
+  '%'
+]);
 
 const MC_LETTERS_LATN = ['A', 'B', 'V', 'G'];
 const MC_LETTERS_CYRL = ['А', 'Б', 'В', 'Г'];
@@ -1836,7 +1852,7 @@ export function createPracticeController(callbacks) {
     promptBox.appendChild(promptEl);
     body.appendChild(promptBox);
 
-    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem ili linijski grafikon)
+    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon ili geometrijska skica)
     if (task.visual) {
       const showSolution = Boolean(session.checkedResult);
       let visualSvg = null;
@@ -1846,6 +1862,8 @@ export function createPracticeController(callbacks) {
         visualSvg = buildCoordinatePlaneSvg(task.visual, script, showSolution);
       } else if (task.visual.type === 'line-chart') {
         visualSvg = buildLineChartSvg(task.visual, script, showSolution);
+      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('geo-')) {
+        visualSvg = buildGeometryVisualSvg(task.visual, script, showSolution);
       }
       if (visualSvg) {
         const visualWrap = h('div', 'practice-visual-box');
@@ -2078,8 +2096,10 @@ export function createPracticeController(callbacks) {
     row.appendChild(inputWrap);
 
     if (task.answer?.unit) {
-      const unitBadge = h('span', 'practice-num-unit');
-      unitBadge.textContent = t(task.answer.unit, script);
+      const rawUnit = String(task.answer.unit);
+      const keepRaw = SI_AND_SYMBOL_UNITS.has(rawUnit);
+      const unitBadge = h('span', 'practice-num-unit', keepRaw ? { translate: 'no' } : {});
+      unitBadge.textContent = keepRaw ? rawUnit : t(rawUnit, script);
       row.appendChild(unitBadge);
     }
 
