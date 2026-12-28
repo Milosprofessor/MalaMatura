@@ -19,7 +19,8 @@ export const TASKS_PHASE = {
     'merenje:basic',
     'obrada-podataka:basic',
     'brojevi-operacije:intermediate',
-    'algebra-funkcije:intermediate'
+    'algebra-funkcije:intermediate',
+    'geometrija:intermediate'
   ]
 };
 

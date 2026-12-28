@@ -130,6 +130,7 @@ const REQUIRED_FILES = [
   'assets/js/tasks/obrada-basic.js',
   'assets/js/tasks/brojevi-intermediate.js',
   'assets/js/tasks/algebra-intermediate.js',
+  'assets/js/tasks/geometrija-intermediate.js',
   'data/curriculum.js',
   'data/ui-strings.js'
 ];
@@ -269,7 +270,7 @@ if (cacheArrayMatch) {
   const cachedSet = new Set(cachedItems);
   const uncachedCore = expectedCoreAssets.filter((asset) => !cachedSet.has(asset));
   check(
-    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući sve MA.1.1–MA.1.5 i MA.2.1–MA.2.2 module, SVG/data vizuale, practice-ui.js i exam-ui.js) uključeni su u sw.js keš',
+    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući sve MA.1.1–MA.1.5 i MA.2.1–MA.2.3 module, SVG/data vizuale, practice-ui.js i exam-ui.js) uključeni su u sw.js keš',
     uncachedCore.length === 0 &&
       cachedSet.has('./assets/js/tasks/brojevi-basic.js') &&
       cachedSet.has('./assets/js/tasks/algebra-basic.js') &&
@@ -278,6 +279,7 @@ if (cacheArrayMatch) {
       cachedSet.has('./assets/js/tasks/obrada-basic.js') &&
       cachedSet.has('./assets/js/tasks/brojevi-intermediate.js') &&
       cachedSet.has('./assets/js/tasks/algebra-intermediate.js') &&
+      cachedSet.has('./assets/js/tasks/geometrija-intermediate.js') &&
       cachedSet.has('./assets/js/geometry-svg.js') &&
       cachedSet.has('./assets/js/measurement-svg.js') &&
       cachedSet.has('./assets/js/data-visuals.js') &&
@@ -290,8 +292,8 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 11 (malamatura-v11 ili novija verzija)',
-  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 11,
+  'sw.js: CACHE_NAME je >= 12 (malamatura-v12 ili novija verzija)',
+  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 12,
   swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
 );
 
@@ -431,6 +433,7 @@ const merenjeBasicMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/ta
 const obradaBasicMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/obrada-basic.js')).href);
 const brojeviIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/brojevi-intermediate.js')).href);
 const algebraIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/algebra-intermediate.js')).href);
+const geometrijaIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/geometrija-intermediate.js')).href);
 const geometrySvgMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/geometry-svg.js')).href);
 const measurementSvgMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/measurement-svg.js')).href);
 const dataVisualsMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/data-visuals.js')).href);
@@ -490,6 +493,11 @@ const {
   ALL_ALGEBRA_INTERMEDIATE_GENERATORS,
   registerAlgebraIntermediateTasks
 } = algebraIntermediateMod;
+const {
+  GEOMETRIJA_INTERMEDIATE_GENERATORS,
+  ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS,
+  registerGeometrijaIntermediateTasks
+} = geometrijaIntermediateMod;
 const { buildGeometryVisualSvg } = geometrySvgMod;
 const { buildMeasurementVisualSvg } = measurementSvgMod;
 const { buildDataVisualElement } = dataVisualsMod;
@@ -592,7 +600,10 @@ DOMAINS.forEach((domain, dIdx) => {
 
       const shouldBeReady =
         lvlId === 'basic' ||
-        ((domain.id === 'brojevi-operacije' || domain.id === 'algebra-funkcije') && lvlId === 'intermediate');
+        ((domain.id === 'brojevi-operacije' ||
+          domain.id === 'algebra-funkcije' ||
+          domain.id === 'geometrija') &&
+          lvlId === 'intermediate');
       if (shouldBeReady) {
         if (topic.taskStatus === 'ready') {
           readyStatusCount += 1;
@@ -627,12 +638,12 @@ check(
 );
 
 check(
-  'Faza 2 kurikulum: tačno 35 tema (MA.1.1–MA.1.5 + MA.2.1–MA.2.2) ima taskStatus="ready", ostalih 40 ima "coming_soon"',
-  readyStatusCount === 35 && comingSoonStatusCount === 40 && phase2StatusIssues.length === 0,
+  'Faza 2 kurikulum: tačno 40 tema (MA.1.1–MA.1.5 + MA.2.1–MA.2.3) ima taskStatus="ready", ostalih 35 ima "coming_soon"',
+  readyStatusCount === 40 && comingSoonStatusCount === 35 && phase2StatusIssues.length === 0,
   phase2StatusIssues.slice(0, 8).join('; ')
 );
 
-// Faza 2 registracija generatora svih 7 aktivnih modula (idempotentna provera)
+// Faza 2 registracija generatora svih 8 aktivnih modula (idempotentna provera)
 registerBrojeviBasicTasks();
 registerBrojeviBasicTasks();
 registerAlgebraBasicTasks();
@@ -647,6 +658,8 @@ registerBrojeviIntermediateTasks();
 registerBrojeviIntermediateTasks();
 registerAlgebraIntermediateTasks();
 registerAlgebraIntermediateTasks();
+registerGeometrijaIntermediateTasks();
+registerGeometrijaIntermediateTasks();
 
 const READY_BROJEVI_TOPIC_IDS = [
   'brojevi-operacije:basic:1',
@@ -697,6 +710,13 @@ const READY_ALGEBRA_INT_TOPIC_IDS = [
   'algebra-funkcije:intermediate:4',
   'algebra-funkcije:intermediate:5'
 ];
+const READY_GEOMETRIJA_INT_TOPIC_IDS = [
+  'geometrija:intermediate:1',
+  'geometrija:intermediate:2',
+  'geometrija:intermediate:3',
+  'geometrija:intermediate:4',
+  'geometrija:intermediate:5'
+];
 const READY_TOPIC_IDS = [
   ...READY_BROJEVI_TOPIC_IDS,
   ...READY_ALGEBRA_TOPIC_IDS,
@@ -704,7 +724,8 @@ const READY_TOPIC_IDS = [
   ...READY_MERENJE_TOPIC_IDS,
   ...READY_OBRADA_TOPIC_IDS,
   ...READY_BROJEVI_INT_TOPIC_IDS,
-  ...READY_ALGEBRA_INT_TOPIC_IDS
+  ...READY_ALGEBRA_INT_TOPIC_IDS,
+  ...READY_GEOMETRIJA_INT_TOPIC_IDS
 ];
 const readyTopicSet = new Set(READY_TOPIC_IDS);
 
@@ -714,7 +735,10 @@ const domainLevelChecksOk = DOMAINS.every((d) =>
   EXPECTED_LEVEL_IDS.every((lvl) => {
     const expected =
       lvl === 'basic' ||
-      ((d.id === 'brojevi-operacije' || d.id === 'algebra-funkcije') && lvl === 'intermediate');
+      ((d.id === 'brojevi-operacije' ||
+        d.id === 'algebra-funkcije' ||
+        d.id === 'geometrija') &&
+        lvl === 'intermediate');
     const actual = hasTasksForDomainLevel(d.id, lvl);
     if (actual) trueDomainLevelCount += 1;
     else falseDomainLevelCount += 1;
@@ -726,15 +750,15 @@ const perTopicHasTasksOk = ALL_TOPICS.every(
 );
 
 check(
-  'Faza 2 registar: idempotentna registracija svih 7 modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.2) -> getReadyTopicCount()===35, hasTasksForDomainLevel true za 7 i false za 8 kombinacija',
+  'Faza 2 registar: idempotentna registracija svih 8 modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.3) -> getReadyTopicCount()===40, hasTasksForDomainLevel true za 8 i false za 7 kombinacija',
   TASKS_PHASE.currentPhase === 2 &&
     TASKS_PHASE.tasksAvailable === true &&
     Array.isArray(TASKS_PHASE.activeModules) &&
-    TASKS_PHASE.activeModules.length === 7 &&
-    getReadyTopicCount() === 35 &&
+    TASKS_PHASE.activeModules.length === 8 &&
+    getReadyTopicCount() === 40 &&
     isTasksPhaseReady() === true &&
-    trueDomainLevelCount === 7 &&
-    falseDomainLevelCount === 8 &&
+    trueDomainLevelCount === 8 &&
+    falseDomainLevelCount === 7 &&
     domainLevelChecksOk &&
     perTopicHasTasksOk,
   `readyCount=${getReadyTopicCount()}, isReady=${isTasksPhaseReady()}, trueDL=${trueDomainLevelCount}, falseDL=${falseDomainLevelCount}, dlOk=${domainLevelChecksOk}, topicOk=${perTopicHasTasksOk}`
@@ -5840,9 +5864,10 @@ const merenjeLevelCheck = verifyLevelSession('merenje', 'basic', READY_MERENJE_T
 const obradaLevelCheck = verifyLevelSession('obrada-podataka', 'basic', READY_OBRADA_TOPIC_IDS);
 const brojeviIntLevelCheck = verifyLevelSession('brojevi-operacije', 'intermediate', READY_BROJEVI_INT_TOPIC_IDS);
 const algebraIntLevelCheck = verifyLevelSession('algebra-funkcije', 'intermediate', READY_ALGEBRA_INT_TOPIC_IDS);
+const geometrijaIntLevelCheck = verifyLevelSession('geometrija', 'intermediate', READY_GEOMETRIJA_INT_TOPIC_IDS);
 
 check(
-  'Sesije: generateTopicSession(topicId, 5) za svih 35 tema i generateLevelSession za svih 7 aktivnih modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.2 — po 10 zadataka, tačno po 2 iz svake teme)',
+  'Sesije: generateTopicSession(topicId, 5) za svih 40 tema i generateLevelSession za svih 8 aktivnih modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.3 — po 10 zadataka, tačno po 2 iz svake teme)',
   sessionIssues.length === 0 &&
     brojeviLevelCheck.ok &&
     algebraLevelCheck.ok &&
@@ -5850,10 +5875,11 @@ check(
     merenjeLevelCheck.ok &&
     obradaLevelCheck.ok &&
     brojeviIntLevelCheck.ok &&
-    algebraIntLevelCheck.ok,
+    algebraIntLevelCheck.ok &&
+    geometrijaIntLevelCheck.ok,
   sessionIssues.length
     ? sessionIssues.join('; ')
-    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}, geometrija=${JSON.stringify(geometrijaLevelCheck)}, merenje=${JSON.stringify(merenjeLevelCheck)}, obrada=${JSON.stringify(obradaLevelCheck)}, brojeviInt=${JSON.stringify(brojeviIntLevelCheck)}, algebraInt=${JSON.stringify(algebraIntLevelCheck)}`
+    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}, geometrija=${JSON.stringify(geometrijaLevelCheck)}, merenje=${JSON.stringify(merenjeLevelCheck)}, obrada=${JSON.stringify(obradaLevelCheck)}, brojeviInt=${JSON.stringify(brojeviIntLevelCheck)}, algebraInt=${JSON.stringify(algebraIntLevelCheck)}, geometrijaInt=${JSON.stringify(geometrijaIntLevelCheck)}`
 );
 
 // ============================================================================
@@ -5930,8 +5956,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v11 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 11,
+    'sw.js: CACHE_NAME je podignut na malamatura-v12 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 12,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -7121,6 +7147,274 @@ check(
     'Ćirilična transliteracija svih 1 800 algebra-intermediate zadataka: 0 zaostalih [[ ]] i 0 preslovljenih SI jedinica',
     cyrillicViolations.length === 0,
     cyrillicViolations.slice(0, 8).join('; ')
+  );
+}
+
+// ============================================================================
+// 15. FAZA 2 STRES-TEST (MA.2.3): 1 800 ZADATAKA ZA geometrija-intermediate.js
+// ============================================================================
+section('15. Faza 2 stres-test (MA.2.3): 1 800 zadataka za geometrija-intermediate.js (18 arhetipova × 100)');
+
+const geoIntSource = stripJsComments(readText('assets/js/tasks/geometrija-intermediate.js'));
+check(
+  'geometrija-intermediate.js ne koristi .toFixed() u izvršnom kodu',
+  !/\.toFixed\s*\(/.test(geoIntSource)
+);
+
+const expectedGeoIntArchetypes = [
+  'GEO-S1-1', 'GEO-S1-2', 'GEO-S1-3', 'GEO-S1-4',
+  'GEO-S2-1', 'GEO-S2-2', 'GEO-S2-3', 'GEO-S2-4',
+  'GEO-S3-1', 'GEO-S3-2', 'GEO-S3-3',
+  'GEO-S4-1', 'GEO-S4-2', 'GEO-S4-3',
+  'GEO-S5-1', 'GEO-S5-2', 'GEO-S5-3', 'GEO-S5-4'
+];
+const actualGeoIntArchetypes = ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS.map((g) => g.archetype);
+const geoIntMc4Count = ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS.filter((g) => g.kind === 'mc4').length;
+const geoIntNumCount = ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS.filter((g) => g.kind === 'num').length;
+
+check(
+  'GEOMETRIJA_INTERMEDIATE_GENERATORS pokriva svih 5 tema i tačno 18 arhetipova (GEO-S1-1..GEO-S5-4: 11 mc4 + 7 num)',
+  READY_GEOMETRIJA_INT_TOPIC_IDS.every((id) => Array.isArray(GEOMETRIJA_INTERMEDIATE_GENERATORS[id])) &&
+    ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS.length === 18 &&
+    geoIntMc4Count === 11 &&
+    geoIntNumCount === 7 &&
+    expectedGeoIntArchetypes.every((a) => actualGeoIntArchetypes.includes(a)),
+  `ukupno=${ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS.length}, mc4=${geoIntMc4Count}, num=${geoIntNumCount}`
+);
+
+const geoIntTasks = [];
+for (const gen of ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS) {
+  for (let i = 0; i < 100; i += 1) {
+    geoIntTasks.push(gen.generate());
+  }
+}
+
+check(
+  `Stres-test generisao tačno ${geoIntTasks.length} zadataka za geometrija-intermediate.js (ukupno ${12600 + geoIntTasks.length} zadataka kroz svih 8 aktivnih modula)`,
+  geoIntTasks.length === 1800
+);
+
+{
+  const hygieneViolations = [];
+  const mc4Violations = [];
+  const numViolations = [];
+  const oracleViolations = [];
+  const cyrillicViolations = [];
+  const svgViolations = [];
+  const seenNewGeoTypes = new Set();
+  const EMOJI_RX = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
+
+  const inspectGeoMock = (node, ctx) => {
+    if (!node || typeof node !== 'object') return;
+    const attrs = node.attributes || node._attrs || node.attrs;
+    if (attrs instanceof Map) {
+      for (const [k, v] of attrs.entries()) {
+        if (/\bNaN\b|\bundefined\b|\bInfinity\b/.test(String(v))) {
+          svgViolations.push(`${ctx}: attr ${k}=${v}`);
+        }
+      }
+    } else if (attrs && typeof attrs === 'object') {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (/\bNaN\b|\bundefined\b|\bInfinity\b/.test(String(v))) {
+          svgViolations.push(`${ctx}: attr ${k}=${v}`);
+        }
+      }
+    }
+    if (typeof node.textContent === 'string' && /\bNaN\b|\bundefined\b|\bInfinity\b/.test(node.textContent)) {
+      svgViolations.push(`${ctx}: text=${node.textContent}`);
+    }
+    for (const ch of node.children || node.childNodes || []) {
+      if (svgViolations.length >= 10) return;
+      inspectGeoMock(ch, ctx);
+    }
+  };
+
+  for (let tIdx = 0; tIdx < geoIntTasks.length; tIdx += 1) {
+    const task = geoIntTasks[tIdx];
+    const pieces = [
+      task.prompt,
+      task.hint,
+      task.answer?.display,
+      ...(task.steps || []),
+      ...((task.options || []).flatMap((o) => [o.label, o.mistakeNote || '']))
+    ].filter((s) => typeof s === 'string' && s.length > 0);
+
+    for (const piece of pieces) {
+      if (/\bNaN\b|\bundefined\b|\bInfinity\b|−0(?![,\d])/.test(piece)) {
+        hygieneViolations.push(`${task.id}: loša vrednost u "${piece}"`);
+      }
+      if (/\d\.\d/.test(piece)) {
+        hygieneViolations.push(`${task.id}: decimalna tačka u "${piece}"`);
+      }
+      if (/\s°/.test(piece)) {
+        hygieneViolations.push(`${task.id}: razmak ispred ° u "${piece}"`);
+      }
+      if (EMOJI_RX.test(piece)) {
+        hygieneViolations.push(`${task.id}: emodži u "${piece}"`);
+      }
+      const cyrl = t(piece, 'cyrl');
+      if (cyrl.includes('[[') || cyrl.includes(']]')) {
+        cyrillicViolations.push(`${task.id}: zaostali [[ ]] u "${cyrl}"`);
+      }
+      if (/\b\d+\s*(?:цм|м²)\b/i.test(cyrl)) {
+        cyrillicViolations.push(`${task.id}: preslovljena SI jedinica u "${cyrl}"`);
+      }
+    }
+
+    if (task.kind === 'mc4') {
+      const labels = new Set((task.options || []).map((o) => o.label));
+      if (!Array.isArray(task.options) || task.options.length !== 4 || labels.size !== 4) {
+        mc4Violations.push(`${task.id}: nema 4 jedinstvene opcije`);
+      } else {
+        const okRes = checkTaskAnswer(task, task.correctOptionId);
+        if (!okRes.isCorrect || okRes.invalidFormat) {
+          mc4Violations.push(`${task.id}: tačna opcija odbijena`);
+        }
+        for (const opt of task.options) {
+          if (opt.id === task.correctOptionId) continue;
+          const badRes = checkTaskAnswer(task, opt.id);
+          if (badRes.isCorrect || !badRes.feedback || badRes.feedback.trim().length < 5) {
+            mc4Violations.push(`${task.id}: loš feedback za opciju ${opt.id}`);
+          }
+        }
+      }
+    } else if (task.kind === 'num') {
+      if (task.inputPlaceholder !== 'Upiši broj...') {
+        hygieneViolations.push(`${task.id}: inputPlaceholder=${JSON.stringify(task.inputPlaceholder)}`);
+      }
+      const okRes = checkTaskAnswer(task, task.answer.display);
+      if (!okRes.isCorrect || okRes.invalidFormat) {
+        numViolations.push(`${task.id}: display=${JSON.stringify(task.answer.display)} odbijen`);
+      }
+      if (task.answer?.unit) {
+        const withU = checkTaskAnswer(task, `${task.answer.numericValue} ${task.answer.unit}`);
+        if (!withU.isCorrect) numViolations.push(`${task.id}: sa jedinicom odbijen`);
+        const bareU = checkTaskAnswer(task, task.answer.unit);
+        if (bareU.isCorrect || !bareU.invalidFormat) numViolations.push(`${task.id}: sama jedinica nije invalidFormat`);
+      }
+      for (const bad of ['', '-', 'abc']) {
+        const bRes = checkTaskAnswer(task, bad);
+        if (bRes.isCorrect || !bRes.invalidFormat) numViolations.push(`${task.id}: bad=${bad} nije invalidFormat`);
+      }
+      const wrongRes = checkTaskAnswer(task, String(task.answer.numericValue + 19));
+      if (wrongRes.isCorrect || wrongRes.invalidFormat) numViolations.push(`${task.id}: pogrešan broj loše ocenjen`);
+    }
+
+    // Nezavisni geometrijski orakli
+    const m = task.meta || {};
+    if (task.archetype === 'GEO-S1-2') {
+      if (m.variant === 'fromVertex' && 2 * m.alpha + m.gamma !== 180) oracleViolations.push(`${task.id}: uglovi`);
+      if (m.variant === 'fromBase' && 2 * m.alpha + m.gamma !== 180) oracleViolations.push(`${task.id}: uglovi`);
+      if (m.variant === 'fromExtVertex' && 2 * m.alpha !== m.extGamma) oracleViolations.push(`${task.id}: spoljašnji ugao`);
+    } else if (task.archetype === 'GEO-S1-3') {
+      if (m.variant === 'triangleInequality' && !(2 * m.p <= m.q && m.ans === 2 * m.q + m.p)) {
+        oracleViolations.push(`${task.id}: nejednakost trougla`);
+      }
+      if (m.variant === 'perimeterRelation' && !(m.a + 2 * m.b === m.O && m.b === m.a + m.d)) {
+        oracleViolations.push(`${task.id}: obim jednakokrakog`);
+      }
+    } else if (task.archetype === 'GEO-S2-1') {
+      if (m.a * m.a + m.b * m.b !== m.c * m.c) oracleViolations.push(`${task.id}: Pitagora`);
+    } else if (task.archetype === 'GEO-S2-2') {
+      if (m.halfBase * m.halfBase + m.h * m.h !== m.leg * m.leg || m.base !== 2 * m.halfBase) {
+        oracleViolations.push(`${task.id}: jednakokraki Pitagora`);
+      }
+    } else if (task.archetype === 'GEO-S2-3') {
+      if (!m.isRhombus && m.a * m.a + m.b * m.b !== m.d * m.d) oracleViolations.push(`${task.id}: pravougaonik Pitagora`);
+      if (m.isRhombus && (m.h1 * m.h1 + m.h2 * m.h2 !== m.side * m.side || m.d1 !== 2 * m.h1 || m.d2 !== 2 * m.h2)) {
+        oracleViolations.push(`${task.id}: romb Pitagora`);
+      }
+    } else if (task.archetype === 'GEO-S3-1') {
+      if ((m.n - 2) * 180 !== m.sum) oracleViolations.push(`${task.id}: zbir uglova mnogougla`);
+    } else if (task.archetype === 'GEO-S3-2') {
+      if ((m.n * (m.n - 3)) / 2 !== m.totalDiag) oracleViolations.push(`${task.id}: dijagonale`);
+    } else if (task.archetype === 'GEO-S3-3') {
+      if (m.n * m.ext !== 360 || m.intr + m.ext !== 180) oracleViolations.push(`${task.id}: pravilni mnogougao`);
+    } else if (task.archetype === 'GEO-S4-1') {
+      if (m.central !== 2 * m.periph) oracleViolations.push(`${task.id}: centralni/periferijski`);
+    } else if (task.archetype === 'GEO-S4-2') {
+      if (m.alpha + m.beta !== 90) oracleViolations.push(`${task.id}: polukrug 90°`);
+    } else if (task.archetype === 'GEO-S4-3') {
+      if (m.r * m.r + m.pt * m.pt !== m.op * m.op) oracleViolations.push(`${task.id}: tangenta Pitagora`);
+    } else if (task.archetype === 'GEO-S5-1') {
+      if (m.ab1 * m.ac2 !== m.ab2 * m.ac1) oracleViolations.push(`${task.id}: sličnost trouglova`);
+    } else if (task.archetype === 'GEO-S5-2') {
+      if (m.isArea && m.p1 * m.q * m.q !== m.p2 * m.p * m.p) oracleViolations.push(`${task.id}: odnos površina k²`);
+      if (!m.isArea && m.o1 * m.q !== m.o2 * m.p) oracleViolations.push(`${task.id}: odnos obima k`);
+    } else if (task.archetype === 'GEO-S5-3') {
+      if (m.variant === 'sideSegments' && m.ad * m.ec !== m.db * m.ae) oracleViolations.push(`${task.id}: Tales odsečci`);
+      if (m.variant === 'parallelBases' && m.ad * m.bc !== m.ab * m.de) oracleViolations.push(`${task.id}: Tales paralelne`);
+    } else if (task.archetype === 'GEO-S5-4') {
+      if (m.H * 10 * m.s1_10 !== m.h1_10 * m.s2_10) oracleViolations.push(`${task.id}: senka proporcija`);
+    }
+
+    // SVG DOM smoke-test za sva 4 nova geo-* tipa (prvih 10 instanci svakog arhetipa × Lat/Ћир × showSolution)
+    if (task.visual && tIdx % 10 === 0) {
+      seenNewGeoTypes.add(task.visual.type);
+      const prevDoc = globalThis.document;
+      globalThis.document = {
+        createElementNS: (_ns, tag) => {
+          const el = {
+            tagName: tag,
+            attrs: new Map(),
+            children: [],
+            textContent: '',
+            setAttribute(k, v) { this.attrs.set(k, String(v)); },
+            appendChild(c) { this.children.push(c); return c; }
+          };
+          return el;
+        }
+      };
+      try {
+        for (const scr of ['latn', 'cyrl']) {
+          for (const showSol of [false, true]) {
+            const svg = buildGeometryVisualSvg(task.visual, scr, showSol);
+            if (!svg) svgViolations.push(`${task.id} (${task.visual.type}): vratio null`);
+            else inspectGeoMock(svg, `${task.id}/${task.visual.type}/${scr}/sol=${showSol}`);
+          }
+        }
+      } catch (err) {
+        svgViolations.push(`${task.id} (${task.visual.type}): THROW ${err.message}`);
+      } finally {
+        globalThis.document = prevDoc;
+      }
+    }
+  }
+
+  check(
+    'Higijena svih 1 800 geometrija-intermediate zadataka: 0 NaN/undefined/Infinity/−0, 0 decimalnih tačaka, 0 razmaka ispred °, 0 emodžija; svi num imaju "Upiši broj..."',
+    hygieneViolations.length === 0,
+    hygieneViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Svi MC4 zadaci u geometrija-intermediate (1 100 primeraka): 4 jedinstvene opcije, tačna provera i neprazan feedback za 3 netačne opcije',
+    mc4Violations.length === 0,
+    mc4Violations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Svi NUM zadaci u geometrija-intermediate (700 primeraka): prihvataju čist broj i jedinice (°, cm), odbijaju pogrešne brojeve i vraćaju invalidFormat za "", "-", "abc" i samu jedinicu',
+    numViolations.length === 0,
+    numViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Nezavisni geometrijski orakl MA.2.3 (GEO-S1..GEO-S5, 1 800/1 800): podudarnost, nejednakost trougla, Pitagora, mnogouglovi, kružnica/tangenta, odnos površina k² i Talesova teorema',
+    oracleViolations.length === 0,
+    oracleViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Ćirilična transliteracija svih 1 800 geometrija-intermediate zadataka: 0 zaostalih [[ ]] i 0 preslovljenih SI jedinica',
+    cyrillicViolations.length === 0,
+    cyrillicViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    `SVG DOM smoke-test (geometry-svg.js) za sva ${seenNewGeoTypes.size}/4 nova MA.2.3 tipa (geo-congruence, geo-pythagoras, geo-circle-angle, geo-thales; Lat+Ћир × showSolution): 0 izuzetaka, 0 NaN`,
+    svgViolations.length === 0 && seenNewGeoTypes.size === 4,
+    svgViolations.length ? svgViolations.slice(0, 8).join('; ') : `Viđeni tipovi: ${[...seenNewGeoTypes].join(', ')}`
   );
 }
 

@@ -3263,6 +3263,538 @@ function renderGeoRevolve(visual, ariaLabel, showSolution) {
 }
 
 /* ============================================================================
+ * 9. PODUDARNOST TROUGLOVA (MA.2.3: SSS, SUS, USU, SSU)
+ * ============================================================================ */
+
+function renderGeoCongruence(visual, baseAria) {
+  const criterion = visual.criterion || 'SSS';
+  const width = 440;
+  const height = 220;
+  const svg = createGeoSvg(width, height, `${baseAria} — podudarnost trouglova`);
+
+  // Dva identična skalena trougla sa jasno različitim stranicama (a < b < c)
+  // Trougao ABC (levo) i DEF (desno, blago pomeren)
+  const makeTri = (ox, oy) => ({
+    A: { x: ox, y: oy },
+    B: { x: ox + 150, y: oy }, // najduža stranica AB (150)
+    C: { x: ox + 48, y: oy - 104 } // AC ≈ 114.5, BC ≈ 145.6
+  });
+
+  const tri1 = makeTri(32, 178);
+  const tri2 = makeTri(244, 178);
+  const pairs = [
+    { tri: tri1, names: ['A', 'B', 'C'] },
+    { tri: tri2, names: ['D', 'E', 'F'] }
+  ];
+
+  const drawCornerArc = (tri, cornerKey, r, doubleArc, color, fillColor) => {
+    const P = tri[cornerKey];
+    const others = Object.keys(tri).filter((k) => k !== cornerKey);
+    const d1 = angleDegBetween(P, tri[others[0]]);
+    const d2 = angleDegBetween(P, tri[others[1]]);
+    const diff = normDeg(d2 - d1);
+    const start = diff <= 180 ? d1 : d2;
+    const end = diff <= 180 ? d2 : d1;
+    drawAngleSector(svg, P.x, P.y, r, start, end, {
+      fill: fillColor,
+      fillOpacity: 0.75,
+      stroke: color,
+      strokeWidth: 2.2
+    });
+    if (doubleArc) {
+      drawAngleSector(svg, P.x, P.y, r + 5, start, end, {
+        fill: 'none',
+        stroke: color,
+        strokeWidth: 1.8
+      });
+    }
+  };
+
+  for (const { tri, names } of pairs) {
+    // Ispuna i obris trougla
+    svg.appendChild(
+      svgEl('polygon', {
+        points: [tri.A, tri.B, tri.C].map((p) => `${f(p.x)},${f(p.y)}`).join(' '),
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.72,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+
+    if (criterion === 'SSS') {
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.B.x, tri.B.y, 1, PALETTE.green);
+      drawTickMark(svg, tri.B.x, tri.B.y, tri.C.x, tri.C.y, 2, PALETTE.blue);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.C.x, tri.C.y, 3, PALETTE.red);
+    } else if (criterion === 'SUS') {
+      // Stranice AB i AC + ugao kod A (zahvaćeni ugao!)
+      drawCornerArc(tri, 'A', 22, false, PALETTE.red, PALETTE.redSoft);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.B.x, tri.B.y, 1, PALETTE.green);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.C.x, tri.C.y, 2, PALETTE.blue);
+    } else if (criterion === 'USU') {
+      // Stranica AB + oba nalegla ugla A i B
+      drawCornerArc(tri, 'A', 22, false, PALETTE.red, PALETTE.redSoft);
+      drawCornerArc(tri, 'B', 24, true, PALETTE.blue, PALETTE.blueSoft);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.B.x, tri.B.y, 1, PALETTE.green);
+    } else {
+      // SSU: najduža stranica AB (150), kraća AC (114.5) i ugao naspram najduže stranice (ugao C!)
+      drawCornerArc(tri, 'C', 22, false, PALETTE.red, PALETTE.redSoft);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.B.x, tri.B.y, 1, PALETTE.green);
+      drawTickMark(svg, tri.A.x, tri.A.y, tri.C.x, tri.C.y, 2, PALETTE.blue);
+    }
+
+    // Oznake temena
+    drawLabel(svg, tri.A.x - 12, tri.A.y + 12, names[0], { size: 14 });
+    drawLabel(svg, tri.B.x + 12, tri.B.y + 12, names[1], { size: 14 });
+    drawLabel(svg, tri.C.x, tri.C.y - 16, names[2], { size: 14 });
+  }
+
+  return svg;
+}
+
+/* ============================================================================
+ * 10. PITAGORINA TEOREMA (MA.2.3: right-tri, isosceles, rectangle, rhombus)
+ * ============================================================================ */
+
+function renderGeoPythagoras(visual, baseAria, showSolution) {
+  const mode = visual.mode || 'right-tri';
+  const width = 420;
+  const height = 240;
+  const svg = createGeoSvg(width, height, `${baseAria} — Pitagorina teorema`);
+
+  const labelOrAnswer = (givenText, unknownText, isUnknown) => {
+    if (!isUnknown) return { text: givenText, color: PALETTE.ink };
+    if (showSolution && unknownText) return { text: unknownText, color: PALETTE.greenDark };
+    return { text: '?', color: PALETTE.redDark };
+  };
+
+  if (mode === 'right-tri') {
+    const C = { x: 105, y: 192 };
+    const B = { x: 315, y: 192 };
+    const A = { x: 105, y: 52 };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${C.x},${C.y} ${B.x},${B.y} ${A.x},${A.y}`,
+        fill: PALETTE.blueSoft,
+        'fill-opacity': 0.45,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.5,
+        'stroke-linejoin': 'round'
+      })
+    );
+    drawRightAngleArcWithDot(svg, C.x, C.y, 24, 0, 90);
+
+    const lblA = labelOrAnswer(visual.aLabel, visual.answerLabel, visual.unknown === 'a');
+    const lblB = labelOrAnswer(visual.bLabel, visual.answerLabel, visual.unknown === 'b');
+    const lblC = labelOrAnswer(visual.cLabel, visual.answerLabel, visual.unknown === 'c');
+
+    // Istakni nepoznatu stranicu crvenom
+    if (visual.unknown === 'c') {
+      svg.appendChild(svgEl('line', { x1: A.x, y1: A.y, x2: B.x, y2: B.y, stroke: showSolution ? PALETTE.green : PALETTE.red, 'stroke-width': 3.2 }));
+    } else if (visual.unknown === 'a') {
+      svg.appendChild(svgEl('line', { x1: C.x, y1: C.y, x2: A.x, y2: A.y, stroke: showSolution ? PALETTE.green : PALETTE.red, 'stroke-width': 3.2 }));
+    } else if (visual.unknown === 'b') {
+      svg.appendChild(svgEl('line', { x1: C.x, y1: C.y, x2: B.x, y2: B.y, stroke: showSolution ? PALETTE.green : PALETTE.red, 'stroke-width': 3.2 }));
+    }
+
+    drawLabel(svg, C.x - 14, (C.y + A.y) / 2, lblA.text, { fill: lblA.color, anchor: 'end', size: 14 });
+    drawLabel(svg, (C.x + B.x) / 2, C.y + 20, lblB.text, { fill: lblB.color, size: 14 });
+    drawLabel(svg, (A.x + B.x) / 2 + 24, (A.y + B.y) / 2 - 14, lblC.text, { fill: lblC.color, size: 14 });
+    drawLabel(svg, C.x - 12, C.y + 14, 'C', { size: 13, fill: PALETTE.inkMuted });
+    drawLabel(svg, B.x + 12, B.y + 12, 'B', { size: 13, fill: PALETTE.inkMuted });
+    drawLabel(svg, A.x - 12, A.y - 10, 'A', { size: 13, fill: PALETTE.inkMuted });
+    return svg;
+  }
+
+  if (mode === 'isosceles') {
+    const A = { x: 96, y: 192 };
+    const B = { x: 324, y: 192 };
+    const C = { x: 210, y: 46 };
+    const M = { x: 210, y: 192 };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}`,
+        fill: PALETTE.greenSoft,
+        'fill-opacity': 0.45,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.5,
+        'stroke-linejoin': 'round'
+      })
+    );
+    drawTickMark(svg, A.x, A.y, C.x, C.y, 1, PALETTE.green);
+    drawTickMark(svg, B.x, B.y, C.x, C.y, 1, PALETTE.green);
+
+    // Isprekidana visina h
+    svg.appendChild(
+      svgEl('line', {
+        x1: C.x,
+        y1: C.y,
+        x2: M.x,
+        y2: M.y,
+        stroke: visual.unknown === 'h' ? (showSolution ? PALETTE.green : PALETTE.red) : PALETTE.blue,
+        'stroke-width': 2.4,
+        'stroke-dasharray': '6 4'
+      })
+    );
+    drawRightAngleArcWithDot(svg, M.x, M.y, 20, 0, 90);
+
+    const lblBase = labelOrAnswer(visual.baseLabel, visual.answerLabel, visual.unknown === 'base');
+    const lblLeg = labelOrAnswer(visual.legLabel, visual.answerLabel, visual.unknown === 'leg');
+    const lblH = labelOrAnswer(visual.hLabel, visual.answerLabel, visual.unknown === 'h');
+
+    drawLabel(svg, (A.x + B.x) / 2, A.y + 22, lblBase.text, { fill: lblBase.color, size: 14 });
+    drawLabel(svg, (A.x + C.x) / 2 - 22, (A.y + C.y) / 2 - 4, lblLeg.text, { fill: lblLeg.color, anchor: 'end', size: 14 });
+    drawLabel(svg, (B.x + C.x) / 2 + 22, (B.y + C.y) / 2 - 4, lblLeg.text, { fill: lblLeg.color, anchor: 'start', size: 14 });
+    drawLabel(svg, M.x + 12, (C.y + M.y) / 2, lblH.text, { fill: lblH.color, anchor: 'start', size: 14 });
+    return svg;
+  }
+
+  if (mode === 'rectangle') {
+    const x = 90;
+    const y = 58;
+    const w = 240;
+    const h = 128;
+    const A = { x, y: y + h };
+    const B = { x: x + w, y: y + h };
+    const C = { x: x + w, y };
+    const D = { x, y };
+
+    svg.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: PALETTE.blueSoft, 'fill-opacity': 0.4 }));
+    drawRightAngleArcWithDot(svg, B.x, B.y, 20, 90, 180);
+    svg.appendChild(svgEl('rect', { x, y, width: w, height: h, fill: 'none', stroke: PALETTE.ink, 'stroke-width': 2.5 }));
+    svg.appendChild(
+      svgEl('line', {
+        x1: A.x,
+        y1: A.y,
+        x2: C.x,
+        y2: C.y,
+        stroke: visual.unknown === 'd' ? (showSolution ? PALETTE.green : PALETTE.red) : PALETTE.red,
+        'stroke-width': 2.6,
+        'stroke-dasharray': visual.unknown === 'd' ? 'none' : '6 4'
+      })
+    );
+
+    const lblA = labelOrAnswer(visual.aLabel, visual.answerLabel, visual.unknown === 'a');
+    const lblB = labelOrAnswer(visual.bLabel, visual.answerLabel, visual.unknown === 'b');
+    const lblD = labelOrAnswer(visual.dLabel, visual.answerLabel, visual.unknown === 'd');
+
+    drawLabel(svg, x + w / 2, y + h + 20, lblA.text, { fill: lblA.color, size: 14 });
+    drawLabel(svg, x + w + 14, y + h / 2, lblB.text, { fill: lblB.color, anchor: 'start', size: 14 });
+    drawLabel(svg, x + w / 2 - 14, y + h / 2 - 14, lblD.text, { fill: lblD.color, size: 14 });
+    return svg;
+  }
+
+  // mode === 'rhombus'
+  const cx = 210;
+  const cy = 122;
+  const rx = 124;
+  const ry = 76;
+  const A = { x: cx - rx, y: cy };
+  const B = { x: cx, y: cy + ry };
+  const C = { x: cx + rx, y: cy };
+  const D = { x: cx, y: cy - ry };
+
+  svg.appendChild(
+    svgEl('polygon', {
+      points: [A, B, C, D].map((p) => `${f(p.x)},${f(p.y)}`).join(' '),
+      fill: PALETTE.paperTint,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.5,
+      'stroke-linejoin': 'round'
+    })
+  );
+  svg.appendChild(svgEl('line', { x1: A.x, y1: A.y, x2: C.x, y2: C.y, stroke: PALETTE.blue, 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+  svg.appendChild(svgEl('line', { x1: B.x, y1: B.y, x2: D.x, y2: D.y, stroke: PALETTE.blue, 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+  drawRightAngleArcWithDot(svg, cx, cy, 18, 0, 90);
+  drawTickMark(svg, A.x, A.y, D.x, D.y, 1, PALETTE.green);
+  drawTickMark(svg, D.x, D.y, C.x, C.y, 1, PALETTE.green);
+
+  const lblSide = labelOrAnswer(visual.aLabel, visual.answerLabel, visual.unknown === 'a');
+  drawLabel(svg, (D.x + C.x) / 2 + 16, (D.y + C.y) / 2 - 12, lblSide.text, { fill: lblSide.color, anchor: 'start', size: 14 });
+  if (visual.d1Label) drawLabel(svg, cx + rx / 2 + 6, cy + 16, visual.d1Label, { fill: PALETTE.blueDark, size: 12.5 });
+  if (visual.d2Label) drawLabel(svg, cx - 12, cy - ry / 2, visual.d2Label, { fill: PALETTE.blueDark, anchor: 'end', size: 12.5 });
+  return svg;
+}
+
+/* ============================================================================
+ * 11. KRUŽNICA: CENTRALNI/PERIFERIJSKI UGAO, POLUKRUG I TANGENTA (MA.2.3)
+ * ============================================================================ */
+
+function renderGeoCircleAngle(visual, baseAria, showSolution) {
+  const mode = visual.mode || 'central-inscribed';
+  const width = 420;
+  const height = 250;
+  const svg = createGeoSvg(width, height, `${baseAria} — uglovi u kružnici i tangenta`);
+
+  if (mode === 'central-inscribed') {
+    const cx = 210;
+    const cy = 128;
+    const r = 88;
+    const centralDeg = Math.max(36, Math.min(156, Number(visual.centralDeg) || 80));
+    // Luk AB na dnu kružnice, simetričan oko 270°
+    const degA = 270 - centralDeg / 2;
+    const degB = 270 + centralDeg / 2;
+    const degC = 112; // tačka C na gornjem većem luku
+
+    const O = { x: cx, y: cy };
+    const A = pointAt(cx, cy, r, degA);
+    const B = pointAt(cx, cy, r, degB);
+    const C = pointAt(cx, cy, r, degC);
+
+    // Kružnica
+    svg.appendChild(svgEl('circle', { cx, cy, r, fill: PALETTE.paperTint, 'fill-opacity': 0.35, stroke: PALETTE.ink, 'stroke-width': 2.2 }));
+
+    // Istaknut zajednički kružni luk AB crvenom
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${f(A.x)} ${f(A.y)} A ${r} ${r} 0 0 0 ${f(B.x)} ${f(B.y)}`,
+        fill: 'none',
+        stroke: PALETTE.red,
+        'stroke-width': 4,
+        'stroke-linecap': 'round'
+      })
+    );
+
+    // Centralni ugao AOB
+    drawAngleSector(svg, cx, cy, 26, degA, degB, {
+      fill: PALETTE.redSoft,
+      stroke: PALETTE.red,
+      strokeWidth: 2
+    });
+    // Periferijski ugao ACB
+    const cToA = angleDegBetween(C, A);
+    const cToB = angleDegBetween(C, B);
+    drawAngleSector(svg, C.x, C.y, 26, cToA, cToB, {
+      fill: PALETTE.blueSoft,
+      stroke: PALETTE.blue,
+      strokeWidth: 2
+    });
+
+    // Kraci OA, OB, CA, CB
+    const segs = [
+      [O, A, PALETTE.redDark],
+      [O, B, PALETTE.redDark],
+      [C, A, PALETTE.blueDark],
+      [C, B, PALETTE.blueDark]
+    ];
+    for (const [p1, p2, col] of segs) {
+      svg.appendChild(svgEl('line', { x1: f(p1.x), y1: f(p1.y), x2: f(p2.x), y2: f(p2.y), stroke: col, 'stroke-width': 2 }));
+    }
+
+    drawPoint(svg, O.x, O.y, { r: 4 });
+    drawPoint(svg, A.x, A.y, { r: 4, fill: PALETTE.red });
+    drawPoint(svg, B.x, B.y, { r: 4, fill: PALETTE.red });
+    drawPoint(svg, C.x, C.y, { r: 4, fill: PALETTE.blue });
+
+    drawLabel(svg, O.x + 14, O.y - 8, 'O', { size: 13 });
+    drawLabel(svg, A.x - 14, A.y + 12, 'A', { size: 13 });
+    drawLabel(svg, B.x + 14, B.y + 12, 'B', { size: 13 });
+    drawLabel(svg, C.x - 6, C.y - 16, 'C', { size: 13 });
+
+    const centralText = visual.ask === 'central' ? (showSolution ? `${centralDeg}°` : '?') : `${centralDeg}°`;
+    const periphText = visual.ask === 'peripheral' ? (showSolution ? `${centralDeg / 2}°` : '?') : `${centralDeg / 2}°`;
+    drawLabel(svg, cx, cy + 40, centralText, {
+      fill: visual.ask === 'central' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.redDark,
+      size: 13.5
+    });
+    const midC = pointAt(C.x, C.y, 46, (cToA + cToB) / 2);
+    drawBadge(svg, midC.x, midC.y, periphText, {
+      fill: PALETTE.paper,
+      stroke: visual.ask === 'peripheral' ? (showSolution ? PALETTE.green : PALETTE.red) : PALETTE.blue,
+      textColor: visual.ask === 'peripheral' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.blueDark,
+      size: 12.5
+    });
+    return svg;
+  }
+
+  if (mode === 'thales-semicircle') {
+    const cx = 210;
+    const cy = 128;
+    const r = 88;
+    const alpha = Math.max(20, Math.min(70, Number(visual.alphaDeg) || 35));
+    const A = pointAt(cx, cy, r, 180);
+    const B = pointAt(cx, cy, r, 0);
+    // Ugao kod A je alpha => centralni ugao BOC = 2*alpha => ugao za C od centra je 2*alpha!
+    const C = pointAt(cx, cy, r, 2 * alpha);
+
+    svg.appendChild(svgEl('circle', { cx, cy, r, fill: PALETTE.paperTint, 'fill-opacity': 0.35, stroke: PALETTE.ink, 'stroke-width': 2.2 }));
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${f(A.x)},${f(A.y)} ${f(B.x)},${f(B.y)} ${f(C.x)},${f(C.y)}`,
+        fill: PALETTE.blueSoft,
+        'fill-opacity': 0.4,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.2,
+        'stroke-linejoin': 'round'
+      })
+    );
+
+    // Ugao kod A (dat)
+    const aToC = angleDegBetween(A, C);
+    drawAngleSector(svg, A.x, A.y, 28, 0, aToC, { fill: PALETTE.blueSoft, stroke: PALETTE.blue, strokeWidth: 2 });
+    // Ugao kod B (tražen)
+    const bToC = angleDegBetween(B, C);
+    drawAngleSector(svg, B.x, B.y, 24, bToC, 180, { fill: PALETTE.redSoft, stroke: PALETTE.red, strokeWidth: 2 });
+
+    // Pravi ugao kod C prikazati na rešenju (da ne odaje odgovor pre provere!)
+    if (showSolution) {
+      const cToA = angleDegBetween(C, A);
+      const cToB = angleDegBetween(C, B);
+      drawRightAngleArcWithDot(svg, C.x, C.y, 20, cToA, cToB);
+    }
+
+    drawPoint(svg, cx, cy, { r: 3.8 });
+    drawPoint(svg, A.x, A.y, { r: 4 });
+    drawPoint(svg, B.x, B.y, { r: 4 });
+    drawPoint(svg, C.x, C.y, { r: 4 });
+
+    drawLabel(svg, cx, cy + 16, 'O', { size: 13 });
+    drawLabel(svg, A.x - 14, A.y + 4, 'A', { size: 13 });
+    drawLabel(svg, B.x + 14, B.y + 4, 'B', { size: 13 });
+    drawLabel(svg, C.x + 4, C.y - 16, 'C', { size: 13 });
+    drawLabel(svg, A.x + 42, A.y - 12, `${alpha}°`, { fill: PALETTE.blueDark, size: 13 });
+    drawLabel(svg, B.x - 36, B.y - 16, showSolution ? `${90 - alpha}°` : '?', {
+      fill: showSolution ? PALETTE.greenDark : PALETTE.redDark,
+      size: 13.5
+    });
+    return svg;
+  }
+
+  // mode === 'tangent': kružnica + tangenta u tački T + spoljašnja tačka P
+  const cx = 148;
+  const cy = 128;
+  const r = 72;
+  const O = { x: cx, y: cy };
+  const T = { x: cx, y: cy - r }; // dodirna tačka na vrhu (tangenta je horizontalna!)
+  const P = { x: 356, y: cy - r };
+
+  svg.appendChild(svgEl('circle', { cx, cy, r, fill: PALETTE.paperTint, 'fill-opacity': 0.35, stroke: PALETTE.ink, 'stroke-width': 2.2 }));
+  // Tangenta t
+  svg.appendChild(svgEl('line', { x1: 62, y1: T.y, x2: 392, y2: T.y, stroke: PALETTE.blueDark, 'stroke-width': 2.2 }));
+  drawLabel(svg, 386, T.y - 14, 't', { fill: PALETTE.blueDark, italic: true, size: 14 });
+
+  // Trougao OTP
+  svg.appendChild(svgEl('line', { x1: O.x, y1: O.y, x2: T.x, y2: T.y, stroke: PALETTE.ink, 'stroke-width': 2.4 }));
+  svg.appendChild(svgEl('line', { x1: O.x, y1: O.y, x2: P.x, y2: P.y, stroke: PALETTE.red, 'stroke-width': 2.4 }));
+  drawRightAngleArcWithDot(svg, T.x, T.y, 18, 270, 360);
+
+  drawPoint(svg, O.x, O.y, { r: 4 });
+  drawPoint(svg, T.x, T.y, { r: 4, fill: PALETTE.green });
+  drawPoint(svg, P.x, P.y, { r: 4, fill: PALETTE.red });
+
+  drawLabel(svg, O.x - 14, O.y + 12, 'O', { size: 13 });
+  drawLabel(svg, T.x - 4, T.y - 15, 'T', { size: 13 });
+  drawLabel(svg, P.x + 12, P.y - 12, 'P', { size: 13 });
+
+  if (visual.rLabel) drawLabel(svg, O.x - 12, (O.y + T.y) / 2, visual.rLabel, { anchor: 'end', size: 13 });
+  if (visual.ptLabel) {
+    drawLabel(svg, (T.x + P.x) / 2, T.y - 15, visual.ptLabel === '?' && showSolution ? visual.answerLabel : visual.ptLabel, {
+      fill: visual.ptLabel === '?' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.ink,
+      size: 13.5
+    });
+  }
+  if (visual.opLabel) {
+    drawLabel(svg, (O.x + P.x) / 2 + 12, (O.y + P.y) / 2 + 16, visual.opLabel === '?' && showSolution ? visual.answerLabel : visual.opLabel, {
+      fill: visual.opLabel === '?' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.redDark,
+      size: 13.5
+    });
+  }
+  return svg;
+}
+
+/* ============================================================================
+ * 12. TALESOVA TEOREMA I SLIČNOST TROUGLOVA (MA.2.3)
+ * ============================================================================ */
+
+function renderGeoThales(visual, baseAria, showSolution) {
+  const mode = visual.mode || 'triangle-parallel';
+  const width = 440;
+  const height = 240;
+  const svg = createGeoSvg(width, height, `${baseAria} — sličnost trouglova i Talesova teorema`);
+
+  if (mode === 'triangle-parallel') {
+    const A = { x: 210, y: 34 };
+    const B = { x: 84, y: 202 };
+    const C = { x: 348, y: 202 };
+    const ratio = Math.max(0.35, Math.min(0.68, Number(visual.cutRatio) || 0.52));
+    const D = { x: A.x + (B.x - A.x) * ratio, y: A.y + (B.y - A.y) * ratio };
+    const E = { x: A.x + (C.x - A.x) * ratio, y: A.y + (C.y - A.y) * ratio };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}`,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.5,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+    svg.appendChild(svgEl('line', { x1: f(D.x), y1: f(D.y), x2: f(E.x), y2: f(E.y), stroke: PALETTE.green, 'stroke-width': 2.6 }));
+    drawParallelArrow(svg, D.x, D.y, E.x, E.y, 1, PALETTE.green);
+    drawParallelArrow(svg, B.x, B.y, C.x, C.y, 1, PALETTE.green);
+
+    drawLabel(svg, A.x, A.y - 14, 'A', { size: 13 });
+    drawLabel(svg, B.x - 14, B.y + 8, 'B', { size: 13 });
+    drawLabel(svg, C.x + 14, C.y + 8, 'C', { size: 13 });
+    drawLabel(svg, D.x - 14, D.y - 2, 'D', { size: 13, fill: PALETTE.greenDark });
+    drawLabel(svg, E.x + 14, E.y - 2, 'E', { size: 13, fill: PALETTE.greenDark });
+
+    const fmtSeg = (val) => (val === 'x' && showSolution && visual.answerLabel ? visual.answerLabel : val);
+    const colSeg = (val) => (val === 'x' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.ink);
+
+    if (visual.adLabel) drawLabel(svg, (A.x + D.x) / 2 - 14, (A.y + D.y) / 2 - 4, fmtSeg(visual.adLabel), { anchor: 'end', fill: colSeg(visual.adLabel), size: 13.5 });
+    if (visual.dbLabel) drawLabel(svg, (D.x + B.x) / 2 - 14, (D.y + B.y) / 2 - 2, fmtSeg(visual.dbLabel), { anchor: 'end', fill: colSeg(visual.dbLabel), size: 13.5 });
+    if (visual.aeLabel) drawLabel(svg, (A.x + E.x) / 2 + 14, (A.y + E.y) / 2 - 4, fmtSeg(visual.aeLabel), { anchor: 'start', fill: colSeg(visual.aeLabel), size: 13.5 });
+    if (visual.ecLabel) drawLabel(svg, (E.x + C.x) / 2 + 14, (E.y + C.y) / 2 - 2, fmtSeg(visual.ecLabel), { anchor: 'start', fill: colSeg(visual.ecLabel), size: 13.5 });
+    if (visual.deLabel) drawLabel(svg, (D.x + E.x) / 2, D.y - 14, fmtSeg(visual.deLabel), { fill: colSeg(visual.deLabel), size: 13.5 });
+    if (visual.bcLabel) drawLabel(svg, (B.x + C.x) / 2, B.y + 18, fmtSeg(visual.bcLabel), { fill: colSeg(visual.bcLabel), size: 13.5 });
+    return svg;
+  }
+
+  // mode === 'two-similar': dva slična trougla ABC ~ A1B1C1
+  const t1 = { A: { x: 38, y: 186 }, B: { x: 146, y: 186 }, C: { x: 74, y: 108 } };
+  const t2 = { A: { x: 214, y: 186 }, B: { x: 394, y: 186 }, C: { x: 274, y: 56 } };
+
+  for (const [tri, names, fillCol] of [
+    [t1, ['A', 'B', 'C'], PALETTE.blueSoft],
+    [t2, ['A₁', 'B₁', 'C₁'], PALETTE.greenSoft]
+  ]) {
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${tri.A.x},${tri.A.y} ${tri.B.x},${tri.B.y} ${tri.C.x},${tri.C.y}`,
+        fill: fillCol,
+        'fill-opacity': 0.5,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+    const a1 = angleDegBetween(tri.A, tri.C);
+    drawAngleSector(svg, tri.A.x, tri.A.y, 18, 0, a1, { fill: PALETTE.redSoft, stroke: PALETTE.red, strokeWidth: 1.8 });
+    const b1 = angleDegBetween(tri.B, tri.C);
+    drawAngleSector(svg, tri.B.x, tri.B.y, 20, b1, 180, { fill: PALETTE.blueSoft, stroke: PALETTE.blue, strokeWidth: 1.8 });
+
+    drawLabel(svg, tri.A.x - 10, tri.A.y + 14, names[0], { size: 13 });
+    drawLabel(svg, tri.B.x + 10, tri.B.y + 14, names[1], { size: 13 });
+    drawLabel(svg, tri.C.x, tri.C.y - 14, names[2], { size: 13 });
+  }
+
+  const fmtS = (v) => (v === 'x' && showSolution && visual.answerLabel ? visual.answerLabel : v);
+  const colS = (v) => (v === 'x' ? (showSolution ? PALETTE.greenDark : PALETTE.redDark) : PALETTE.ink);
+
+  if (visual.ab1) drawLabel(svg, (t1.A.x + t1.B.x) / 2, t1.A.y + 18, fmtS(visual.ab1), { fill: colS(visual.ab1), size: 13 });
+  if (visual.ac1) drawLabel(svg, (t1.A.x + t1.C.x) / 2 - 12, (t1.A.y + t1.C.y) / 2 - 4, fmtS(visual.ac1), { anchor: 'end', fill: colS(visual.ac1), size: 13 });
+  if (visual.ab2) drawLabel(svg, (t2.A.x + t2.B.x) / 2, t2.A.y + 18, fmtS(visual.ab2), { fill: colS(visual.ab2), size: 13 });
+  if (visual.ac2) drawLabel(svg, (t2.A.x + t2.C.x) / 2 - 12, (t2.A.y + t2.C.y) / 2 - 4, fmtS(visual.ac2), { anchor: 'end', fill: colS(visual.ac2), size: 13 });
+
+  return svg;
+}
+
+/* ============================================================================
  * GLAVNI EXPORT
  * ============================================================================ */
 
@@ -3291,6 +3823,14 @@ export function buildGeometryVisualSvg(visual, script = 'latn', showSolution = f
       return renderGeoNet(visual, baseAria);
     case 'geo-revolve':
       return renderGeoRevolve(visual, baseAria, showSolution);
+    case 'geo-congruence':
+      return renderGeoCongruence(visual, baseAria);
+    case 'geo-pythagoras':
+      return renderGeoPythagoras(visual, baseAria, showSolution);
+    case 'geo-circle-angle':
+      return renderGeoCircleAngle(visual, baseAria, showSolution);
+    case 'geo-thales':
+      return renderGeoThales(visual, baseAria, showSolution);
     default:
       return null;
   }

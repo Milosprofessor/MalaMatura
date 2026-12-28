@@ -366,31 +366,31 @@ export const DOMAINS = [
             id: 'geometrija:intermediate:1',
             title: 'Podudarnost trouglova i primena osobina jednakokrakog i jednakostraničnog trougla',
             grade: '6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:intermediate:2',
             title: 'Primena Pitagorine teoreme na pravougli, jednakokraki, jednakostranični trougao i četvorouglove',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:intermediate:3',
             title: 'Mnogougao: zbir uglova, broj dijagonala i svojstva pravilnog mnogougla',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:intermediate:4',
             title: 'Centralni i periferijski ugao nad kružnim lukom i svojstva tangente kružnice',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:intermediate:5',
             title: 'Sličnost trouglova, koeficijent sličnosti i Talesova teorema',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },
