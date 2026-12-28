@@ -1932,13 +1932,16 @@ function genAFS5_2() {
   const fmtPt = (x, y) => `(${fmtInt(x)}, ${fmtInt(y)})`;
   const correctStr = fmtPt(xPt, yPt);
 
-  // Tri distraktora koji sigurno NE zadovoljavaju y = kx + n
+  // Distraktori koji sigurno NE zadovoljavaju y = kx + n (sa zagarantovano različitim rezervama)
   const rawWrongs = [
     { x: yPt, y: xPt, note: 'Pazi na redosled koordinata: prva koordinata je [[x]], a druga [[y]]!' },
     { x: xPt, y: k * xPt - n, note: `Proveri znak slobodnog člana [[n = ${fmtInt(n)}]] pri uvrštavanju [[x = ${fmtInt(xPt)}]].` },
     { x: xPt, y: -k * xPt + n, note: `Proveri znak koeficijenta [[k = ${fmtInt(k)}]] pri uvrštavanju [[x = ${fmtInt(xPt)}]].` },
     { x: xPt, y: yPt + 2, note: `Za [[x = ${fmtInt(xPt)}]] dobijamo [[y = ${fmtInt(yPt)}]], a ne [[${fmtInt(yPt + 2)}]].` },
-    { x: xPt + 1, y: yPt, note: `Za [[x = ${fmtInt(xPt + 1)}]] vrednost funkcije je [[${fmtInt(k * (xPt + 1) + n)}]].` }
+    { x: xPt + 1, y: yPt, note: `Za [[x = ${fmtInt(xPt + 1)}]] vrednost funkcije je [[${fmtInt(k * (xPt + 1) + n)}]].` },
+    { x: xPt, y: yPt - 2, note: `Za [[x = ${fmtInt(xPt)}]] dobijamo [[y = ${fmtInt(yPt)}]], a ne [[${fmtInt(yPt - 2)}]].` },
+    { x: xPt - 1, y: yPt, note: `Za [[x = ${fmtInt(xPt - 1)}]] vrednost funkcije je [[${fmtInt(k * (xPt - 1) + n)}]].` },
+    { x: xPt, y: yPt + 3, note: `Za [[x = ${fmtInt(xPt)}]] dobijamo [[y = ${fmtInt(yPt)}]], a ne [[${fmtInt(yPt + 3)}]].` }
   ].filter((w) => w.y !== k * w.x + n);
 
   const candidates = rawWrongs.map((w) => ({
