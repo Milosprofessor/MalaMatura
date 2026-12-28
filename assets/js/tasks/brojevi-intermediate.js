@@ -1885,9 +1885,9 @@ function genBRS4_2() {
 
     const finalStep =
       askType === 'larger'
-        ? `Veći deo ima [[${q}]] delova: [[${q} · ${fmtInt(k)} = ${fmtInt(ans)}]] ${ctx.unit === 'dinara' ? 'dinara' : `[[${ctx.unit}]]`}.`
+        ? `Veći deo ima [[${q}]] ${pluralSr(q, 'deo', 'dela', 'delova')}: [[${q} · ${fmtInt(k)} = ${fmtInt(ans)}]] ${ctx.unit === 'dinara' ? 'dinara' : `[[${ctx.unit}]]`}.`
         : askType === 'smaller'
-          ? `Manji deo ima [[${p}]] delova: [[${p} · ${fmtInt(k)} = ${fmtInt(ans)}]] ${ctx.unit === 'dinara' ? 'dinara' : `[[${ctx.unit}]]`}.`
+          ? `Manji deo ima [[${p}]] ${pluralSr(p, 'deo', 'dela', 'delova')}: [[${p} · ${fmtInt(k)} = ${fmtInt(ans)}]] ${ctx.unit === 'dinara' ? 'dinara' : `[[${ctx.unit}]]`}.`
           : `Razlika je [[(${q} − ${p}) · ${fmtInt(k)} = ${q - p} · ${fmtInt(k)} = ${fmtInt(ans)}]] ${ctx.unit === 'dinara' ? 'dinara' : `[[${ctx.unit}]]`}.`;
 
     return {
@@ -1981,7 +1981,7 @@ function genBRS4_2() {
     topicId: TOPIC_4,
     archetype: 'BR-S4-2',
     kind: 'mc4',
-    prompt: `Tri odeljenja podelila su [[${fmtInt(total)}]] knjiga za biblioteku u razmeri [[${p} : ${q} : ${r}]]. Koliko knjiga je dobilo odeljenje koje je dobilo ${labelWord} knjiga?`,
+    prompt: `Tri odeljenja podelila su [[${fmtInt(total)}]] ${pluralSr(total, 'knjigu', 'knjige', 'knjiga')} za biblioteku u razmeri [[${p} : ${q} : ${r}]]. Koliko knjiga je dobilo odeljenje koje je dobilo ${labelWord} knjiga?`,
     hint: `Saberi sve delove razmere ([[${p} + ${q} + ${r} = ${sumParts}]]) pa izračunaj koliko knjiga odgovara jednom delu.`,
     options,
     correctOptionId,
@@ -2441,7 +2441,7 @@ function genBRS5_2() {
   const wrongRemain = whole - part;
   const wrongAddPct = part + p;
 
-  const fmtStu = (v) => `[[${fmtInt(v)}]] učenika`;
+  const fmtStu = (v) => `[[${fmtInt(v)}]] ${pluralSr(v, 'učenik', 'učenika', 'učenika')}`;
 
   const candidates = [
     {

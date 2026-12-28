@@ -290,8 +290,8 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 10 (malamatura-v10 ili novija verzija)',
-  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 10,
+  'sw.js: CACHE_NAME je >= 11 (malamatura-v11 ili novija verzija)',
+  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 11,
   swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
 );
 
@@ -5930,8 +5930,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v10 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 10,
+    'sw.js: CACHE_NAME je podignut na malamatura-v11 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 11,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -6813,6 +6813,34 @@ check(
     [...oracleS1Violations, ...oracleS2Violations, ...oracleS3Violations, ...oracleS4Violations, ...oracleS5Violations]
       .slice(0, 8)
       .join('; ')
+  );
+
+  const ma21DeclensionViolations = [];
+  for (const task of brojeviIntTasks) {
+    if (task.archetype !== 'BR-S4-2' && task.archetype !== 'BR-S5-2') continue;
+    const combined = [
+      task.prompt,
+      ...(task.steps || []),
+      ...((task.options || []).map((o) => o.label))
+    ]
+      .filter((s) => typeof s === 'string')
+      .map((s) => s.replace(/\[\[|\]\]/g, ''))
+      .join(' | ');
+    if (/\b(?:[1-4])\s+delova\b/i.test(combined)) {
+      ma21DeclensionViolations.push(`${task.id}: pogrešan padež "delova" u "${combined}"`);
+    }
+    if (/\b(?:\d*[234])\s+knjiga\b/i.test(combined) && !/\b1[234]\s+knjiga\b/i.test(combined)) {
+      ma21DeclensionViolations.push(`${task.id}: pogrešan padež "knjiga" u "${combined}"`);
+    }
+    if (/\b(?:\d*[^1]|^)1\s+učenika\b/i.test(combined)) {
+      ma21DeclensionViolations.push(`${task.id}: pogrešan padež "1 učenika" u "${combined}"`);
+    }
+  }
+
+  check(
+    'Padeži u MA.2.1 (BR-S4-2 i BR-S5-2): nula grešaka tipa "4 delova", "72 knjiga", "51 učenika"',
+    ma21DeclensionViolations.length === 0,
+    ma21DeclensionViolations.slice(0, 8).join('; ')
   );
 
   check(
