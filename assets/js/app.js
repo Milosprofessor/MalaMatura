@@ -11,6 +11,7 @@ import {
   setTopicStatus,
   cycleTopicStatus,
   recordPracticeResult,
+  recordExamResult,
   resetProgress,
   computeStats,
   getTopicStatus
@@ -22,6 +23,7 @@ import { registerGeometrijaBasicTasks } from './tasks/geometrija-basic.js';
 import { registerMerenjeBasicTasks } from './tasks/merenje-basic.js';
 import { registerObradaBasicTasks } from './tasks/obrada-basic.js';
 import { createPracticeController } from './practice-ui.js';
+import { createExamController } from './exam-ui.js';
 import {
   renderChromeAndHero,
   renderExplorerControls,
@@ -37,6 +39,7 @@ const validDomainIds = DOMAINS.map((d) => d.id);
 let state = loadState(validDomainIds);
 let resetConfirmOpen = false;
 let practiceController = null;
+let examController = null;
 
 function announce(message) {
   const live = document.getElementById('a11y-live');
@@ -81,6 +84,9 @@ function bindEvents() {
     updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
     if (practiceController) {
       practiceController.syncScript();
+    }
+    if (examController) {
+      examController.syncScript();
     }
     announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
   });
@@ -141,6 +147,13 @@ function bindEvents() {
 
   // 6. Delegirani klikovi unutar #curriculum-stage
   document.getElementById('curriculum-stage').addEventListener('click', (event) => {
+    // 6-0. Otvaranje Testa za osnovni nivo (20 zadataka)
+    const openExamBtn = event.target.closest('[data-open-basic-exam]');
+    if (openExamBtn && examController) {
+      examController.openBasicExam(openExamBtn);
+      return;
+    }
+
     // 6a. Izbor oblasti u gornjim indeks-karticama
     const domainTab = event.target.closest('[data-select-domain]');
     if (domainTab) {
@@ -253,8 +266,16 @@ function bindEvents() {
       resetConfirmOpen = false;
       state = resetProgress(state);
       saveState(state);
-      renderAll({ skipStaticSections: true });
+      renderAll({ skipStaticSections: false });
       announce(t(UI_STRINGS.actions.resetDoneLive, state.script));
+    }
+  });
+
+  // 8. Klik na dugme Testa za osnovni nivo u Putokazu (Faza 3)
+  document.getElementById('plan-razvoja').addEventListener('click', (event) => {
+    const openExamBtn = event.target.closest('[data-open-basic-exam]');
+    if (openExamBtn && examController) {
+      examController.openBasicExam(openExamBtn);
     }
   });
 }
@@ -281,6 +302,9 @@ function init() {
     onScriptChange: (nextScript) => {
       if (nextScript === state.script) return;
       updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+      if (examController) {
+        examController.syncScript();
+      }
       announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
     },
     onRecordPractice: (entries) => {
@@ -297,6 +321,41 @@ function init() {
       saveState(state);
       renderAll({ skipStaticSections: true });
       announce(`${t(UI_STRINGS.status[status], state.script)}`);
+    },
+    onAnnounce: (msg) => announce(msg)
+  });
+
+  examController = createExamController({
+    getState: () => state,
+    onScriptChange: (nextScript) => {
+      if (nextScript === state.script) return;
+      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+      if (practiceController) {
+        practiceController.syncScript();
+      }
+      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+    },
+    onRecordExam: ({ levelId, correct, total, scaledPoints, durationSec }) => {
+      state = recordExamResult(state, levelId, { correct, total, scaledPoints, durationSec });
+      saveState(state);
+      renderAll({ skipStaticSections: false });
+    },
+    onJumpToDomain: (domainId) => {
+      if (!domainId || !validDomainIds.includes(domainId)) return;
+      updateState(
+        {
+          viewMode: 'domains',
+          activeDomain: domainId,
+          showAllDomains: false,
+          statusFilter: 'all',
+          searchQuery: ''
+        },
+        { persist: true, skipStaticSections: true }
+      );
+      const explorer = document.getElementById('oblasti');
+      if (explorer) {
+        explorer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     },
     onAnnounce: (msg) => announce(msg)
   });

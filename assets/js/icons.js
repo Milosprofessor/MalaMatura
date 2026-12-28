@@ -287,6 +287,18 @@ export function createUiIcon(name, className = 'ui-svg') {
         el('path', { d: 'M6 8 V5.8 A3 3 0 0 1 12 5.8 V8', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linecap': 'round' })
       ]);
 
+    case 'flag':
+      return makeSvg('0 0 18 18', className, [
+        el('line', { x1: 4, y1: 2.8, x2: 4, y2: 15.5, stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        el('path', { d: 'M4 3.5 H14 L11.8 6.8 L14 10 H4 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.8, 'stroke-linejoin': 'round' })
+      ]);
+
+    case 'pause':
+      return makeSvg('0 0 18 18', className, [
+        el('rect', { x: 4.5, y: 3.5, width: 3.2, height: 11, rx: 1, fill: 'currentColor' }),
+        el('rect', { x: 10.3, y: 3.5, width: 3.2, height: 11, rx: 1, fill: 'currentColor' })
+      ]);
+
     case 'compass':
     default:
       return makeSvg('0 0 20 20', className, [

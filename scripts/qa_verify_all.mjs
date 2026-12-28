@@ -116,6 +116,7 @@ const REQUIRED_FILES = [
   'assets/js/geometry-svg.js',
   'assets/js/measurement-svg.js',
   'assets/js/data-visuals.js',
+  'assets/js/exam-ui.js',
   'assets/js/icons.js',
   'assets/js/practice-ui.js',
   'assets/js/state.js',
@@ -266,7 +267,7 @@ if (cacheArrayMatch) {
   const cachedSet = new Set(cachedItems);
   const uncachedCore = expectedCoreAssets.filter((asset) => !cachedSet.has(asset));
   check(
-    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući brojevi-basic.js, algebra-basic.js, geometrija-basic.js, merenje-basic.js, obrada-basic.js, geometry-svg.js, measurement-svg.js, data-visuals.js i practice-ui.js) uključeni su u sw.js keš',
+    'Svi ključni lokalni fajlovi (HTML, manifest, SVG, CSS, JS, data, uključujući brojevi-basic.js, algebra-basic.js, geometrija-basic.js, merenje-basic.js, obrada-basic.js, geometry-svg.js, measurement-svg.js, data-visuals.js, practice-ui.js i exam-ui.js) uključeni su u sw.js keš',
     uncachedCore.length === 0 &&
       cachedSet.has('./assets/js/tasks/brojevi-basic.js') &&
       cachedSet.has('./assets/js/tasks/algebra-basic.js') &&
@@ -276,7 +277,8 @@ if (cacheArrayMatch) {
       cachedSet.has('./assets/js/geometry-svg.js') &&
       cachedSet.has('./assets/js/measurement-svg.js') &&
       cachedSet.has('./assets/js/data-visuals.js') &&
-      cachedSet.has('./assets/js/practice-ui.js'),
+      cachedSet.has('./assets/js/practice-ui.js') &&
+      cachedSet.has('./assets/js/exam-ui.js'),
     uncachedCore.length ? `Nedostaju u sw.js: ${uncachedCore.join(', ')}` : ''
   );
 }
@@ -284,8 +286,8 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 7 (malamatura-v7 ili novija verzija)',
-  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 7,
+  'sw.js: CACHE_NAME je >= 8 (malamatura-v8 ili novija verzija)',
+  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 8,
   swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
 );
 
@@ -391,12 +393,13 @@ check(
 // Osnovna pristupačnost i responzivnost u HTML/CSS
 const allCssContent = cssFiles.map((f) => readText(f)).join('\n');
 check(
-  'HTML ima lang, viewport, skip-link, <main id="main-content">, #practice-modal-root, aria-live i Lat/Ћир dugmad',
+  'HTML ima lang, viewport, skip-link, <main id="main-content">, #practice-modal-root, #exam-modal-root, aria-live i Lat/Ћир dugmad',
   /<html\b[^>]*lang="sr-Latn"/.test(indexHtml) &&
     /<meta\b[^>]*name="viewport"/.test(indexHtml) &&
     /class="skip-link"[^>]*href="#main-content"/.test(indexHtml) &&
     /<main\b[^>]*id="main-content"/.test(indexHtml) &&
     /id="practice-modal-root"/.test(indexHtml) &&
+    /id="exam-modal-root"/.test(indexHtml) &&
     /id="a11y-live"[^>]*aria-live="polite"/.test(indexHtml) &&
     /id="btn-script-latn"/.test(indexHtml) &&
     /id="btn-script-cyrl"/.test(indexHtml)
@@ -432,13 +435,18 @@ const { DOMAINS, LEVELS, EXAM_INFO, ALL_TOPICS } = curriculumMod;
 const { UI_STRINGS } = uiStringsMod;
 const {
   TASKS_PHASE,
+  BASIC_EXAM_DOMAIN_ORDER,
   getReadyTopicCount,
   isTasksPhaseReady,
   hasTasksForTopic,
   hasTasksForDomainLevel,
   generateTopicSession,
   generateLevelSession,
-  checkTaskAnswer
+  checkTaskAnswer,
+  isFullLevelExamReady,
+  generateFullLevelExam,
+  formatScaledExamPoints,
+  gradeExam
 } = registryMod;
 const {
   BROJEVI_BASIC_GENERATORS,
@@ -475,6 +483,8 @@ const {
   cycleTopicStatus,
   recordPracticeResult,
   getTopicPracticeStats,
+  getExamStats,
+  recordExamResult,
   resetProgress,
   computeStats,
   getTopicStatus
@@ -5837,6 +5847,16 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
     `forbiddenDecimal=${hasForbiddenDecimalInputMode}, textMode=${hasTextInputMode}, toggleSign=${hasToggleSignAttr}, label=${JSON.stringify(UI_STRINGS.practice?.toggleSignLabel)}, invalidNoLock=${invalidFormatNoLockOk}`
   );
 
+  const examUiCode = stripJsComments(readText('assets/js/exam-ui.js'));
+  const examHasForbiddenDecimal = /inputmode\s*[:=]\s*['"]decimal['"]/i.test(examUiCode);
+  const examHasTextInputMode = /inputmode\s*:\s*['"]text['"]/.test(examUiCode);
+  const examHasToggleSignAttr = /['"]data-exam-toggle-sign['"]/.test(examUiCode);
+  check(
+    'exam-ui.js mobilni unos: zabranjen inputmode:"decimal", koristi inputmode:"text" i ima dugme data-exam-toggle-sign (+/−)',
+    !examHasForbiddenDecimal && examHasTextInputMode && examHasToggleSignAttr && hasToggleSignLabel,
+    `forbiddenDecimal=${examHasForbiddenDecimal}, textMode=${examHasTextInputMode}, toggleSign=${examHasToggleSignAttr}`
+  );
+
   const componentsCss = readText('assets/css/components.css').replace(/\/\*[\s\S]*?\*\//g, '');
   const searchInputBlocks = [...componentsCss.matchAll(/(?:^|[}\s,])\.search-input\s*\{([^}]*)\}/g)].map(
     (m) => m[1]
@@ -5866,8 +5886,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v7 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 7,
+    'sw.js: CACHE_NAME je podignut na malamatura-v8 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 8,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -6129,6 +6149,299 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
     `Nagoveštaj u AF-B1-2 (${tasksAFB12.length} instanci): hint nigde ne sadrži pogrešno „oba negativna“`,
     tasksAFB12.length === 100 && afB12HintViolations.length === 0,
     afB12HintViolations.slice(0, 8).join('; ')
+  );
+}
+
+// ============================================================================
+// 12. FAZA 3 — TEST ZA OSNOVNI NIVO (20 ZADATAKA, 5 OBLASTI × 4)
+// ============================================================================
+section('12. Faza 3 — Test za osnovni nivo (20 zadataka)');
+
+// 12.1 Spremnost punog testa po nivoima i zvanični redosled oblasti
+{
+  const orderMatches =
+    Array.isArray(BASIC_EXAM_DOMAIN_ORDER) &&
+    BASIC_EXAM_DOMAIN_ORDER.length === 5 &&
+    EXPECTED_DOMAIN_IDS.every((id, idx) => BASIC_EXAM_DOMAIN_ORDER[idx] === id);
+
+  check(
+    'isFullLevelExamReady: basic=true, intermediate=false, advanced=false i BASIC_EXAM_DOMAIN_ORDER prati 5 ZVKOV oblasti',
+    orderMatches &&
+      isFullLevelExamReady('basic') === true &&
+      isFullLevelExamReady('intermediate') === false &&
+      isFullLevelExamReady('advanced') === false,
+    `order=${JSON.stringify(BASIC_EXAM_DOMAIN_ORDER)}, basic=${isFullLevelExamReady('basic')}, intermediate=${isFullLevelExamReady('intermediate')}, advanced=${isFullLevelExamReady('advanced')}`
+  );
+}
+
+// 12.2 Stres-test: 30 punih testova (600 zadataka)
+{
+  const EXAM_RUNS = 30;
+  const examIssues = [];
+  let totalExamTasks = 0;
+
+  for (let run = 0; run < EXAM_RUNS; run += 1) {
+    const examTasks = generateFullLevelExam('basic');
+    totalExamTasks += examTasks.length;
+
+    if (examTasks.length !== 20) {
+      examIssues.push(`Test #${run + 1}: dužina=${examTasks.length} (očekivano 20)`);
+      continue;
+    }
+
+    const domainCounts = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, 0]));
+    const topicSet = new Set();
+    const sigSet = new Set();
+    let numCount = 0;
+    let mc4Count = 0;
+    let prevDomain = null;
+
+    for (let i = 0; i < examTasks.length; i += 1) {
+      const task = examTasks[i];
+      const domainId = String(task.topicId || '').split(':')[0];
+      if (!domainCounts.has(domainId)) {
+        examIssues.push(`Test #${run + 1} zadatak #${i + 1}: nepoznata oblast "${domainId}"`);
+      } else {
+        domainCounts.set(domainId, domainCounts.get(domainId) + 1);
+      }
+
+      if (prevDomain && domainId === prevDomain) {
+        examIssues.push(`Test #${run + 1}: dva uzastopna zadatka iz iste oblasti "${domainId}" na pozicijama ${i} i ${i + 1}`);
+      }
+      prevDomain = domainId;
+
+      if (topicSet.has(task.topicId)) {
+        examIssues.push(`Test #${run + 1}: ponovljena tema "${task.topicId}"`);
+      }
+      topicSet.add(task.topicId);
+
+      const sig = `${task.topicId}|${task.prompt}|${task.answer?.display || ''}`;
+      if (sigSet.has(sig)) {
+        examIssues.push(`Test #${run + 1}: dupliran zadatak "${task.id}"`);
+      }
+      sigSet.add(sig);
+
+      if (task.kind === 'num') numCount += 1;
+      else if (task.kind === 'mc4') mc4Count += 1;
+      else examIssues.push(`Test #${run + 1}: nepoznat kind="${task.kind}"`);
+
+      const cyrlPrompt = t(task.prompt || '', 'cyrl');
+      if (!task.prompt || cyrlPrompt.includes('[[') || cyrlPrompt.includes(']]')) {
+        examIssues.push(`Test #${run + 1} (${task.id}): neispravan prompt/ćirilica`);
+      }
+    }
+
+    for (const [dId, count] of domainCounts.entries()) {
+      if (count !== 4) {
+        examIssues.push(`Test #${run + 1}: oblast "${dId}" ima ${count} zadataka umesto 4`);
+      }
+    }
+
+    if (numCount < 5 || numCount > 8 || mc4Count < 12 || mc4Count > 15 || numCount + mc4Count !== 20) {
+      examIssues.push(`Test #${run + 1}: balans num=${numCount}, mc4=${mc4Count} van opsega (5–8 num, 12–15 mc4)`);
+    }
+  }
+
+  check(
+    `Stres-test generatora testa (${EXAM_RUNS} punih testova = ${totalExamTasks} zadataka): uvek 20 jedinstvenih zadataka, 4 po oblasti (20 različitih tema), 0 uzastopnih iz iste oblasti, 5–8 num i 12–15 mc4`,
+    totalExamTasks === EXAM_RUNS * 20 && examIssues.length === 0,
+    examIssues.slice(0, 8).join('; ')
+  );
+}
+
+// 12.3 Skaliranje bodova (× 0,7 bez float grešaka)
+{
+  const expectedScaled = [
+    '0', '0,7', '1,4', '2,1', '2,8',
+    '3,5', '4,2', '4,9', '5,6', '6,3',
+    '7', '7,7', '8,4', '9,1', '9,8',
+    '10,5', '11,2', '11,9', '12,6', '13,3',
+    '14'
+  ];
+  const scaleIssues = [];
+  for (let c = 0; c <= 20; c += 1) {
+    const got = formatScaledExamPoints(c);
+    if (got !== expectedScaled[c] || got.includes('.')) {
+      scaleIssues.push(`c=${c}: dobijeno ${JSON.stringify(got)}, očekivano ${JSON.stringify(expectedScaled[c])}`);
+    }
+  }
+  if (formatScaledExamPoints(-3) !== '0' || formatScaledExamPoints(NaN) !== '0') {
+    scaleIssues.push(`neispravna zaštita za negativne/NaN vrednosti`);
+  }
+
+  check(
+    'formatScaledExamPoints(0..20): tačne srpske vrednosti 0..14 (×0,7) bez IEEE-754 grešaka i decimalne tačke',
+    scaleIssues.length === 0,
+    scaleIssues.slice(0, 6).join('; ')
+  );
+}
+
+// 12.4 Ocenjivanje testa (gradeExam): 20/20, 0/20, mešovito + invalidFormat + najslabija oblast
+{
+  const sampleExam = generateFullLevelExam('basic');
+  const getCorrectAnswer = (task) => (task.kind === 'mc4' ? task.correctOptionId : task.answer.display);
+  const getWrongAnswer = (task) => {
+    if (task.kind === 'mc4') {
+      const wrongOpt = (task.options || []).find((o) => o.id !== task.correctOptionId);
+      return wrongOpt ? wrongOpt.id : 'INVALID_OPT';
+    }
+    const baseNum = Number.isFinite(task.answer?.numericValue) ? task.answer.numericValue : 0;
+    return String(baseNum + 999).replace('.', ',');
+  };
+
+  // A) Sve tačno (20/20)
+  const allCorrectAnswers = {};
+  sampleExam.forEach((task, i) => {
+    allCorrectAnswers[i] = getCorrectAnswer(task);
+  });
+  const resAll = gradeExam(sampleExam, allCorrectAnswers);
+  const allOk =
+    resAll.total === 20 &&
+    resAll.correct === 20 &&
+    resAll.answeredCount === 20 &&
+    resAll.unansweredCount === 0 &&
+    resAll.invalidCount === 0 &&
+    resAll.percent === 100 &&
+    resAll.scaledPoints === '14' &&
+    resAll.maxScaledPoints === '14' &&
+    resAll.readinessTier === 'mastered' &&
+    resAll.weakestDomainId === null &&
+    resAll.byDomain.length === 5 &&
+    resAll.byDomain.every((d) => d.correct === 4 && d.total === 4 && d.percent === 100);
+
+  // B) Sve prazno (0/20)
+  const resBlank = gradeExam(sampleExam, {});
+  const blankOk =
+    resBlank.total === 20 &&
+    resBlank.correct === 0 &&
+    resBlank.answeredCount === 0 &&
+    resBlank.unansweredCount === 20 &&
+    resBlank.invalidCount === 0 &&
+    resBlank.percent === 0 &&
+    resBlank.scaledPoints === '0' &&
+    resBlank.readinessTier === 'needs_work' &&
+    resBlank.weakestDomainId === 'brojevi-operacije';
+
+  // C) Mešovito: invalidFormat na jednom num zadatku + tie-break najslabije oblasti
+  // Cilj po oblastima: brojevi 4/4, algebra 1/4, geometrija 1/4, merenje 2/4, obrada 3/4 => ukupno 11/20 (partial, 7,7)
+  const targetCorrectPerDomain = {
+    'brojevi-operacije': 4,
+    'algebra-funkcije': 1,
+    geometrija: 1,
+    merenje: 2,
+    'obrada-podataka': 3
+  };
+  const domainIndices = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, []]));
+  sampleExam.forEach((task, i) => {
+    const dId = String(task.topicId || '').split(':')[0];
+    if (domainIndices.has(dId)) domainIndices.get(dId).push(i);
+  });
+
+  const mixedAnswers = {};
+  let placedInvalid = false;
+  for (const dId of BASIC_EXAM_DOMAIN_ORDER) {
+    const indices = domainIndices.get(dId);
+    const wantedCorrect = targetCorrectPerDomain[dId];
+    // Postavi num zadatak među netačne u oblasti koja ima bar 1 netačan zadatak, da testiramo invalidCount
+    const ordered = indices.slice().sort((a, b) => {
+      const aNum = sampleExam[a].kind === 'num' ? 1 : 0;
+      const bNum = sampleExam[b].kind === 'num' ? 1 : 0;
+      return aNum - bNum; // mc4 prvi (tačni), num na kraju (netačni)
+    });
+    ordered.forEach((taskIdx, pos) => {
+      const task = sampleExam[taskIdx];
+      if (pos < wantedCorrect) {
+        mixedAnswers[taskIdx] = getCorrectAnswer(task);
+      } else if (!placedInvalid && task.kind === 'num') {
+        mixedAnswers[taskIdx] = '--abc';
+        placedInvalid = true;
+      } else {
+        mixedAnswers[taskIdx] = getWrongAnswer(task);
+      }
+    });
+  }
+
+  const resMixed = gradeExam(sampleExam, mixedAnswers);
+  const mixedOk =
+    placedInvalid &&
+    resMixed.total === 20 &&
+    resMixed.correct === 11 &&
+    resMixed.answeredCount === 20 &&
+    resMixed.unansweredCount === 0 &&
+    resMixed.invalidCount === 1 &&
+    resMixed.percent === 55 &&
+    resMixed.scaledPoints === '7,7' &&
+    resMixed.readinessTier === 'partial' &&
+    resMixed.weakestDomainId === 'algebra-funkcije';
+
+  check(
+    'gradeExam: tačno računa 20/20 (mastered, weakest=null), 0/20 (unanswered=20, needs_work) i mešoviti slučaj (invalidCount=1, tie-break najslabije oblasti)',
+    allOk && blankOk && mixedOk,
+    `allOk=${allOk}, blankOk=${blankOk}, mixedOk=${mixedOk} (mixed: correct=${resMixed.correct}, invalid=${resMixed.invalidCount}, tier=${resMixed.readinessTier}, weakest=${resMixed.weakestDomainId})`
+  );
+}
+
+// 12.5 Čuvanje i resetovanje rezultata testa u state.js (examStats)
+{
+  let st = createDefaultState();
+  const emptyStats = getExamStats(st, 'basic');
+  const emptyOk =
+    emptyStats.attempts === 0 &&
+    emptyStats.bestCorrect === 0 &&
+    emptyStats.bestTotal === 20;
+
+  st = recordExamResult(st, 'basic', {
+    correct: 14,
+    total: 20,
+    scaledPoints: '9,8',
+    durationSec: 1234
+  });
+  const afterFirst = getExamStats(st, 'basic');
+  const firstOk =
+    afterFirst.attempts === 1 &&
+    afterFirst.bestCorrect === 14 &&
+    afterFirst.lastCorrect === 14 &&
+    afterFirst.lastScaledPoints === '9,8' &&
+    afterFirst.lastDurationSec === 1234;
+
+  st = recordExamResult(st, 'basic', {
+    correct: 17,
+    total: 20,
+    scaledPoints: '11,9',
+    durationSec: 980
+  });
+  const afterSecond = getExamStats(st, 'basic');
+  const secondOk =
+    afterSecond.attempts === 2 &&
+    afterSecond.bestCorrect === 17 &&
+    afterSecond.lastCorrect === 17 &&
+    afterSecond.lastScaledPoints === '11,9' &&
+    afterSecond.lastDurationSec === 980;
+
+  st = recordExamResult(st, 'basic', {
+    correct: 12,
+    total: 20,
+    scaledPoints: '8,4',
+    durationSec: 1100
+  });
+  const afterThird = getExamStats(st, 'basic');
+  const thirdOk =
+    afterThird.attempts === 3 &&
+    afterThird.bestCorrect === 17 &&
+    afterThird.lastCorrect === 12 &&
+    afterThird.lastScaledPoints === '8,4';
+
+  const afterReset = resetProgress(st);
+  const resetStats = getExamStats(afterReset, 'basic');
+  const resetOk =
+    Object.keys(afterReset.examStats || {}).length === 0 &&
+    resetStats.attempts === 0 &&
+    resetStats.bestCorrect === 0;
+
+  check(
+    'state.js examStats: getExamStats, recordExamResult (čuva best i last kroz 3 pokušaja) i resetProgress čisti examStats',
+    emptyOk && firstOk && secondOk && thirdOk && resetOk,
+    `empty=${emptyOk}, first=${firstOk}, second=${secondOk}, third=${thirdOk}, reset=${resetOk}`
   );
 }
 

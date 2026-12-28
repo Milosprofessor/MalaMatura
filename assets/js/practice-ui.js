@@ -22,7 +22,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const TOPIC_SESSION_COUNT = 5;
 const LEVEL_SESSION_COUNT = 10;
 
-const SI_AND_SYMBOL_UNITS = new Set([
+export const SI_AND_SYMBOL_UNITS = new Set([
   'cm',
   'mm',
   'dm',
@@ -82,7 +82,7 @@ function svgEl(tag, attrs = {}, text = null) {
  * Čiste razlomke (npr. 3/4 ili −2/5) prikazuje kao lep štampani razlomak
  * uz pristupačnu `/` oznaku za čitače ekrana i čist textContent.
  */
-function renderPracticeRichText(container, text, script = 'latn') {
+export function renderPracticeRichText(container, text, script = 'latn') {
   container.replaceChildren();
   const segments = parseRichSegments(typeof text === 'string' ? text : '');
 
@@ -1315,7 +1315,7 @@ function findDomainLevelMeta(domainId, levelId) {
 /**
  * Proverava da li expectedDisplay već sadrži mernu jedinicu da izbegnemo dupliranje (npr. "25% %").
  */
-function shouldAppendUnit(expectedDisplay, unit) {
+export function shouldAppendUnit(expectedDisplay, unit) {
   if (!unit || typeof unit !== 'string') return false;
   const cleanUnit = unit.trim().toLowerCase();
   if (!cleanUnit) return false;
@@ -1324,6 +1324,34 @@ function shouldAppendUnit(expectedDisplay, unit) {
     .trim()
     .toLowerCase();
   return !plainDisplay.endsWith(cleanUnit);
+}
+
+/**
+ * Gradi gotov DOM čvor za vizuelni prikaz zadatka (SVG ili tabela/dijagram)
+ * bez ikakvog innerHTML poziva. Deljeno između Studija za vežbanje i Testa nivoa.
+ */
+export function buildTaskVisualNode(task, script = 'latn', showSolution = false) {
+  if (!task || !task.visual || typeof task.visual !== 'object') return null;
+  const visual = task.visual;
+  if (visual.type === 'number-line') {
+    return buildNumberLineSvg(visual, script);
+  }
+  if (visual.type === 'coordinate-plane') {
+    return buildCoordinatePlaneSvg(visual, script, showSolution);
+  }
+  if (visual.type === 'line-chart') {
+    return buildLineChartSvg(visual, script, showSolution);
+  }
+  if (typeof visual.type === 'string' && visual.type.startsWith('geo-')) {
+    return buildGeometryVisualSvg(visual, script, showSolution);
+  }
+  if (typeof visual.type === 'string' && visual.type.startsWith('meas-')) {
+    return buildMeasurementVisualSvg(visual, script, showSolution);
+  }
+  if (typeof visual.type === 'string' && visual.type.startsWith('data-')) {
+    return buildDataVisualElement(visual, script, showSolution);
+  }
+  return null;
 }
 
 function getFocusableElements(container) {
@@ -1868,20 +1896,7 @@ export function createPracticeController(callbacks) {
     // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon, geometrija, merenje ili obrada podataka)
     if (task.visual) {
       const showSolution = Boolean(session.checkedResult);
-      let visualNode = null;
-      if (task.visual.type === 'number-line') {
-        visualNode = buildNumberLineSvg(task.visual, script);
-      } else if (task.visual.type === 'coordinate-plane') {
-        visualNode = buildCoordinatePlaneSvg(task.visual, script, showSolution);
-      } else if (task.visual.type === 'line-chart') {
-        visualNode = buildLineChartSvg(task.visual, script, showSolution);
-      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('geo-')) {
-        visualNode = buildGeometryVisualSvg(task.visual, script, showSolution);
-      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('meas-')) {
-        visualNode = buildMeasurementVisualSvg(task.visual, script, showSolution);
-      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('data-')) {
-        visualNode = buildDataVisualElement(task.visual, script, showSolution);
-      }
+      const visualNode = buildTaskVisualNode(task, script, showSolution);
       if (visualNode) {
         const visualWrap = h('div', 'practice-visual-box');
         visualWrap.appendChild(visualNode);

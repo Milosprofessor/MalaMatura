@@ -6,14 +6,19 @@
 import { DOMAINS, LEVELS, EXAM_INFO } from '../../data/curriculum.js';
 import { UI_STRINGS } from '../../data/ui-strings.js';
 import { t, renderRichText, normalizeForSearch } from './transliterate.js';
-import { getTopicStatus, getTopicPracticeStats } from './state.js';
+import { getTopicStatus, getTopicPracticeStats, getExamStats } from './state.js';
 import {
   createDomainIllustration,
   createLevelStepsIcon,
   createStatusIcon,
   createUiIcon
 } from './icons.js';
-import { hasTasksForTopic, hasTasksForDomainLevel } from './tasks/registry.js';
+import {
+  hasTasksForTopic,
+  hasTasksForDomainLevel,
+  isFullLevelExamReady,
+  formatScaledExamPoints
+} from './tasks/registry.js';
 
 function h(tag, className = '', attrs = {}) {
   const node = document.createElement(tag);
@@ -461,10 +466,77 @@ export function renderCurriculumStage(state, stats) {
   counterEl.textContent = `${t(UI_STRINGS.explorer.shownCountPrefix, state.script)} ${shownTopicsCount} / ${stats.overall.total}`;
 }
 
+/**
+ * Gradi kompaktnu, taktilnu ispitni-list karticu „Test za osnovni nivo (20 zadataka)“.
+ */
+function buildBasicExamBanner(state) {
+  if (!isFullLevelExamReady('basic')) return null;
+
+  const script = state.script;
+  const examStats = getExamStats(state, 'basic');
+  const hasAttempts = examStats.attempts > 0;
+
+  const card = h('aside', 'exam-banner-card', {
+    'data-level': 'basic',
+    'aria-label': t(UI_STRINGS.exam.bannerTitle, script)
+  });
+
+  const copy = h('div', 'exam-banner-copy');
+
+  const topMeta = h('div', 'exam-banner-meta');
+  const codeBadge = h('span', 'exam-banner-code');
+  codeBadge.append(
+    createLevelStepsIcon(1, 'level-steps-svg'),
+    document.createTextNode(t(UI_STRINGS.exam.codeBadge, script))
+  );
+
+  const stamp = h(
+    'span',
+    `exam-banner-stamp${hasAttempts && examStats.bestCorrect >= 16 ? ' exam-banner-stamp--passed' : ''}`
+  );
+  if (hasAttempts) {
+    const bestPts = formatScaledExamPoints(examStats.bestCorrect);
+    stamp.textContent = `${t(UI_STRINGS.exam.bannerBestPrefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts}/14)`;
+  } else {
+    stamp.textContent = t(UI_STRINGS.exam.bannerNewStamp, script);
+  }
+  topMeta.append(codeBadge, stamp);
+
+  const title = h('h3', 'exam-banner-title');
+  title.textContent = t(UI_STRINGS.exam.bannerTitle, script);
+
+  const desc = h('p', 'exam-banner-desc');
+  desc.textContent = t(UI_STRINGS.exam.bannerDesc, script);
+
+  copy.append(topMeta, title, desc);
+
+  const ctaWrap = h('div', 'exam-banner-cta');
+  const openBtn = h('button', 'btn btn-primary exam-banner-btn', {
+    type: 'button',
+    'data-open-basic-exam': 'true'
+  });
+  openBtn.append(
+    createUiIcon('play', 'ui-svg'),
+    document.createTextNode(
+      t(hasAttempts ? UI_STRINGS.exam.bannerCtaRetry : UI_STRINGS.exam.bannerCta, script)
+    )
+  );
+  ctaWrap.appendChild(openBtn);
+
+  card.append(copy, ctaWrap);
+  return card;
+}
+
 function renderByDomains(stage, state, stats) {
   const script = state.script;
   const hasSearchQuery = state.searchQuery.trim().length > 0;
   const hasActiveFilter = state.statusFilter !== 'all' || hasSearchQuery;
+
+  // Ispitni-list kartica „Test za osnovni nivo (20 zadataka)“ na vrhu scene
+  const examBanner = buildBasicExamBanner(state);
+  if (examBanner) {
+    stage.appendChild(examBanner);
+  }
 
   // 5 indeks-kartica oblasti na vrhu
   const tabsWrap = h('div', 'domain-tabs-wrap');
@@ -719,6 +791,14 @@ function renderByLevels(stage, state, stats) {
   banner.append(bannerCopy, bStat);
   stage.appendChild(banner);
 
+  // Ispitni-list kartica iznad oblasti kada je aktivan Osnovni nivo
+  if (activeLevelObj.id === 'basic') {
+    const examBanner = buildBasicExamBanner(state);
+    if (examBanner) {
+      stage.appendChild(examBanner);
+    }
+  }
+
   // 5 grupa po bojama oblasti za izabrani nivo
   const grid = h('div', 'level-domains-grid');
   let totalShown = 0;
@@ -786,6 +866,9 @@ export function renderRoadmapSection(state) {
   const intro = h('p', 'roadmap-intro');
   intro.textContent = t(UI_STRINGS.roadmap.intro, script);
 
+  const examStats = getExamStats(state, 'basic');
+  const examReady = isFullLevelExamReady('basic');
+
   const grid = h('div', 'roadmap-grid');
   for (const phase of UI_STRINGS.roadmap.phases) {
     const card = h('article', `phase-card phase-card--${phase.state}`);
@@ -802,6 +885,36 @@ export function renderRoadmapSection(state) {
     text.textContent = t(phase.text, script);
 
     card.append(top, title, text);
+
+    if (phase.code === 'FAZA 3' && examReady) {
+      const footer = h('div', 'phase-card-footer');
+
+      if (examStats.attempts > 0) {
+        const isPassed = examStats.bestCorrect >= 16;
+        const stamp = h(
+          'span',
+          `phase-exam-stamp${isPassed ? ' phase-exam-stamp--passed' : ''}`
+        );
+        const prefix = isPassed
+          ? UI_STRINGS.exam.roadmapPassedPrefix
+          : UI_STRINGS.exam.roadmapBestPrefix;
+        stamp.textContent = `${t(prefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal}${isPassed ? ' ✓' : ''}`;
+        footer.appendChild(stamp);
+      }
+
+      const examBtn = h('button', 'btn btn-primary phase-exam-btn', {
+        type: 'button',
+        'data-open-basic-exam': 'true'
+      });
+      examBtn.append(
+        createUiIcon('play', 'ui-svg'),
+        document.createTextNode(t(UI_STRINGS.exam.roadmapCta, script))
+      );
+      footer.appendChild(examBtn);
+
+      card.appendChild(footer);
+    }
+
     grid.appendChild(card);
   }
 

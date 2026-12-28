@@ -24,6 +24,36 @@ function createEmptyPracticeStats() {
   };
 }
 
+function createEmptyExamStats() {
+  return {
+    attempts: 0,
+    bestCorrect: 0,
+    bestTotal: 20,
+    lastCorrect: 0,
+    lastTotal: 20,
+    lastScaledPoints: '0',
+    lastDurationSec: 0
+  };
+}
+
+function formatFallbackScaledPoints(correctCount) {
+  const safe = sanitizeNonNegInt(correctCount);
+  const tenths = safe * 7;
+  const whole = Math.floor(tenths / 10);
+  const rem = tenths % 10;
+  return rem === 0 ? String(whole) : `${whole},${rem}`;
+}
+
+function sanitizeScaledPoints(value, fallbackCorrect) {
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    if (/^\d+(?:,\d+)?$/.test(trimmed)) {
+      return trimmed;
+    }
+  }
+  return formatFallbackScaledPoints(fallbackCorrect);
+}
+
 function sanitizeNonNegInt(value) {
   const num = Number(value);
   if (!Number.isFinite(num) || num < 0) return 0;
@@ -53,6 +83,29 @@ function sanitizePracticeEntry(entry) {
   };
 }
 
+function sanitizeExamEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const attempts = sanitizeNonNegInt(entry.attempts);
+  if (attempts === 0) return null;
+
+  const bestTotal = sanitizeNonNegInt(entry.bestTotal) || 20;
+  const bestCorrect = Math.min(bestTotal, sanitizeNonNegInt(entry.bestCorrect));
+  const lastTotal = sanitizeNonNegInt(entry.lastTotal) || 20;
+  const lastCorrect = Math.min(lastTotal, sanitizeNonNegInt(entry.lastCorrect));
+  const lastDurationSec = sanitizeNonNegInt(entry.lastDurationSec);
+  const lastScaledPoints = sanitizeScaledPoints(entry.lastScaledPoints, lastCorrect);
+
+  return {
+    attempts,
+    bestCorrect,
+    bestTotal,
+    lastCorrect,
+    lastTotal,
+    lastScaledPoints,
+    lastDurationSec
+  };
+}
+
 export function createDefaultState() {
   return {
     version: 1,
@@ -65,7 +118,8 @@ export function createDefaultState() {
     statusFilter: 'all',
     searchQuery: '',
     progress: {},
-    taskStats: {}
+    taskStats: {},
+    examStats: {}
   };
 }
 
@@ -111,6 +165,18 @@ export function loadState(validDomainIds = []) {
       next.taskStats = cleanStats;
     }
 
+    if (parsed.examStats && typeof parsed.examStats === 'object') {
+      const cleanExamStats = {};
+      for (const [levelId, entry] of Object.entries(parsed.examStats)) {
+        if (!VALID_LEVELS.has(levelId)) continue;
+        const sanitized = sanitizeExamEntry(entry);
+        if (sanitized) {
+          cleanExamStats[levelId] = sanitized;
+        }
+      }
+      next.examStats = cleanExamStats;
+    }
+
     return next;
   } catch {
     return fallback;
@@ -129,7 +195,8 @@ export function saveState(state) {
       mobileLevelTab: state.mobileLevelTab,
       statusFilter: state.statusFilter,
       progress: state.progress,
-      taskStats: state.taskStats || {}
+      taskStats: state.taskStats || {},
+      examStats: state.examStats || {}
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -210,11 +277,57 @@ export function recordPracticeResult(state, topicId, correctCount, totalCount) {
   };
 }
 
+export function getExamStats(state, levelId) {
+  if (!VALID_LEVELS.has(levelId)) {
+    return createEmptyExamStats();
+  }
+  const entry = state?.examStats?.[levelId];
+  return entry ? { ...createEmptyExamStats(), ...entry } : createEmptyExamStats();
+}
+
+export function recordExamResult(state, levelId, { correct, total, scaledPoints, durationSec } = {}) {
+  if (!VALID_LEVELS.has(levelId)) {
+    return state;
+  }
+
+  const safeTotal = sanitizeNonNegInt(total) || 20;
+  const safeCorrect = Math.min(safeTotal, sanitizeNonNegInt(correct));
+  const safeDuration = sanitizeNonNegInt(durationSec);
+  const safeScaledPoints = sanitizeScaledPoints(scaledPoints, safeCorrect);
+  const prev = getExamStats(state, levelId);
+
+  const prevRatio = prev.attempts > 0 && prev.bestTotal > 0 ? prev.bestCorrect / prev.bestTotal : -1;
+  const newRatio = safeTotal > 0 ? safeCorrect / safeTotal : -1;
+  const isNewBest =
+    prev.attempts === 0 ||
+    newRatio > prevRatio ||
+    (newRatio === prevRatio && safeCorrect > prev.bestCorrect);
+
+  const nextEntry = {
+    attempts: prev.attempts + 1,
+    bestCorrect: isNewBest ? safeCorrect : prev.bestCorrect,
+    bestTotal: isNewBest ? safeTotal : prev.bestTotal,
+    lastCorrect: safeCorrect,
+    lastTotal: safeTotal,
+    lastScaledPoints: safeScaledPoints,
+    lastDurationSec: safeDuration
+  };
+
+  return {
+    ...state,
+    examStats: {
+      ...(state.examStats || {}),
+      [levelId]: nextEntry
+    }
+  };
+}
+
 export function resetProgress(state) {
   return {
     ...state,
     progress: {},
-    taskStats: {}
+    taskStats: {},
+    examStats: {}
   };
 }
 
