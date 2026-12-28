@@ -11,6 +11,7 @@ import { getTopicStatus } from './state.js';
 import { createLevelStepsIcon, createUiIcon } from './icons.js';
 import { buildGeometryVisualSvg } from './geometry-svg.js';
 import { buildMeasurementVisualSvg } from './measurement-svg.js';
+import { buildDataVisualElement } from './data-visuals.js';
 import {
   generateTopicSession,
   generateLevelSession,
@@ -1864,24 +1865,26 @@ export function createPracticeController(callbacks) {
     promptBox.appendChild(promptEl);
     body.appendChild(promptBox);
 
-    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon, geometrijska ili skica merenja)
+    // Vizuelni prikaz zadatka (brojevna prava, koordinatni sistem, linijski grafikon, geometrija, merenje ili obrada podataka)
     if (task.visual) {
       const showSolution = Boolean(session.checkedResult);
-      let visualSvg = null;
+      let visualNode = null;
       if (task.visual.type === 'number-line') {
-        visualSvg = buildNumberLineSvg(task.visual, script);
+        visualNode = buildNumberLineSvg(task.visual, script);
       } else if (task.visual.type === 'coordinate-plane') {
-        visualSvg = buildCoordinatePlaneSvg(task.visual, script, showSolution);
+        visualNode = buildCoordinatePlaneSvg(task.visual, script, showSolution);
       } else if (task.visual.type === 'line-chart') {
-        visualSvg = buildLineChartSvg(task.visual, script, showSolution);
+        visualNode = buildLineChartSvg(task.visual, script, showSolution);
       } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('geo-')) {
-        visualSvg = buildGeometryVisualSvg(task.visual, script, showSolution);
+        visualNode = buildGeometryVisualSvg(task.visual, script, showSolution);
       } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('meas-')) {
-        visualSvg = buildMeasurementVisualSvg(task.visual, script, showSolution);
+        visualNode = buildMeasurementVisualSvg(task.visual, script, showSolution);
+      } else if (typeof task.visual.type === 'string' && task.visual.type.startsWith('data-')) {
+        visualNode = buildDataVisualElement(task.visual, script, showSolution);
       }
-      if (visualSvg) {
+      if (visualNode) {
         const visualWrap = h('div', 'practice-visual-box');
-        visualWrap.appendChild(visualSvg);
+        visualWrap.appendChild(visualNode);
         body.appendChild(visualWrap);
       }
     }

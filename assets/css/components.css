@@ -2032,6 +2032,371 @@ body.practice-modal-open {
   margin: 0 auto;
 }
 
+/* ---------- 9a. Obrada podataka (MA.1.5): tabele, dijagrami i 2×2 poređenje ---------- */
+.practice-data-visual {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.practice-data-table-block,
+.practice-data-companion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.practice-data-companion {
+  padding-top: 0.55rem;
+  border-top: 1.5px dashed var(--paper-line);
+}
+
+.practice-data-title {
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+  line-height: 1.3;
+}
+
+.practice-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: var(--radius-sm);
+}
+
+.practice-data-table {
+  width: 100%;
+  max-width: 480px;
+  margin-inline: auto;
+  border-collapse: collapse;
+  background: var(--paper-card);
+  border: 1.8px solid var(--ink);
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.practice-data-table th,
+.practice-data-table td {
+  padding: 0.46rem 0.72rem;
+  border: 1px solid var(--paper-line);
+  text-align: left;
+  vertical-align: middle;
+  line-height: 1.35;
+}
+
+.practice-data-table thead th {
+  background: var(--d5-soft);
+  color: var(--d5-text);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: 0.84rem;
+  border-bottom: 1.8px solid var(--ink);
+  text-align: center;
+}
+
+.practice-data-table--standard thead th:first-child,
+.practice-data-table--legend thead th:first-child {
+  text-align: left;
+}
+
+.practice-data-table tbody th {
+  font-weight: 700;
+  color: var(--ink);
+  background: transparent;
+}
+
+.practice-data-table tbody tr:nth-child(even) {
+  background: #F8F3E8;
+}
+
+.practice-data-table td.is-num,
+.practice-data-table th.is-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
+}
+
+.practice-data-table tbody tr.is-total-row {
+  background: var(--paper-tint);
+  border-top: 2px solid var(--ink);
+}
+
+.practice-data-table tbody tr.is-total-row th,
+.practice-data-table tbody tr.is-total-row td {
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.practice-data-table th.is-total-col,
+.practice-data-table td.is-total-col {
+  background: var(--paper-tint);
+  border-left: 1.8px solid var(--ink);
+  font-weight: 800;
+}
+
+.practice-data-table thead th.is-total-col {
+  background: #E9DCF5;
+  color: var(--d5-text);
+}
+
+.practice-data-table td.is-missing {
+  background: var(--d4-soft);
+  color: var(--d4-text);
+  font-weight: 800;
+  font-size: 1.02rem;
+  box-shadow: inset 0 0 0 2px var(--d4-accent);
+}
+
+.practice-data-table td.is-solved {
+  background: var(--lvl-basic-bg);
+  color: var(--lvl-basic-text);
+  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: inset 0 0 0 2px var(--lvl-basic-border);
+}
+
+.practice-data-table td.is-highlighted,
+.practice-data-table th.is-highlighted {
+  background: var(--lvl-basic-bg);
+  color: var(--lvl-basic-text);
+  font-weight: 800;
+}
+
+/* 1-redna kompaktna traka (prosek i horizontalna tabela za OP-B5-1) */
+.practice-data-table--compact-strip {
+  max-width: 520px;
+}
+
+.practice-data-table--compact-strip th,
+.practice-data-table--compact-strip td {
+  text-align: center;
+  padding: 0.45rem 0.52rem;
+}
+
+.practice-data-table--compact-strip th.is-row-key {
+  background: var(--paper-tint);
+  color: var(--ink);
+  font-weight: 800;
+  text-align: left;
+  border-right: 1.6px solid var(--ink);
+  white-space: nowrap;
+}
+
+/* 4-kolonska tabela bodova (OP-B3-4) sa jasnim razdelnikom između 2 para */
+.practice-data-table--grid-scores {
+  max-width: 500px;
+}
+
+.practice-data-table--grid-scores th:nth-child(2),
+.practice-data-table--grid-scores td:nth-child(2) {
+  border-right: 2px solid var(--ink);
+}
+
+.practice-data-table--grid-scores td:nth-child(1),
+.practice-data-table--grid-scores td:nth-child(3) {
+  font-weight: 600;
+}
+
+/* Tabela-legenda za OP-B5-2 */
+.practice-data-table--legend {
+  max-width: 360px;
+}
+
+.practice-legend-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* SVG dijagrami */
+.practice-data-svg {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  height: auto;
+  margin-inline: auto;
+}
+
+.practice-data-svg--pie {
+  max-width: 240px;
+}
+
+/* Kružni dijagram + 2×2 HTML legenda */
+.practice-pie-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.practice-pie-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem 0.75rem;
+  width: 100%;
+  max-width: 380px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.practice-pie-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.34rem 0.58rem;
+  background: var(--paper-card);
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--radius-sm);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.practice-pie-legend-item.is-highlighted {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  color: var(--lvl-basic-text);
+  font-weight: 800;
+}
+
+.practice-pie-legend-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Daltonizam-bezbedni uzorci boja i šrafura u legendama */
+.practice-swatch {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+}
+
+.practice-swatch--round {
+  border-radius: 50%;
+}
+
+.practice-swatch--c0 {
+  background-color: #1D56B8;
+}
+
+.practice-swatch--c1 {
+  background-color: #D98218;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(255, 253, 248, 0.42) 0,
+    rgba(255, 253, 248, 0.42) 2px,
+    transparent 2px,
+    transparent 5px
+  );
+}
+
+.practice-swatch--c2 {
+  background-color: #1A7557;
+  background-image: radial-gradient(circle, rgba(255, 253, 248, 0.5) 1.3px, transparent 1.5px);
+  background-size: 6px 6px;
+}
+
+.practice-swatch--c3 {
+  background-color: #6D3B8E;
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(255, 253, 248, 0.38) 0,
+    rgba(255, 253, 248, 0.38) 1.6px,
+    transparent 1.6px,
+    transparent 4.2px
+  );
+}
+
+/* 2×2 mreža za povezivanje tabele sa 4 mini-dijagrama (OP-B5-1 i OP-B5-2) */
+.practice-match-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  width: 100%;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+.practice-match-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.48rem;
+  background: var(--paper-card);
+  border: 1.8px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+}
+
+.practice-match-card.is-correct {
+  background: var(--lvl-basic-bg);
+  border-color: var(--lvl-basic-border);
+  box-shadow: 0 0 0 1.5px var(--lvl-basic-border);
+}
+
+.practice-match-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.practice-match-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--d5-soft);
+  border: 1.8px solid var(--ink);
+  color: var(--d5-text);
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.practice-match-card.is-correct .practice-match-badge {
+  background: var(--lvl-basic-border);
+  border-color: var(--lvl-basic-border);
+  color: var(--paper-card);
+}
+
+.practice-match-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--lvl-basic-border);
+  color: var(--paper-card);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.practice-match-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.practice-match-svg--pie {
+  max-width: 145px;
+  margin-inline: auto;
+}
+
 /* 4 opcije (mc4) u 2x2 mreži */
 .practice-mc-grid {
   display: grid;
@@ -2840,6 +3205,47 @@ body.practice-modal-open {
 
   .practice-visual-box {
     padding: 0.35rem;
+  }
+
+  .practice-data-table {
+    font-size: 0.82rem;
+  }
+
+  .practice-data-table th,
+  .practice-data-table td {
+    padding: 0.36rem 0.42rem;
+  }
+
+  .practice-pie-legend {
+    gap: 0.35rem 0.45rem;
+  }
+
+  .practice-pie-legend-item {
+    padding: 0.28rem 0.42rem;
+    font-size: 0.8rem;
+  }
+
+  /* 2×2 mreža ostaje kompaktna i čitljiva i na 375px telefonu bez preloma u 1 kolonu */
+  .practice-match-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem;
+  }
+
+  .practice-match-card {
+    padding: 0.34rem;
+    gap: 0.25rem;
+  }
+
+  .practice-match-badge {
+    width: 22px;
+    height: 22px;
+    font-size: 0.74rem;
+  }
+
+  .practice-match-check {
+    width: 19px;
+    height: 19px;
+    font-size: 0.76rem;
   }
 }
 

@@ -20,6 +20,7 @@ import { registerBrojeviBasicTasks } from './tasks/brojevi-basic.js';
 import { registerAlgebraBasicTasks } from './tasks/algebra-basic.js';
 import { registerGeometrijaBasicTasks } from './tasks/geometrija-basic.js';
 import { registerMerenjeBasicTasks } from './tasks/merenje-basic.js';
+import { registerObradaBasicTasks } from './tasks/obrada-basic.js';
 import { createPracticeController } from './practice-ui.js';
 import {
   renderChromeAndHero,
@@ -273,6 +274,7 @@ function init() {
   registerAlgebraBasicTasks();
   registerGeometrijaBasicTasks();
   registerMerenjeBasicTasks();
+  registerObradaBasicTasks();
 
   practiceController = createPracticeController({
     getState: () => state,

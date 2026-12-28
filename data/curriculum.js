@@ -572,31 +572,31 @@ export const DOMAINS = [
             id: 'obrada-podataka:basic:1',
             title: 'Čitanje i dopunjavanje jednostavnih tabela podataka',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:basic:2',
             title: 'Očitavanje vrednosti sa stubičastih, linijskih i kružnih dijagrama',
             grade: '5–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:basic:3',
             title: 'Upoređivanje podataka, pronalaženje najmanje i najveće vrednosti i njihove razlike',
             grade: '5–6. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:basic:4',
             title: 'Izračunavanje aritmetičke sredine (proseka) malog skupa brojeva',
             grade: '6–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:basic:5',
             title: 'Povezivanje podataka iz tabele sa odgovarajućim grafičkim prikazom',
             grade: '5–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },

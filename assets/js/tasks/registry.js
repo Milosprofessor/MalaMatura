@@ -12,7 +12,13 @@ export const TASKS_PHASE = {
   currentPhase: 2,
   tasksAvailable: true,
   plannedTasksPerTopic: 5,
-  activeModules: ['brojevi-operacije:basic', 'algebra-funkcije:basic', 'geometrija:basic', 'merenje:basic']
+  activeModules: [
+    'brojevi-operacije:basic',
+    'algebra-funkcije:basic',
+    'geometrija:basic',
+    'merenje:basic',
+    'obrada-podataka:basic'
+  ]
 };
 
 const UNIT_ALIASES = {
@@ -25,8 +31,25 @@ const UNIT_ALIASES = {
   stranu: ['strana', 'strane', 'stranu', 'str', 'str.'],
   učenika: ['učenika', 'ucenika', 'učenik', 'ucenik'],
   učenik: ['učenika', 'ucenika', 'učenik', 'ucenik'],
-  poena: ['poena', 'poen', 'bodova', 'bod'],
-  poen: ['poena', 'poen', 'bodova', 'bod'],
+  poena: ['poena', 'poen', 'bodova', 'boda', 'bod'],
+  poen: ['poena', 'poen', 'bodova', 'boda', 'bod'],
+  bodova: ['bodova', 'boda', 'bod', 'poena', 'poen'],
+  boda: ['bodova', 'boda', 'bod', 'poena', 'poen'],
+  bod: ['bodova', 'boda', 'bod', 'poena', 'poen'],
+  knjiga: ['knjiga', 'knjige', 'knjigu'],
+  knjige: ['knjiga', 'knjige', 'knjigu'],
+  ulaznica: ['ulaznica', 'ulaznice', 'ulaznicu'],
+  ulaznice: ['ulaznica', 'ulaznice', 'ulaznicu'],
+  sadnica: ['sadnica', 'sadnice', 'sadnicu'],
+  sadnice: ['sadnica', 'sadnice', 'sadnicu'],
+  ocena: ['ocena', 'ocene', 'ocenu'],
+  ocene: ['ocena', 'ocene', 'ocenu'],
+  krugova: ['krugova', 'kruga', 'krug'],
+  kruga: ['krugova', 'kruga', 'krug'],
+  krug: ['krugova', 'kruga', 'krug'],
+  zadataka: ['zadataka', 'zadatka', 'zadatak'],
+  zadatka: ['zadataka', 'zadatka', 'zadatak'],
+  zadatak: ['zadataka', 'zadatka', 'zadatak'],
   stabala: ['stabala', 'stablo', 'stabla'],
   stabla: ['stabala', 'stablo', 'stabla'],
   stablo: ['stabala', 'stablo', 'stabla'],
@@ -38,8 +61,8 @@ const UNIT_ALIASES = {
   sekunda: ['sekundi', 'sekunda', 'sekunde', 'sekundu', 'sek', 'sek.', 's'],
   dana: ['dana', 'dan'],
   dan: ['dana', 'dan'],
-  '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', 'stepeni', 'stepena', 'stepen'],
-  c: ['°c', '° c', 'c', '°ц', '° ц', 'ц'],
+  '°c': ['°c', '° c', 'c', '°ц', '° ц', 'ц', '°с', '° с', '°', 'stepeni celzijusa', 'stepena celzijusa', 'stepen celzijusa', 'stepeni', 'stepena', 'stepen'],
+  c: ['°c', '° c', 'c', '°ц', '° ц', 'ц', '°с', '° с'],
   '°': ['°', 'stepeni', 'stepena', 'stepen'],
   "'": ["'", '′', '’', 'min', 'min.', 'minuta', 'minut'],
   cm: ['cm', 'centimetara', 'centimetra', 'centimetar'],
@@ -106,21 +129,31 @@ function escapeRegex(str) {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function stripOptionalUnit(input, unit) {
-  if (!unit || typeof unit !== 'string') return input;
-  const trimmedUnit = unit.trim();
-  if (!trimmedUnit) return input;
-
-  const key = trimmedUnit.toLowerCase();
-  const baseAliases = UNIT_ALIASES[key] || [trimmedUnit];
-  const variants = new Set();
-
-  for (const alias of baseAliases) {
-    variants.add(alias);
-    variants.add(t(alias, 'cyrl'));
+function stripOptionalUnit(input, unit, acceptedUnits = null) {
+  const unitList = [];
+  if (typeof unit === 'string' && unit.trim()) {
+    unitList.push(unit.trim());
   }
-  variants.add(trimmedUnit);
-  variants.add(t(trimmedUnit, 'cyrl'));
+  if (Array.isArray(acceptedUnits)) {
+    for (const u of acceptedUnits) {
+      if (typeof u === 'string' && u.trim()) {
+        unitList.push(u.trim());
+      }
+    }
+  }
+  if (unitList.length === 0) return input;
+
+  const variants = new Set();
+  for (const trimmedUnit of unitList) {
+    const key = trimmedUnit.toLowerCase();
+    const baseAliases = UNIT_ALIASES[key] || [trimmedUnit];
+    for (const alias of baseAliases) {
+      variants.add(alias);
+      variants.add(t(alias, 'cyrl'));
+    }
+    variants.add(trimmedUnit);
+    variants.add(t(trimmedUnit, 'cyrl'));
+  }
 
   const sorted = Array.from(variants)
     .filter(Boolean)
@@ -135,13 +168,13 @@ function stripOptionalUnit(input, unit) {
   return input;
 }
 
-function parseNumericStringToRational(rawStr, unit = '') {
+function parseNumericStringToRational(rawStr, unit = '', acceptedUnits = null) {
   if (typeof rawStr !== 'string') return null;
 
   let s = rawStr.replace(/\[\[|\]\]/g, '').trim();
   if (!s) return { empty: true };
 
-  s = stripOptionalUnit(s, unit);
+  s = stripOptionalUnit(s, unit, acceptedUnits);
   if (!s) return { empty: true };
 
   // Normalizuj minus/crtice i ukloni sve vrste razmaka (uključujući razmake u hiljadama)
@@ -482,8 +515,9 @@ export function checkTaskAnswer(task, rawAnswer) {
   if (task.kind === 'num') {
     const expectedDisplay = task.answer?.display ?? '';
     const unit = task.answer?.unit ?? '';
+    const acceptedUnits = Array.isArray(task.answer?.acceptedUnits) ? task.answer.acceptedUnits : null;
     const rawStr = rawAnswer == null ? '' : String(rawAnswer);
-    const parsed = parseNumericStringToRational(rawStr, unit);
+    const parsed = parseNumericStringToRational(rawStr, unit, acceptedUnits);
 
     if (parsed?.empty) {
       return {
@@ -496,7 +530,7 @@ export function checkTaskAnswer(task, rawAnswer) {
     }
 
     if (!parsed || !parsed.rational) {
-      const cleaned = stripOptionalUnit(rawStr.replace(/\[\[|\]\]/g, '').trim(), unit);
+      const cleaned = stripOptionalUnit(rawStr.replace(/\[\[|\]\]/g, '').trim(), unit, acceptedUnits);
       let feedback;
       if (/^[\s+\-−–—]+$/.test(cleaned)) {
         feedback = 'Posle znaka minus upiši i cifre broja (npr. −5).';
