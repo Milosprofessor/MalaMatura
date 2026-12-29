@@ -277,7 +277,7 @@ export const UI_STRINGS = {
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Aktivan je ceo Osnovni nivo (MA.1.1–MA.1.5 + Test od 20 zadataka) i ceo Srednji nivo (MA.2.1–MA.2.5 + Test od 20 zadataka) — svih 5 oblasti na oba nivoa, ukupno 50 aktivnih tema i 180 tipova dinamičkih zadataka!',
+    intro: 'Aktivni su ceo Osnovni nivo (MA.1.1–MA.1.5 + Test), ceo Srednji nivo (MA.2.1–MA.2.5 + Test) i Napredni nivo — Brojevi i operacije (MA.3.1): ukupno 55 aktivnih tema i 198 tipova dinamičkih zadataka!',
     phases: [
       {
         code: 'FAZA 1',
@@ -291,7 +291,7 @@ export const UI_STRINGS = {
         state: 'active',
         badge: 'Aktivno sada',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Ceo Osnovni nivo (MA.1.1–MA.1.5, 25 tema) i ceo Srednji nivo (MA.2.1–MA.2.5, 25 tema) su potpuno aktivni — ukupno 50 tema i 180 tipova dinamičkih zadataka sa SVG skicama, graficima, tabelama i mešovitim vežbanjem od 10 zadataka! Sledeći korak je Napredni nivo.'
+        text: 'Ceo Osnovni nivo (MA.1.1–MA.1.5, 25 tema), ceo Srednji nivo (MA.2.1–MA.2.5, 25 tema) i prva oblast Naprednog nivoa — Brojevi i operacije (MA.3.1, 5 tema) su aktivni — ukupno 55 tema i 198 tipova zadataka sa vertikalnim razlomcima, SVG skicama, graficima i mešovitim vežbanjem!'
       },
       {
         code: 'FAZA 3',

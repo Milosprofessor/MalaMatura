@@ -22,7 +22,8 @@ export const TASKS_PHASE = {
     'algebra-funkcije:intermediate',
     'geometrija:intermediate',
     'merenje:intermediate',
-    'obrada-podataka:intermediate'
+    'obrada-podataka:intermediate',
+    'brojevi-operacije:advanced'
   ]
 };
 

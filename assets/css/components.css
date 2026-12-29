@@ -1790,7 +1790,8 @@ body.practice-modal-open {
 .math-frac {
   display: inline-flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
+  text-align: center;
   vertical-align: middle;
   margin-inline: 0.08em;
   font-size: 0.84em;

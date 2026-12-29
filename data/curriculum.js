@@ -160,31 +160,31 @@ export const DOMAINS = [
             id: 'brojevi-operacije:advanced:1',
             title: 'Operacije sa realnim i iracionalnim brojevima, delimično korenovanje i racionalisanje imenioca',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:advanced:2',
             title: 'Uzastopne procentne promene (višestruki popusti, poskupljenja, smese i kamate)',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:advanced:3',
             title: 'Složeni tekstualni problemi sa razmerama i složenom proporcionalnošću',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:advanced:4',
             title: 'Svojstva deljivosti, ostaci pri deljenju i logički problemi sa ciframa i zapisom brojeva',
             grade: '5–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'brojevi-operacije:advanced:5',
             title: 'Procena i upoređivanje vrednosti složenih izraza sa korenima i stepenima bez kalkulatora',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       }

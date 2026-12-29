@@ -133,6 +133,7 @@ const REQUIRED_FILES = [
   'assets/js/tasks/geometrija-intermediate.js',
   'assets/js/tasks/merenje-intermediate.js',
   'assets/js/tasks/obrada-intermediate.js',
+  'assets/js/tasks/brojevi-advanced.js',
   'data/curriculum.js',
   'data/ui-strings.js'
 ];
@@ -284,6 +285,7 @@ if (cacheArrayMatch) {
       cachedSet.has('./assets/js/tasks/geometrija-intermediate.js') &&
       cachedSet.has('./assets/js/tasks/merenje-intermediate.js') &&
       cachedSet.has('./assets/js/tasks/obrada-intermediate.js') &&
+      cachedSet.has('./assets/js/tasks/brojevi-advanced.js') &&
       cachedSet.has('./assets/js/geometry-svg.js') &&
       cachedSet.has('./assets/js/measurement-svg.js') &&
       cachedSet.has('./assets/js/data-visuals.js') &&
@@ -296,9 +298,9 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 18 (malamatura-v18 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  'sw.js: CACHE_NAME je >= 19 (malamatura-v19 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
   Boolean(swCacheHeaderMatch) &&
-    swCacheHeaderVersion >= 18 &&
+    swCacheHeaderVersion >= 19 &&
     /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
   swCacheHeaderMatch
     ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
@@ -470,6 +472,7 @@ const algebraIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'asset
 const geometrijaIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/geometrija-intermediate.js')).href);
 const merenjeIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/merenje-intermediate.js')).href);
 const obradaIntermediateMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/obrada-intermediate.js')).href);
+const brojeviAdvancedMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/tasks/brojevi-advanced.js')).href);
 const geometrySvgMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/geometry-svg.js')).href);
 const measurementSvgMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/measurement-svg.js')).href);
 const dataVisualsMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/data-visuals.js')).href);
@@ -544,6 +547,11 @@ const {
   ALL_OBRADA_INTERMEDIATE_GENERATORS,
   registerObradaIntermediateTasks
 } = obradaIntermediateMod;
+const {
+  BROJEVI_ADVANCED_GENERATORS,
+  ALL_BROJEVI_ADVANCED_GENERATORS,
+  registerBrojeviAdvancedTasks
+} = brojeviAdvancedMod;
 const { buildGeometryVisualSvg } = geometrySvgMod;
 const { buildMeasurementVisualSvg } = measurementSvgMod;
 const { buildDataVisualElement } = dataVisualsMod;
@@ -644,7 +652,10 @@ DOMAINS.forEach((domain, dIdx) => {
         curriculumIssues.push(`Tema ${topic.id} ima prazan razred`);
       }
 
-      const shouldBeReady = lvlId === 'basic' || lvlId === 'intermediate';
+      const shouldBeReady =
+        lvlId === 'basic' ||
+        lvlId === 'intermediate' ||
+        (domain.id === 'brojevi-operacije' && lvlId === 'advanced');
       if (shouldBeReady) {
         if (topic.taskStatus === 'ready') {
           readyStatusCount += 1;
@@ -679,12 +690,12 @@ check(
 );
 
 check(
-  'Faza 2 kurikulum: tačno 50 tema (MA.1.1–MA.1.5 + MA.2.1–MA.2.5) ima taskStatus="ready", ostalih 25 ima "coming_soon"',
-  readyStatusCount === 50 && comingSoonStatusCount === 25 && phase2StatusIssues.length === 0,
+  'Faza 2 kurikulum: tačno 55 tema (MA.1.1–MA.1.5 + MA.2.1–MA.2.5 + MA.3.1) ima taskStatus="ready", ostalih 20 ima "coming_soon"',
+  readyStatusCount === 55 && comingSoonStatusCount === 20 && phase2StatusIssues.length === 0,
   phase2StatusIssues.slice(0, 8).join('; ')
 );
 
-// Faza 2 registracija generatora svih 10 aktivnih modula (idempotentna provera)
+// Faza 2 registracija generatora svih 11 aktivnih modula (idempotentna provera)
 registerBrojeviBasicTasks();
 registerBrojeviBasicTasks();
 registerAlgebraBasicTasks();
@@ -705,6 +716,8 @@ registerMerenjeIntermediateTasks();
 registerMerenjeIntermediateTasks();
 registerObradaIntermediateTasks();
 registerObradaIntermediateTasks();
+registerBrojeviAdvancedTasks();
+registerBrojeviAdvancedTasks();
 
 const READY_BROJEVI_TOPIC_IDS = [
   'brojevi-operacije:basic:1',
@@ -776,6 +789,13 @@ const READY_OBRADA_INT_TOPIC_IDS = [
   'obrada-podataka:intermediate:4',
   'obrada-podataka:intermediate:5'
 ];
+const READY_BROJEVI_ADV_TOPIC_IDS = [
+  'brojevi-operacije:advanced:1',
+  'brojevi-operacije:advanced:2',
+  'brojevi-operacije:advanced:3',
+  'brojevi-operacije:advanced:4',
+  'brojevi-operacije:advanced:5'
+];
 const READY_TOPIC_IDS = [
   ...READY_BROJEVI_TOPIC_IDS,
   ...READY_ALGEBRA_TOPIC_IDS,
@@ -786,7 +806,8 @@ const READY_TOPIC_IDS = [
   ...READY_ALGEBRA_INT_TOPIC_IDS,
   ...READY_GEOMETRIJA_INT_TOPIC_IDS,
   ...READY_MERENJE_INT_TOPIC_IDS,
-  ...READY_OBRADA_INT_TOPIC_IDS
+  ...READY_OBRADA_INT_TOPIC_IDS,
+  ...READY_BROJEVI_ADV_TOPIC_IDS
 ];
 const readyTopicSet = new Set(READY_TOPIC_IDS);
 
@@ -794,7 +815,10 @@ let trueDomainLevelCount = 0;
 let falseDomainLevelCount = 0;
 const domainLevelChecksOk = DOMAINS.every((d) =>
   EXPECTED_LEVEL_IDS.every((lvl) => {
-    const expected = lvl === 'basic' || lvl === 'intermediate';
+    const expected =
+      lvl === 'basic' ||
+      lvl === 'intermediate' ||
+      (d.id === 'brojevi-operacije' && lvl === 'advanced');
     const actual = hasTasksForDomainLevel(d.id, lvl);
     if (actual) trueDomainLevelCount += 1;
     else falseDomainLevelCount += 1;
@@ -806,15 +830,15 @@ const perTopicHasTasksOk = ALL_TOPICS.every(
 );
 
 check(
-  'Faza 2 registar: idempotentna registracija svih 10 modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.5) -> getReadyTopicCount()===50, hasTasksForDomainLevel true za 10 i false za 5 kombinacija',
+  'Faza 2 registar: idempotentna registracija svih 11 modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.5 + MA.3.1) -> getReadyTopicCount()===55, hasTasksForDomainLevel true za 11 i false za 4 kombinacije',
   TASKS_PHASE.currentPhase === 2 &&
     TASKS_PHASE.tasksAvailable === true &&
     Array.isArray(TASKS_PHASE.activeModules) &&
-    TASKS_PHASE.activeModules.length === 10 &&
-    getReadyTopicCount() === 50 &&
+    TASKS_PHASE.activeModules.length === 11 &&
+    getReadyTopicCount() === 55 &&
     isTasksPhaseReady() === true &&
-    trueDomainLevelCount === 10 &&
-    falseDomainLevelCount === 5 &&
+    trueDomainLevelCount === 11 &&
+    falseDomainLevelCount === 4 &&
     domainLevelChecksOk &&
     perTopicHasTasksOk,
   `readyCount=${getReadyTopicCount()}, isReady=${isTasksPhaseReady()}, trueDL=${trueDomainLevelCount}, falseDL=${falseDomainLevelCount}, dlOk=${domainLevelChecksOk}, topicOk=${perTopicHasTasksOk}`
@@ -5930,9 +5954,10 @@ const algebraIntLevelCheck = verifyLevelSession('algebra-funkcije', 'intermediat
 const geometrijaIntLevelCheck = verifyLevelSession('geometrija', 'intermediate', READY_GEOMETRIJA_INT_TOPIC_IDS);
 const merenjeIntLevelCheck = verifyLevelSession('merenje', 'intermediate', READY_MERENJE_INT_TOPIC_IDS);
 const obradaIntLevelCheck = verifyLevelSession('obrada-podataka', 'intermediate', READY_OBRADA_INT_TOPIC_IDS);
+const brojeviAdvLevelCheck = verifyLevelSession('brojevi-operacije', 'advanced', READY_BROJEVI_ADV_TOPIC_IDS);
 
 check(
-  'Sesije: generateTopicSession(topicId, 5) za svih 50 tema i generateLevelSession za svih 10 aktivnih modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.5 — po 10 zadataka, tačno po 2 iz svake teme)',
+  'Sesije: generateTopicSession(topicId, 5) za svih 55 tema i generateLevelSession za svih 11 aktivnih modula (MA.1.1–MA.1.5 + MA.2.1–MA.2.5 + MA.3.1 — po 10 zadataka, tačno po 2 iz svake teme)',
   sessionIssues.length === 0 &&
     brojeviLevelCheck.ok &&
     algebraLevelCheck.ok &&
@@ -5943,10 +5968,11 @@ check(
     algebraIntLevelCheck.ok &&
     geometrijaIntLevelCheck.ok &&
     merenjeIntLevelCheck.ok &&
-    obradaIntLevelCheck.ok,
+    obradaIntLevelCheck.ok &&
+    brojeviAdvLevelCheck.ok,
   sessionIssues.length
     ? sessionIssues.join('; ')
-    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}, geometrija=${JSON.stringify(geometrijaLevelCheck)}, merenje=${JSON.stringify(merenjeLevelCheck)}, obrada=${JSON.stringify(obradaLevelCheck)}, brojeviInt=${JSON.stringify(brojeviIntLevelCheck)}, algebraInt=${JSON.stringify(algebraIntLevelCheck)}, geometrijaInt=${JSON.stringify(geometrijaIntLevelCheck)}, merenjeInt=${JSON.stringify(merenjeIntLevelCheck)}, obradaInt=${JSON.stringify(obradaIntLevelCheck)}`
+    : `brojevi=${JSON.stringify(brojeviLevelCheck)}, algebra=${JSON.stringify(algebraLevelCheck)}, geometrija=${JSON.stringify(geometrijaLevelCheck)}, merenje=${JSON.stringify(merenjeLevelCheck)}, obrada=${JSON.stringify(obradaLevelCheck)}, brojeviInt=${JSON.stringify(brojeviIntLevelCheck)}, algebraInt=${JSON.stringify(algebraIntLevelCheck)}, geometrijaInt=${JSON.stringify(geometrijaIntLevelCheck)}, merenjeInt=${JSON.stringify(merenjeIntLevelCheck)}, obradaInt=${JSON.stringify(obradaIntLevelCheck)}, brojeviAdv=${JSON.stringify(brojeviAdvLevelCheck)}`
 );
 
 // ============================================================================
@@ -6023,8 +6049,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v18 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 18,
+    'sw.js: CACHE_NAME je podignut na malamatura-v19 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 19,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -8307,8 +8333,8 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       canonicalErrors.slice(0, 6).join('; ')
     );
 
-    // 18b. Provera kroz svih 180 arhetipova (180 × 20 = 3 600 zadataka)
-    const ALL_180_GENS = [
+    // 18b. Provera kroz svih 198 arhetipova (198 × 20 = 3 960 zadataka)
+    const ALL_198_GENS = [
       ...ALL_BROJEVI_BASIC_GENERATORS,
       ...ALL_ALGEBRA_BASIC_GENERATORS,
       ...ALL_GEOMETRIJA_BASIC_GENERATORS,
@@ -8318,14 +8344,15 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       ...ALL_ALGEBRA_INTERMEDIATE_GENERATORS,
       ...ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS,
       ...ALL_MERENJE_INTERMEDIATE_GENERATORS,
-      ...ALL_OBRADA_INTERMEDIATE_GENERATORS
+      ...ALL_OBRADA_INTERMEDIATE_GENERATORS,
+      ...ALL_BROJEVI_ADVANCED_GENERATORS
     ];
 
     const sweepSlashLeaks = [];
     const sweepEmptyFracs = [];
     let renderedFracsTotal = 0;
 
-    for (const gen of ALL_180_GENS) {
+    for (const gen of ALL_198_GENS) {
       for (let i = 0; i < 20; i += 1) {
         const task = gen.generate();
         const fields = [
@@ -8357,13 +8384,312 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
     }
 
     check(
-      `Štampani razlomci kroz svih 180 arhetipova (${renderedFracsTotal} renderovanih .math-frac čvorova): 0 zaostalih vidljivih "/" u matematičkim izrazima i 0 praznih razlomaka`,
+      `Štampani razlomci kroz svih 198 arhetipova (${renderedFracsTotal} renderovanih .math-frac čvorova): 0 zaostalih vidljivih "/" u matematičkim izrazima i 0 praznih razlomaka`,
       sweepSlashLeaks.length === 0 && sweepEmptyFracs.length === 0 && renderedFracsTotal >= 2000,
       [...sweepSlashLeaks, ...sweepEmptyFracs].slice(0, 6).join('; ')
     );
   } finally {
     globalThis.document = prevDoc;
   }
+}
+
+// ============================================================================
+// 19. FAZA 2 STRES-TEST (MA.3.1): 1 800 ZADATAKA ZA BROJEVI-ADVANCED.JS
+// ============================================================================
+section('19. Faza 2 stres-test (MA.3.1): 1 800 zadataka za brojevi-advanced.js (18 arhetipova × 100)');
+{
+  const brojeviAdvCodeNoComments = stripJsComments(readText('assets/js/tasks/brojevi-advanced.js'));
+  check(
+    'brojevi-advanced.js ne koristi .toFixed() u izvršnom kodu',
+    !/\.toFixed\s*\(/.test(brojeviAdvCodeNoComments),
+    'Pronađeno .toFixed( u assets/js/tasks/brojevi-advanced.js'
+  );
+
+  const expectedAdvArchs = [
+    'BR-N1-1', 'BR-N1-2', 'BR-N1-3', 'BR-N1-4',
+    'BR-N2-1', 'BR-N2-2', 'BR-N2-3', 'BR-N2-4',
+    'BR-N3-1', 'BR-N3-2', 'BR-N3-3',
+    'BR-N4-1', 'BR-N4-2', 'BR-N4-3', 'BR-N4-4',
+    'BR-N5-1', 'BR-N5-2', 'BR-N5-3'
+  ];
+  const actualAdvArchs = ALL_BROJEVI_ADVANCED_GENERATORS.map((g) => g.archetype);
+  const mc4Count = ALL_BROJEVI_ADVANCED_GENERATORS.filter((g) => g.kind === 'mc4').length;
+  const numCount = ALL_BROJEVI_ADVANCED_GENERATORS.filter((g) => g.kind === 'num').length;
+  check(
+    'BROJEVI_ADVANCED_GENERATORS pokriva svih 5 tema i tačno 18 arhetipova (BR-N1-1..BR-N5-3: 9 mc4 + 9 num)',
+    Object.keys(BROJEVI_ADVANCED_GENERATORS).length === 5 &&
+      ALL_BROJEVI_ADVANCED_GENERATORS.length === 18 &&
+      mc4Count === 9 &&
+      numCount === 9 &&
+      expectedAdvArchs.every((a) => actualAdvArchs.includes(a)),
+    `Teme=${Object.keys(BROJEVI_ADVANCED_GENERATORS).length}, ukupno=${ALL_BROJEVI_ADVANCED_GENERATORS.length}, mc4=${mc4Count}, num=${numCount}`
+  );
+
+  const brojeviAdvTasks = [];
+  for (const gen of ALL_BROJEVI_ADVANCED_GENERATORS) {
+    for (let i = 0; i < 100; i += 1) {
+      brojeviAdvTasks.push(gen.generate());
+    }
+  }
+
+  check(
+    `Stres-test generisao tačno ${brojeviAdvTasks.length} zadataka za brojevi-advanced.js (ukupno 19 800 zadataka kroz svih 11 aktivnih modula)`,
+    brojeviAdvTasks.length === 1800
+  );
+
+  const hygieneViolations = [];
+  const mc4Violations = [];
+  const numViolations = [];
+  const oracleViolations = [];
+  const cyrillicViolations = [];
+  const seenUnits = new Set();
+
+  function advGcd(a, b) {
+    let x = Math.abs(a);
+    let y = Math.abs(b);
+    while (y !== 0) {
+      const r = x % y;
+      x = y;
+      y = r;
+    }
+    return x || 1;
+  }
+  function advLcm(a, b) {
+    return (a / advGcd(a, b)) * b;
+  }
+
+  for (const task of brojeviAdvTasks) {
+    const texts = [
+      ['prompt', task.prompt],
+      ['hint', task.hint],
+      ['answer.display', task.answer?.display],
+      ...(task.steps || []).map((s, i) => [`steps[${i}]`, s]),
+      ...(task.options || []).flatMap((o, i) => [
+        [`options[${i}].label`, o.label],
+        [`options[${i}].mistakeNote`, o.mistakeNote || '']
+      ])
+    ];
+
+    for (const [fld, val] of texts) {
+      if (typeof val !== 'string') {
+        hygieneViolations.push(`${task.id}.${fld}: nije string`);
+        continue;
+      }
+      if (/\b(?:NaN|undefined|Infinity)\b/.test(val)) hygieneViolations.push(`${task.id}.${fld}: NaN/undefined`);
+      if (/[−-]0(?![,\d])/.test(val)) hygieneViolations.push(`${task.id}.${fld}: −0`);
+      if (/\b\d+\.\d+\b/.test(val)) hygieneViolations.push(`${task.id}.${fld}: engleska tačka (${val})`);
+      if (/\d\s+%/.test(val)) hygieneViolations.push(`${task.id}.${fld}: razmak ispred % (${val})`);
+      if (hasUnbalancedBrackets(val)) hygieneViolations.push(`${task.id}.${fld}: neuravnotežene [[ ]]`);
+      if (EMOJI_REGEX.test(val)) hygieneViolations.push(`${task.id}.${fld}: emodži`);
+
+      const cyr = t(val, 'cyrl');
+      if (cyr.includes('[[') || cyr.includes(']]')) {
+        cyrillicViolations.push(`${task.id}.${fld}: zaostale [[ ]] posle t()`);
+      }
+    }
+
+    if (task.kind === 'mc4') {
+      if (!Array.isArray(task.options) || task.options.length !== 4) {
+        mc4Violations.push(`${task.id}: nema 4 opcije`);
+      } else {
+        const labels = new Set(task.options.map((o) => o.label));
+        if (labels.size !== 4) mc4Violations.push(`${task.id}: duplirane labele`);
+        if (!checkTaskAnswer(task, task.correctOptionId).isCorrect) {
+          mc4Violations.push(`${task.id}: tačna opcija nije prošla checkTaskAnswer`);
+        }
+        for (const o of task.options) {
+          if (o.id === task.correctOptionId) continue;
+          const res = checkTaskAnswer(task, o.id);
+          if (res.isCorrect || !res.feedback || res.feedback.trim().length < 5) {
+            mc4Violations.push(`${task.id}: neispravan distraktor ${o.id}`);
+          }
+        }
+      }
+    } else if (task.kind === 'num') {
+      if (task.inputPlaceholder !== 'Upiši broj...') {
+        hygieneViolations.push(`${task.id}: placeholder="${task.inputPlaceholder}"`);
+      }
+      const disp = task.answer?.display;
+      const unit = task.answer?.unit || '';
+      if (unit) seenUnits.add(unit);
+      if (!checkTaskAnswer(task, disp).isCorrect) {
+        numViolations.push(`${task.id}: odbijen display "${disp}"`);
+      }
+      const asciiMinus = disp.replace(/−/g, '-').replace(/\s+/g, '');
+      if (!checkTaskAnswer(task, asciiMinus).isCorrect) {
+        numViolations.push(`${task.id}: odbijen ASCII "${asciiMinus}"`);
+      }
+      if (unit && !checkTaskAnswer(task, `${asciiMinus} ${unit}`).isCorrect) {
+        numViolations.push(`${task.id}: odbijen unos sa jedinicom "${asciiMinus} ${unit}"`);
+      }
+      if (checkTaskAnswer(task, String(task.answer.numericValue + 1)).isCorrect) {
+        numViolations.push(`${task.id}: prihvaćen pogrešan broj`);
+      }
+      for (const bad of ['', '-', 'abc', ...(unit ? [unit] : [])]) {
+        const rBad = checkTaskAnswer(task, bad);
+        if (rBad.isCorrect || !rBad.invalidFormat) {
+          numViolations.push(`${task.id}: "${bad}" nije vratio invalidFormat`);
+        }
+      }
+    }
+
+    // Nezavisni matematički orakl za svih 18 arhetipova MA.3.1
+    const m = task.meta || {};
+    if (task.archetype === 'BR-N1-1') {
+      const sum = m.terms.reduce((acc, tm) => acc + tm.sign * tm.c * tm.k, 0);
+      if (sum !== m.netCoeff || m.netCoeff <= 0) oracleViolations.push(`${task.id}: delimično korenovanje`);
+    } else if (task.archetype === 'BR-N1-2') {
+      if (m.variant === 'diffSquares' && m.a * m.a - m.b * m.b * m.d !== m.ans) {
+        oracleViolations.push(`${task.id}: razlika kvadrata`);
+      }
+      if (m.variant === 'sqCancel' && m.m + m.n !== m.ans) {
+        oracleViolations.push(`${task.id}: kvadrat binoma potiranje`);
+      }
+    } else if (task.archetype === 'BR-N1-3') {
+      if (m.variant === 'mono' && m.q * m.d !== m.A) oracleViolations.push(`${task.id}: racionalisanje mono`);
+      if (m.variant === 'binom' && (m.p2 - m.q2 !== m.A || m.denomDiff !== m.A)) {
+        oracleViolations.push(`${task.id}: racionalisanje binom`);
+      }
+    } else if (task.archetype === 'BR-N1-4') {
+      if (m.variant === 'absRoot' && !(m.a * m.a < m.b)) oracleViolations.push(`${task.id}: |a − √b| mora biti a < √b`);
+      if (m.variant === 'sqBinom' && (m.a * m.a + m.b !== m.ratPart || 2 * m.a !== m.radCoeff)) {
+        oracleViolations.push(`${task.id}: kvadrat binoma sa korenom`);
+      }
+    } else if (task.archetype === 'BR-N2-1') {
+      const c1 = (m.c0 * (100 + m.s1 * m.p1)) / 100;
+      const c2 = (c1 * (100 + m.s2 * m.p2)) / 100;
+      if (!Number.isInteger(c1) || !Number.isInteger(c2) || c2 !== m.c2) {
+        oracleViolations.push(`${task.id}: uzastopni procenti`);
+      }
+    } else if (task.archetype === 'BR-N2-2') {
+      const f = ((100 + m.s1 * m.p1) * (100 + m.s2 * m.p2)) / 100;
+      if (!Number.isInteger(f) || f !== m.finalPct || f - 100 !== m.netDelta) {
+        oracleViolations.push(`${task.id}: ukupna procentna promena`);
+      }
+    } else if (task.archetype === 'BR-N2-3') {
+      if (m.variant === 'mixPct' && (m.m1 * m.p1 + m.m2 * m.p2) !== m.resPct * (m.m1 + m.m2)) {
+        oracleViolations.push(`${task.id}: koncentracija smese`);
+      }
+      if (m.variant === 'addWater' && m.m1 * m.p1 !== (m.m1 + m.addedWater) * m.p2) {
+        oracleViolations.push(`${task.id}: razblaživanje vodom`);
+      }
+    } else if (task.archetype === 'BR-N2-4') {
+      if (m.variant === 'reverseDouble' && m.c0 * m.f1 * m.f2 !== m.cFinal * 10000) {
+        oracleViolations.push(`${task.id}: obrnuta dvostruka promena`);
+      }
+      if (m.variant === 'compoundInterest' && m.principal * (100 + m.rate) * (100 + m.rate) !== m.y2 * 10000) {
+        oracleViolations.push(`${task.id}: složena kamata`);
+      }
+    } else if (task.archetype === 'BR-N3-1') {
+      if (m.variant === 'workersWork' && m.d1 * m.a1 * m.w2 !== m.d2 * m.a2 * m.w1) {
+        oracleViolations.push(`${task.id}: složena proporcionalnost radnici`);
+      }
+      if (m.variant === 'machinesHours' && m.m1 * m.h1 * m.d1 !== m.m2 * m.h2 * m.d2) {
+        oracleViolations.push(`${task.id}: mašina-sati`);
+      }
+    } else if (task.archetype === 'BR-N3-2') {
+      if (m.variant === 'chainRatio' && (m.A0 + m.B0 + m.C0) * m.k !== m.total) {
+        oracleViolations.push(`${task.id}: produžena razmera`);
+      }
+      if (m.variant === 'diffRatio' && ((m.r - m.p) * m.k !== m.diffVal || (m.p + m.q + m.r) * m.k !== m.totalSum)) {
+        oracleViolations.push(`${task.id}: razlika u razmeri`);
+      }
+    } else if (task.archetype === 'BR-N3-3') {
+      if (m.variant === 'together' && (m.t1 + m.t2) * m.T !== m.t1 * m.t2) {
+        oracleViolations.push(`${task.id}: dve česme`);
+      }
+      if (m.variant === 'drain' && (m.t2 - m.t1) * m.T !== m.t1 * m.t2) {
+        oracleViolations.push(`${task.id}: česma i odvod`);
+      }
+    } else if (task.archetype === 'BR-N4-1') {
+      if (m.fullNum % m.D !== 0 || !m.validXs.includes(m.ansX)) {
+        oracleViolations.push(`${task.id}: deljivost cifre`);
+      }
+    } else if (task.archetype === 'BR-N4-2') {
+      const L = advLcm(advLcm(m.a, m.b), m.c);
+      if (m.variant === 'sameRemainder' && (m.ans !== L + m.r || m.ans % m.a !== m.r || m.ans % m.b !== m.r || m.ans % m.c !== m.r)) {
+        oracleViolations.push(`${task.id}: isti ostatak`);
+      }
+      if (m.variant === 'deficitOne' && (m.ans !== L - 1 || m.ans % m.a !== m.a - 1 || m.ans % m.b !== m.b - 1 || m.ans % m.c !== m.c - 1)) {
+        oracleViolations.push(`${task.id}: deficit 1`);
+      }
+    } else if (task.archetype === 'BR-N4-3') {
+      let mod10 = 1;
+      for (let k = 0; k < m.exp; k += 1) mod10 = (mod10 * m.base) % 10;
+      if (mod10 !== m.ansDigit) oracleViolations.push(`${task.id}: poslednja cifra ${m.base}^${m.exp}`);
+    } else if (task.archetype === 'BR-N4-4') {
+      if (m.N !== 10 * m.a + m.b || m.M !== 10 * m.b + m.a || Math.abs(m.M - m.N) !== m.diff || m.a + m.b !== m.S) {
+        oracleViolations.push(`${task.id}: zamena cifara`);
+      }
+    } else if (task.archetype === 'BR-N5-1') {
+      const sqs = m.items.map((x) => x.sq);
+      const expectedSq = m.askMax ? Math.max(...sqs) : Math.min(...sqs);
+      if (new Set(sqs).size !== 4 || expectedSq !== m.winnerSq) {
+        oracleViolations.push(`${task.id}: poređenje korena`);
+      }
+    } else if (task.archetype === 'BR-N5-2') {
+      if (m.variant === 'sameExp') {
+        const vals = m.items.map((x) => BigInt(x.base) ** BigInt(x.exp));
+        const targetVal = m.askMax
+          ? vals.reduce((a, b) => (a > b ? a : b))
+          : vals.reduce((a, b) => (a < b ? a : b));
+        const winnerItem = m.items.find((x) => x.redBase === m.winnerRedBase);
+        if (!winnerItem || BigInt(winnerItem.base) ** BigInt(winnerItem.exp) !== targetVal) {
+          oracleViolations.push(`${task.id}: poređenje stepena (BigInt sameExp)`);
+        }
+      } else if (m.variant === 'sameBase') {
+        const vals = m.items.map((x) => BigInt(x.base) ** BigInt(x.exp));
+        const targetVal = m.askMax
+          ? vals.reduce((a, b) => (a > b ? a : b))
+          : vals.reduce((a, b) => (a < b ? a : b));
+        const winnerItem = m.items.find((x) => x.redExp === m.winnerRedExp);
+        if (!winnerItem || BigInt(winnerItem.base) ** BigInt(winnerItem.exp) !== targetVal) {
+          oracleViolations.push(`${task.id}: poređenje stepena (BigInt sameBase)`);
+        }
+      }
+    } else if (task.archetype === 'BR-N5-3') {
+      if (m.variant === 'countIntegers') {
+        let cnt = 0;
+        for (let z = -20; z <= 20; z += 1) {
+          if (z > -Math.sqrt(m.m) && z < Math.sqrt(m.n)) cnt += 1;
+        }
+        if (cnt !== m.count) oracleViolations.push(`${task.id}: prebrojavanje celih brojeva`);
+      } else if (m.variant === 'shiftBound') {
+        const val = m.a + m.sign * Math.sqrt(m.n);
+        if (Math.floor(val) !== m.lower) oracleViolations.push(`${task.id}: ograničenje izraza a ± √n`);
+      }
+    }
+  }
+
+  check(
+    'Higijena svih 1 800 brojevi-advanced zadataka: 0 NaN/undefined/Infinity/−0, 0 decimalnih tačaka, 0 razmaka ispred %, 0 emodžija; svi num imaju "Upiši broj..."',
+    hygieneViolations.length === 0,
+    hygieneViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Svi MC4 zadaci u brojevi-advanced (900 primeraka): 4 jedinstvene opcije, tačna provera i neprazan feedback za 3 netačne opcije',
+    mc4Violations.length === 0,
+    mc4Violations.slice(0, 8).join('; ')
+  );
+
+  check(
+    `Svi NUM zadaci u brojevi-advanced (900 primeraka, viđene jedinice: ${[...seenUnits].sort().join(', ')}): prihvataju čist broj i jedinice, odbijaju pogrešne brojeve i vraćaju invalidFormat za "", "-", "abc" i samu jedinicu`,
+    numViolations.length === 0,
+    numViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Nezavisni matematički orakl MA.3.1 (BR-N1..BR-N5, 1 800/1 800): koreni/racionalisanje/|a−√b|, uzastopni procenti/smese/kamata, složena proporcionalnost/česme, deljivost/NZS/poslednja cifra/cifre i BigInt poređenje stepena',
+    oracleViolations.length === 0,
+    oracleViolations.slice(0, 8).join('; ')
+  );
+
+  check(
+    'Ćirilična transliteracija svih 1 800 brojevi-advanced zadataka: 0 zaostalih [[ ]]',
+    cyrillicViolations.length === 0,
+    cyrillicViolations.slice(0, 8).join('; ')
+  );
 }
 
 // ============================================================================
