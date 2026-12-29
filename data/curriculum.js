@@ -281,31 +281,31 @@ export const DOMAINS = [
             id: 'algebra-funkcije:advanced:1',
             title: 'Uprošćavanje složenih algebarskih izraza kombinovanjem formula i rastavljanja na činioce',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:advanced:2',
             title: 'Postavljanje i rešavanje složenih tekstualnih zadataka pomoću jednačina i sistema (kretanje, rad, godine, cene, smese)',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:advanced:3',
             title: 'Primena linearne funkcije i direktne/obrnute proporcionalnosti u realnim situacijama (tarife, troškovi, presek dva grafika)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:advanced:4',
             title: 'Određivanje nepoznatih parametara u linearnoj funkciji i sistemima (paralelne prave, prolazak kroz zadate tačke)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'algebra-funkcije:advanced:5',
             title: 'Složene nejednačine i sistemi uslova povezani sa celobrojnim rešenjima',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       }

@@ -244,9 +244,19 @@ function parseMathAst(src) {
     }
     const leftNode = leftIdx >= 0 ? collapsed[leftIdx] : null;
 
-    // Nađi desni operand (uz preskakanje najviše jednog razmaka posle /)
+    // Nađi desni operand (uz preskakanje najviše jednog razmaka posle / i opcionog unarnog minusa npr. a / −6)
     let rightIdx = idx + 1;
     if (rightIdx < raw.length && raw[rightIdx].type === 'space') {
+      rightIdx += 1;
+    }
+    let rightUnarySign = null;
+    if (
+      rightIdx + 1 < raw.length &&
+      raw[rightIdx].type === 'op' &&
+      (raw[rightIdx].value === '−' || raw[rightIdx].value === '-') &&
+      isFractionOperand(raw[rightIdx + 1])
+    ) {
+      rightUnarySign = raw[rightIdx];
       rightIdx += 1;
     }
     const rightNode = rightIdx < raw.length ? raw[rightIdx] : null;
@@ -268,7 +278,9 @@ function parseMathAst(src) {
         numNodes = unwrapOperandForFraction(leftNode);
       }
 
-      const denNodes = unwrapOperandForFraction(rightNode);
+      const denNodes = rightUnarySign
+        ? [rightUnarySign, ...unwrapOperandForFraction(rightNode)]
+        : unwrapOperandForFraction(rightNode);
       collapsed.push({ type: 'frac', num: numNodes, den: denNodes });
       idx = rightIdx;
     } else {
@@ -1190,32 +1202,75 @@ function buildCoordinatePlaneSvg(visual, script, showSolution = false) {
 
   svg.appendChild(axesGroup);
 
-  // 4. Prava (grafik linearne funkcije) + celobrojni čvorovi na pravoj
-  if (line) {
+  // 4. Prava ili više pravih (grafici linearnih funkcija) + celobrojni čvorovi
+  const multiLines = Array.isArray(visual.lines) ? visual.lines : [];
+  if (line || multiLines.length > 0) {
     const lineGroup = svgEl('g', { 'aria-hidden': 'true' });
-    lineGroup.appendChild(
-      svgEl('line', {
-        x1: xFor(Number(line.x1)).toFixed(2),
-        y1: yFor(Number(line.y1)).toFixed(2),
-        x2: xFor(Number(line.x2)).toFixed(2),
-        y2: yFor(Number(line.y2)).toFixed(2),
-        stroke: '#C8432E',
-        'stroke-width': 2.6,
-        'stroke-linecap': 'round'
-      })
-    );
+    const DEFAULT_LINE_COLORS = ['#C8432E', '#1F5B8C', '#1A7557'];
+    const allLines = line ? [{ ...line, color: line.color || '#C8432E', points: linePoints }] : [];
+    multiLines.forEach((ln, idx) => {
+      if (ln && typeof ln === 'object') {
+        allLines.push({
+          ...ln,
+          color: ln.color || DEFAULT_LINE_COLORS[idx % DEFAULT_LINE_COLORS.length],
+          points: Array.isArray(ln.points) ? ln.points : []
+        });
+      }
+    });
 
-    for (const lp of linePoints) {
+    for (const ln of allLines) {
+      const lx1 = xFor(Number(ln.x1));
+      const ly1 = yFor(Number(ln.y1));
+      const lx2 = xFor(Number(ln.x2));
+      const ly2 = yFor(Number(ln.y2));
       lineGroup.appendChild(
-        svgEl('circle', {
-          cx: xFor(Number(lp.x)).toFixed(2),
-          cy: yFor(Number(lp.y)).toFixed(2),
-          r: 2.8,
-          fill: '#C8432E',
-          stroke: '#FFFDF8',
-          'stroke-width': 1.2
+        svgEl('line', {
+          x1: lx1.toFixed(2),
+          y1: ly1.toFixed(2),
+          x2: lx2.toFixed(2),
+          y2: ly2.toFixed(2),
+          stroke: ln.color,
+          'stroke-width': 2.6,
+          'stroke-linecap': 'round',
+          ...(ln.dashed ? { 'stroke-dasharray': '6 4' } : {})
         })
       );
+
+      for (const lp of ln.points) {
+        lineGroup.appendChild(
+          svgEl('circle', {
+            cx: xFor(Number(lp.x)).toFixed(2),
+            cy: yFor(Number(lp.y)).toFixed(2),
+            r: 2.8,
+            fill: ln.color,
+            stroke: '#FFFDF8',
+            'stroke-width': 1.2
+          })
+        );
+      }
+
+      if (ln.label && Number.isFinite(Number(ln.labelX)) && Number.isFinite(Number(ln.labelY))) {
+        lineGroup.appendChild(
+          svgEl(
+            'text',
+            {
+              x: xFor(Number(ln.labelX)).toFixed(2),
+              y: yFor(Number(ln.labelY)).toFixed(2),
+              'text-anchor': 'middle',
+              fill: ln.color,
+              'font-family': 'Bitter, Georgia, serif',
+              'font-style': 'italic',
+              'font-size': 15,
+              'font-weight': 700,
+              'paint-order': 'stroke',
+              stroke: '#FFFDF8',
+              'stroke-width': 4,
+              'stroke-linejoin': 'round'
+            },
+            ln.label
+          )
+        );
+      }
     }
 
     svg.appendChild(lineGroup);
