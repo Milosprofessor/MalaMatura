@@ -152,10 +152,13 @@ function bindEvents() {
 
   // 6. Delegirani klikovi unutar #curriculum-stage
   document.getElementById('curriculum-stage').addEventListener('click', (event) => {
-    // 6-0. Otvaranje Testa za osnovni nivo (20 zadataka)
-    const openExamBtn = event.target.closest('[data-open-basic-exam]');
+    // 6-0. Otvaranje punog testa (osnovni / srednji nivo — 20 zadataka)
+    const openExamBtn = event.target.closest('[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam]');
     if (openExamBtn && examController) {
-      examController.openBasicExam(openExamBtn);
+      const levelId =
+        openExamBtn.getAttribute('data-open-exam') ||
+        (openExamBtn.hasAttribute('data-open-intermediate-exam') ? 'intermediate' : 'basic');
+      examController.openExam(levelId, openExamBtn);
       return;
     }
 
@@ -276,11 +279,14 @@ function bindEvents() {
     }
   });
 
-  // 8. Klik na dugme Testa za osnovni nivo u Putokazu (Faza 3)
+  // 8. Klik na dugmad punih testova (Osnovni / Srednji nivo) u Putokazu (Faza 3)
   document.getElementById('plan-razvoja').addEventListener('click', (event) => {
-    const openExamBtn = event.target.closest('[data-open-basic-exam]');
+    const openExamBtn = event.target.closest('[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam]');
     if (openExamBtn && examController) {
-      examController.openBasicExam(openExamBtn);
+      const levelId =
+        openExamBtn.getAttribute('data-open-exam') ||
+        (openExamBtn.hasAttribute('data-open-intermediate-exam') ? 'intermediate' : 'basic');
+      examController.openExam(levelId, openExamBtn);
     }
   });
 }
@@ -350,12 +356,13 @@ function init() {
       saveState(state);
       renderAll({ skipStaticSections: false });
     },
-    onJumpToDomain: (domainId) => {
+    onJumpToDomain: (domainId, levelId = null) => {
       if (!domainId || !validDomainIds.includes(domainId)) return;
       updateState(
         {
           viewMode: 'domains',
           activeDomain: domainId,
+          ...(levelId ? { activeLevel: levelId } : {}),
           showAllDomains: false,
           statusFilter: 'all',
           searchQuery: ''

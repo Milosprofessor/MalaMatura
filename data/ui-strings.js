@@ -223,13 +223,61 @@ export const UI_STRINGS = {
     statusWrong: 'Netačno',
     statusUnanswered: 'Neodgovoreno',
     newExamBtn: 'Novi test (novih 20 zadataka)',
-    backToMapBtn: 'Nazad na mapu oblasti'
+    backToMapBtn: 'Nazad na mapu oblasti',
+    byLevel: {
+      basic: {
+        dialogLabel: 'Test za osnovni nivo (20 zadataka)',
+        codeBadge: 'MA.1 · Test za osnovni nivo',
+        title: 'Test za osnovni nivo',
+        closeAria: 'Zatvori test za osnovni nivo',
+        bannerNewStamp: '5 oblasti × 4 zadatka · 60 min',
+        bannerTitle: 'Test za osnovni nivo (20 zadataka)',
+        bannerDesc: 'Kompletna provera svih 5 oblasti osnovnog nivoa (po 4 zadatka iz MA.1.1–MA.1.5). Rešavaj slobodnim redosledom, obeleži zadatke za proveru i na kraju pregledaj bodove i korake.',
+        roadmapCta: 'Test za osnovni nivo (20)',
+        countdownMinutes: 60,
+        timerTitle: '60 min',
+        timerDesc: 'Preporučeno vreme za ceo osnovni nivo (3 min po zadatku).',
+        timeUpNotice: 'Vreme od 60 minuta je isteklo. Dosadašnji odgovori su sačuvani — možeš da ih pregledaš ili predaš test.',
+        submitConfirmTitle: 'Predaješ test za osnovni nivo?',
+        resultsTitle: 'Rezultat testa za osnovni nivo',
+        scalingNote: 'Orijentacioni preračun za osnovni nivo; završni ispit obuhvata i srednji i napredni nivo.',
+        readinessMessages: {
+          mastered: 'Odlično! Osnovni nivo držiš potpuno sigurno u rukama i spreman si za zahtevnije zadatke.',
+          good: 'Vrlo dobar rezultat! Osnova je čvrsta — pregledaj zadatke gde je bilo grešaka i brzo ćeš biti na maksimumu.',
+          partial: 'Dobar temelj! Obrati pažnju na slabije oblasti ispod i provežbaj ih kroz pojedinačne teme.',
+          needs_work: 'Dobar početak da tačno vidiš gde trenutno stojiš. Kreni od najslabije oblasti i pažljivo prođi postupke korak po korak.'
+        }
+      },
+      intermediate: {
+        dialogLabel: 'Test za srednji nivo (20 zadataka)',
+        codeBadge: 'MA.2 · Test za srednji nivo',
+        title: 'Test za srednji nivo',
+        closeAria: 'Zatvori test za srednji nivo',
+        bannerNewStamp: 'Novo · 5 oblasti × 4 zadatka · 90 min',
+        bannerTitle: 'Test za srednji nivo (20 zadataka)',
+        bannerDesc: 'Kompletna provera svih 5 oblasti srednjeg nivoa (po 4 zadatka iz MA.2.1–MA.2.5) sa SVG skicama, graficima i tabelama. Rešavaj slobodnim redosledom, obeleži zadatke i proveri bodove.',
+        roadmapCta: 'Test za srednji nivo (20)',
+        countdownMinutes: 90,
+        timerTitle: '90 min',
+        timerDesc: 'Preporučeno vreme za ceo srednji nivo (4,5 min po zadatku).',
+        timeUpNotice: 'Vreme od 90 minuta je isteklo. Dosadašnji odgovori su sačuvani — možeš da ih pregledaš ili predaš test.',
+        submitConfirmTitle: 'Predaješ test za srednji nivo?',
+        resultsTitle: 'Rezultat testa za srednji nivo',
+        scalingNote: 'Orijentacioni preračun za srednji nivo; pravi završni ispit kombinuje osnovni, srednji i napredni nivo.',
+        readinessMessages: {
+          mastered: 'Odlično! Srednji nivo držiš potpuno sigurno u rukama i spreman si za visoke bodove na završnom ispitu.',
+          good: 'Vrlo dobar rezultat na srednjem nivou! Pregledaj zadatke gde je bilo grešaka i brzo ćeš biti na maksimumu.',
+          partial: 'Dobar napredak na srednjem nivou! Obrati pažnju na najslabiju oblast ispod i provežbaj je kroz pojedinačne teme.',
+          needs_work: 'Srednji nivo donosi zahtevnije zadatke — kreni od najslabije oblasti ispod i pažljivo prođi postupke korak po korak.'
+        }
+      }
+    }
   },
 
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Aktivan je ceo Osnovni nivo (MA.1.1–MA.1.5 + Test od 20 zadataka) i ceo Srednji nivo (MA.2.1–MA.2.5) — svih 5 oblasti na oba nivoa, ukupno 50 aktivnih tema i 180 tipova dinamičkih zadataka!',
+    intro: 'Aktivan je ceo Osnovni nivo (MA.1.1–MA.1.5 + Test od 20 zadataka) i ceo Srednji nivo (MA.2.1–MA.2.5 + Test od 20 zadataka) — svih 5 oblasti na oba nivoa, ukupno 50 aktivnih tema i 180 tipova dinamičkih zadataka!',
     phases: [
       {
         code: 'FAZA 1',
@@ -243,14 +291,14 @@ export const UI_STRINGS = {
         state: 'active',
         badge: 'Aktivno sada',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Ceo Osnovni nivo (MA.1.1–MA.1.5, 25 tema) i ceo Srednji nivo (MA.2.1–MA.2.5, 25 tema) su potpuno aktivni — ukupno 50 tema i 180 tipova dinamičkih zadataka sa SVG skicama, graficima, tabelama i mešovitim vežbanjem od 10 zadataka! Slede Test za srednji nivo i Napredni nivo.'
+        text: 'Ceo Osnovni nivo (MA.1.1–MA.1.5, 25 tema) i ceo Srednji nivo (MA.2.1–MA.2.5, 25 tema) su potpuno aktivni — ukupno 50 tema i 180 tipova dinamičkih zadataka sa SVG skicama, graficima, tabelama i mešovitim vežbanjem od 10 zadataka! Sledeći korak je Napredni nivo.'
       },
       {
         code: 'FAZA 3',
         state: 'active',
-        badge: 'Aktivno (Osnovni nivo)',
+        badge: 'Aktivno (Osnovni + Srednji)',
         title: 'Simulacija završnog ispita',
-        text: 'Test za osnovni nivo od 20 zadataka (po 4 iz svake od 5 oblasti) sa tajmerom, obeležavanjem za proveru, analizom po oblastima i pregledom postupka za svaki zadatak. Pun mešoviti ispit (sa srednjim i naprednim nivoom) stiže nakon dodavanja tih nivoa.'
+        text: 'Aktivni su puni testovi od 20 zadataka (po 4 iz svake od 5 oblasti) i za Osnovni nivo (60 min) i za Srednji nivo (90 min), sa tajmerom, obeležavanjem za proveru, analizom po oblastima i pregledom postupka za svaki zadatak.'
       }
     ]
   },

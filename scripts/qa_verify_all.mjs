@@ -296,8 +296,8 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 14 (malamatura-v14 ili novija verzija)',
-  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 14,
+  'sw.js: CACHE_NAME je >= 15 (malamatura-v15 ili novija verzija)',
+  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 15,
   swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
 );
 
@@ -5986,8 +5986,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v14 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 14,
+    'sw.js: CACHE_NAME je podignut na malamatura-v15 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 15,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -6343,9 +6343,108 @@ section('12. Faza 3 — Test za osnovni nivo (20 zadataka)');
   }
 
   check(
-    `Stres-test generatora testa (${EXAM_RUNS} punih testova = ${totalExamTasks} zadataka): uvek 20 jedinstvenih zadataka, 4 po oblasti (20 različitih tema), 0 uzastopnih iz iste oblasti, 5–8 num i 12–15 mc4`,
+    `Stres-test generatora testa — Osnovni nivo (${EXAM_RUNS} punih testova = ${totalExamTasks} zadataka): uvek 20 jedinstvenih zadataka, 4 po oblasti (20 različitih tema), 0 uzastopnih iz iste oblasti, 5–8 num i 12–15 mc4`,
     totalExamTasks === EXAM_RUNS * 20 && examIssues.length === 0,
     examIssues.slice(0, 8).join('; ')
+  );
+}
+
+// 12.2b Stres-test: 30 punih testova za SREDNJI nivo (600 zadataka)
+{
+  const EXAM_RUNS = 30;
+  const intExamIssues = [];
+  let totalIntExamTasks = 0;
+
+  for (let run = 0; run < EXAM_RUNS; run += 1) {
+    const examTasks = generateFullLevelExam('intermediate');
+    totalIntExamTasks += examTasks.length;
+
+    if (examTasks.length !== 20) {
+      intExamIssues.push(`Srednji test #${run + 1}: dužina=${examTasks.length} (očekivano 20)`);
+      continue;
+    }
+
+    const domainCounts = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, 0]));
+    const topicSet = new Set();
+    const sigSet = new Set();
+    let numCount = 0;
+    let mc4Count = 0;
+    let prevDomain = null;
+
+    for (let i = 0; i < examTasks.length; i += 1) {
+      const task = examTasks[i];
+      const parts = String(task.topicId || '').split(':');
+      const domainId = parts[0];
+      const levelId = parts[1];
+      if (levelId !== 'intermediate') {
+        intExamIssues.push(`Srednji test #${run + 1} zadatak #${i + 1}: pogrešan nivo "${levelId}"`);
+      }
+      if (!domainCounts.has(domainId)) {
+        intExamIssues.push(`Srednji test #${run + 1} zadatak #${i + 1}: nepoznata oblast "${domainId}"`);
+      } else {
+        domainCounts.set(domainId, domainCounts.get(domainId) + 1);
+      }
+
+      if (prevDomain && domainId === prevDomain) {
+        intExamIssues.push(`Srednji test #${run + 1}: dva uzastopna zadatka iz iste oblasti "${domainId}"`);
+      }
+      prevDomain = domainId;
+
+      if (topicSet.has(task.topicId)) {
+        intExamIssues.push(`Srednji test #${run + 1}: ponovljena tema "${task.topicId}"`);
+      }
+      topicSet.add(task.topicId);
+
+      const sig = `${task.topicId}|${task.prompt}|${task.answer?.display || ''}`;
+      if (sigSet.has(sig)) {
+        intExamIssues.push(`Srednji test #${run + 1}: dupliran zadatak "${task.id}"`);
+      }
+      sigSet.add(sig);
+
+      if (task.kind === 'num') numCount += 1;
+      else if (task.kind === 'mc4') mc4Count += 1;
+      else intExamIssues.push(`Srednji test #${run + 1}: nepoznat kind="${task.kind}"`);
+
+      const cyrlPrompt = t(task.prompt || '', 'cyrl');
+      if (!task.prompt || cyrlPrompt.includes('[[') || cyrlPrompt.includes(']]')) {
+        intExamIssues.push(`Srednji test #${run + 1} (${task.id}): neispravan prompt/ćirilica`);
+      }
+    }
+
+    for (const [dId, count] of domainCounts.entries()) {
+      if (count !== 4) {
+        intExamIssues.push(`Srednji test #${run + 1}: oblast "${dId}" ima ${count} zadataka umesto 4`);
+      }
+    }
+
+    if (numCount < 5 || numCount > 9 || mc4Count < 11 || mc4Count > 15 || numCount + mc4Count !== 20) {
+      intExamIssues.push(`Srednji test #${run + 1}: balans num=${numCount}, mc4=${mc4Count} van opsega (5–9 num, 11–15 mc4)`);
+    }
+  }
+
+  // Provera gradeExam i nezavisnog čuvanja examStats.basic vs examStats.intermediate
+  const sampleIntExam = generateFullLevelExam('intermediate');
+  const fullAnswers = {};
+  sampleIntExam.forEach((task, idx) => {
+    fullAnswers[idx] = task.kind === 'mc4' ? task.correctOptionId : String(task.answer?.display ?? '').replace(/\s+/g, '');
+  });
+  const gradedInt = gradeExam(sampleIntExam, fullAnswers);
+  let stDual = createDefaultState();
+  stDual = recordExamResult(stDual, 'basic', { correct: 17, total: 20, scaledPoints: '11,9', durationSec: 1800 });
+  stDual = recordExamResult(stDual, 'intermediate', { correct: 19, total: 20, scaledPoints: '13,3', durationSec: 2700 });
+  const dualOk =
+    gradedInt.correct === 20 &&
+    gradedInt.scaledPoints === '14' &&
+    gradedInt.readinessTier === 'mastered' &&
+    getExamStats(stDual, 'basic').bestCorrect === 17 &&
+    getExamStats(stDual, 'intermediate').bestCorrect === 19 &&
+    getExamStats(stDual, 'basic').attempts === 1 &&
+    getExamStats(stDual, 'intermediate').attempts === 1;
+
+  check(
+    `Stres-test generatora testa — Srednji nivo (${EXAM_RUNS} punih testova = ${totalIntExamTasks} zadataka): 20 jedinstvenih MA.2 zadataka (4 po oblasti, 0 uzastopnih), gradeExam 20/20 i nezavisna statistika basic/intermediate`,
+    totalIntExamTasks === EXAM_RUNS * 20 && intExamIssues.length === 0 && dualOk,
+    intExamIssues.length ? intExamIssues.slice(0, 8).join('; ') : `dualOk=${dualOk}, graded=${gradedInt.correct}/${gradedInt.total}`
   );
 }
 

@@ -23,14 +23,29 @@ import {
   buildTaskVisualNode
 } from './practice-ui.js';
 
-const EXAM_LEVEL_ID = 'basic';
-const EXAM_COUNTDOWN_SECONDS = 60 * 60; // 60 min
+const DEFAULT_EXAM_LEVEL_ID = 'basic';
 const LOW_TIME_THRESHOLD_SECONDS = 10 * 60; // 10 min
 
 const MC_LETTERS_LATN = ['A', 'B', 'V', 'G'];
 const MC_LETTERS_CYRL = ['А', 'Б', 'В', 'Г'];
 
 const DOMAIN_MAP = new Map(DOMAINS.map((d) => [d.id, d]));
+
+function getExamCopy(levelId = DEFAULT_EXAM_LEVEL_ID) {
+  return UI_STRINGS.exam.byLevel?.[levelId] || UI_STRINGS.exam.byLevel?.basic || UI_STRINGS.exam;
+}
+
+function getCountdownSeconds(levelId = DEFAULT_EXAM_LEVEL_ID) {
+  const copy = getExamCopy(levelId);
+  const mins = Number(copy.countdownMinutes) || (levelId === 'intermediate' ? 90 : 60);
+  return mins * 60;
+}
+
+function getLevelSteps(levelId = DEFAULT_EXAM_LEVEL_ID) {
+  if (levelId === 'intermediate') return 2;
+  if (levelId === 'advanced') return 3;
+  return 1;
+}
 
 function h(tag, className = '', attrs = {}) {
   const node = document.createElement(tag);
@@ -94,7 +109,7 @@ function appendProtectedUnit(parent, unit, script) {
 }
 
 /**
- * Kreira kontroler za modalni Test za osnovni nivo (20 zadataka).
+ * Kreira kontroler za modalne testove od 20 zadataka (osnovni i srednji nivo).
  */
 export function createExamController(callbacks) {
   const {
@@ -137,14 +152,14 @@ export function createExamController(callbacks) {
   function getDisplayedSeconds() {
     if (!session) return 0;
     if (session.timerMode === 'countdown') {
-      return Math.max(0, EXAM_COUNTDOWN_SECONDS - session.elapsedSec);
+      return Math.max(0, getCountdownSeconds(session.levelId) - session.elapsedSec);
     }
     return session.elapsedSec;
   }
 
   function isLowTime() {
     if (!session || session.timerMode !== 'countdown' || session.timeExpired) return false;
-    const rem = EXAM_COUNTDOWN_SECONDS - session.elapsedSec;
+    const rem = getCountdownSeconds(session.levelId) - session.elapsedSec;
     return rem > 0 && rem < LOW_TIME_THRESHOLD_SECONDS;
   }
 
@@ -174,13 +189,15 @@ export function createExamController(callbacks) {
       }
 
       session.elapsedSec += 1;
+      const limitSec = getCountdownSeconds(session.levelId);
 
-      if (session.timerMode === 'countdown' && session.elapsedSec >= EXAM_COUNTDOWN_SECONDS) {
-        session.elapsedSec = EXAM_COUNTDOWN_SECONDS;
+      if (session.timerMode === 'countdown' && session.elapsedSec >= limitSec) {
+        session.elapsedSec = limitSec;
         session.timeExpired = true;
         stopTimer();
         render({ preserveScroll: true });
-        onAnnounce(t(UI_STRINGS.exam.timeUpNotice, getState().script));
+        const levelCopy = getExamCopy(session.levelId);
+        onAnnounce(t(levelCopy.timeUpNotice || UI_STRINGS.exam.timeUpNotice, getState().script));
         return;
       }
 
@@ -250,16 +267,17 @@ export function createExamController(callbacks) {
     }
   }
 
-  function openBasicExam(sourceEl = null) {
-    if (!isFullLevelExamReady(EXAM_LEVEL_ID)) return;
+  function openExam(levelId = DEFAULT_EXAM_LEVEL_ID, sourceEl = null) {
+    const targetLevel = typeof levelId === 'string' && levelId ? levelId : DEFAULT_EXAM_LEVEL_ID;
+    if (!isFullLevelExamReady(targetLevel)) return;
 
     stopTimer();
 
     triggerEl = sourceEl || document.activeElement;
-    triggerSelector = '[data-open-basic-exam]';
+    triggerSelector = `[data-open-exam="${targetLevel}"]`;
 
     session = {
-      levelId: EXAM_LEVEL_ID,
+      levelId: targetLevel,
       phase: 'intro',
       timerMode: 'countdown',
       tasks: [],
@@ -287,7 +305,16 @@ export function createExamController(callbacks) {
     }
 
     render({ focusTarget: 'start-btn' });
-    onAnnounce(t(UI_STRINGS.exam.dialogLabel, getState().script));
+    const levelCopy = getExamCopy(targetLevel);
+    onAnnounce(t(levelCopy.dialogLabel || UI_STRINGS.exam.dialogLabel, getState().script));
+  }
+
+  function openBasicExam(sourceEl = null) {
+    openExam('basic', sourceEl);
+  }
+
+  function openIntermediateExam(sourceEl = null) {
+    openExam('intermediate', sourceEl);
   }
 
   function startActiveExam(timerModeOverride = null) {
@@ -547,18 +574,19 @@ export function createExamController(callbacks) {
    */
   function buildHeader(script) {
     const isSticky = session.phase === 'active';
+    const levelCopy = getExamCopy(session.levelId);
     const header = h('header', `practice-header exam-header${isSticky ? ' exam-header--sticky' : ''}`);
     const topRow = h('div', 'practice-header-top exam-header-top');
 
     const metaWrap = h('div', 'practice-header-meta');
     const codeBadge = h('span', 'practice-code-badge');
     codeBadge.append(
-      createLevelStepsIcon(1, 'level-steps-svg'),
-      document.createTextNode(t(UI_STRINGS.exam.codeBadge, script))
+      createLevelStepsIcon(getLevelSteps(session.levelId), 'level-steps-svg'),
+      document.createTextNode(t(levelCopy.codeBadge || UI_STRINGS.exam.codeBadge, script))
     );
 
     const title = h('h2', 'practice-title', { id: 'exam-dialog-title' });
-    title.textContent = t(UI_STRINGS.exam.title, script);
+    title.textContent = t(levelCopy.title || UI_STRINGS.exam.title, script);
     metaWrap.append(codeBadge, title);
 
     const rightControls = h('div', 'practice-header-controls exam-header-controls');
@@ -651,7 +679,7 @@ export function createExamController(callbacks) {
     const closeBtn = h('button', 'practice-close-btn', {
       type: 'button',
       'data-exam-close': 'true',
-      'aria-label': t(UI_STRINGS.exam.closeAria, script)
+      'aria-label': t(levelCopy.closeAria || UI_STRINGS.exam.closeAria, script)
     });
     closeBtn.append(
       createUiIcon('close', 'ui-svg'),
@@ -695,10 +723,10 @@ export function createExamController(callbacks) {
       header.appendChild(exitBox);
     }
 
-    // Tiha napomena ako je vreme od 60 min isteklo
+    // Tiha napomena ako je vreme isteklo
     if (session.phase === 'active' && session.timeExpired) {
       const timeUpBar = h('div', 'exam-timeup-banner', { role: 'status', 'aria-live': 'polite' });
-      timeUpBar.textContent = t(UI_STRINGS.exam.timeUpNotice, script);
+      timeUpBar.textContent = t(levelCopy.timeUpNotice || UI_STRINGS.exam.timeUpNotice, script);
       header.appendChild(timeUpBar);
     } else if (session.phase === 'active' && session.paused) {
       const pauseBar = h('div', 'exam-paused-banner', { role: 'status', 'aria-live': 'polite' });
@@ -715,6 +743,7 @@ export function createExamController(callbacks) {
   function buildIntroBody(script) {
     const body = h('div', 'practice-body exam-intro-body');
     const examStats = getExamStats(getState(), session.levelId);
+    const levelCopy = getExamCopy(session.levelId);
 
     // Pregled strukture + najbolji rezultat
     const summaryStrip = h('div', 'exam-intro-overview');
@@ -750,8 +779,8 @@ export function createExamController(callbacks) {
     const modes = [
       {
         id: 'countdown',
-        title: UI_STRINGS.exam.timer60Title,
-        desc: UI_STRINGS.exam.timer60Desc
+        title: levelCopy.timerTitle || UI_STRINGS.exam.timer60Title,
+        desc: levelCopy.timerDesc || UI_STRINGS.exam.timer60Desc
       },
       {
         id: 'stopwatch',
@@ -1167,7 +1196,8 @@ export function createExamController(callbacks) {
     });
 
     const title = h('h4', 'exam-submit-confirm-title', { id: 'exam-submit-confirm-title' });
-    title.textContent = t(UI_STRINGS.exam.submitConfirmTitle, script);
+    const levelCopy = getExamCopy(session.levelId);
+    title.textContent = t(levelCopy.submitConfirmTitle || UI_STRINGS.exam.submitConfirmTitle, script);
 
     const pills = h('div', 'exam-submit-summary-pills');
 
@@ -1226,6 +1256,7 @@ export function createExamController(callbacks) {
     const body = h('div', 'practice-body exam-results-body');
     const graded = session.graded;
     if (!graded) return body;
+    const levelCopy = getExamCopy(session.levelId);
 
     const tone =
       graded.readinessTier === 'mastered' || graded.readinessTier === 'good'
@@ -1248,7 +1279,7 @@ export function createExamController(callbacks) {
 
     const copy = h('div', 'exam-results-copy');
     const title = h('h3', 'exam-results-title', { tabindex: '-1' });
-    title.textContent = t(UI_STRINGS.exam.resultsTitle, script);
+    title.textContent = t(levelCopy.resultsTitle || UI_STRINGS.exam.resultsTitle, script);
 
     const elapsed = h('p', 'exam-results-elapsed');
     elapsed.append(
@@ -1256,14 +1287,15 @@ export function createExamController(callbacks) {
       document.createTextNode(`${t(UI_STRINGS.exam.elapsedLabel, script)} ${formatClock(session.elapsedSec)}`)
     );
 
+    const msgMap = levelCopy.readinessMessages || UI_STRINGS.exam.readinessMessages;
     const msg = h('p', 'exam-results-msg');
     msg.textContent = t(
-      UI_STRINGS.exam.readinessMessages[graded.readinessTier] || UI_STRINGS.exam.readinessMessages.needs_work,
+      msgMap[graded.readinessTier] || msgMap.needs_work,
       script
     );
 
     const scalingNote = h('p', 'exam-scaling-note');
-    scalingNote.textContent = t(UI_STRINGS.exam.scalingNote, script);
+    scalingNote.textContent = t(levelCopy.scalingNote || UI_STRINGS.exam.scalingNote, script);
 
     copy.append(title, elapsed, msg, scalingNote);
     hero.append(stamp, copy);
@@ -1291,9 +1323,10 @@ export function createExamController(callbacks) {
       );
       jumpBtn.addEventListener('click', () => {
         const targetId = graded.weakestDomainId;
+        const targetLevelId = session.levelId;
         close({ restoreFocus: false });
         if (typeof onJumpToDomain === 'function') {
-          onJumpToDomain(targetId);
+          onJumpToDomain(targetId, targetLevelId);
         }
       });
       domainHead.appendChild(jumpBtn);
@@ -1807,7 +1840,9 @@ export function createExamController(callbacks) {
   }
 
   return {
+    openExam,
     openBasicExam,
+    openIntermediateExam,
     close,
     isOpen,
     syncScript

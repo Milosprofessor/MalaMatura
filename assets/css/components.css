@@ -2988,7 +2988,31 @@ body.practice-modal-open {
 
 /* ---------- 9b. Test za osnovni nivo (Faza 3 — Ispitni list i modal) ---------- */
 
-/* Kompaktna ispitni-list kartica na vrhu scene kurikuluma */
+/* Kompaktna ispitni-list kartica (i mreža za više testova) na vrhu scene kurikuluma */
+.exam-banners-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.exam-banners-grid .exam-banner-card {
+  margin-bottom: 0;
+  height: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.exam-banners-grid .exam-banner-copy {
+  flex: 1 1 auto;
+}
+
+.exam-banners-grid .exam-banner-cta {
+  justify-content: flex-start;
+  padding-top: 0.25rem;
+}
+
 .exam-banner-card {
   display: flex;
   flex-wrap: wrap;
@@ -3002,6 +3026,10 @@ body.practice-modal-open {
   border-top: 6px solid var(--lvl-basic-border);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-hard);
+}
+
+.exam-banner-card[data-level="intermediate"] {
+  border-top-color: var(--lvl-inter-border);
 }
 
 .exam-banner-copy {
@@ -3031,6 +3059,12 @@ body.practice-modal-open {
   background: var(--lvl-basic-bg);
   border: 1.5px solid var(--lvl-basic-border);
   color: var(--lvl-basic-text);
+}
+
+.exam-banner-card[data-level="intermediate"] .exam-banner-code {
+  background: var(--lvl-inter-bg);
+  border-color: var(--lvl-inter-border);
+  color: var(--lvl-inter-text);
 }
 
 .exam-banner-code .level-steps-svg {
@@ -3080,13 +3114,29 @@ body.practice-modal-open {
   white-space: nowrap;
 }
 
-/* Faza 3 — Putokaz pečat i direktno dugme */
+/* Faza 3 — Putokaz pečati i direktna dugmad za testove */
 .phase-card-footer {
   margin-top: auto;
   padding-top: 0.65rem;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+}
+
+.phase-exam-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.exam-sheet[data-level="intermediate"] {
+  border-top-color: var(--lvl-inter-border);
+}
+
+.exam-sheet[data-level="intermediate"] .practice-code-badge {
+  background: var(--lvl-inter-bg);
+  border-color: var(--lvl-inter-border);
+  color: var(--lvl-inter-text);
 }
 
 .phase-exam-stamp {

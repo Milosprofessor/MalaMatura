@@ -467,27 +467,29 @@ export function renderCurriculumStage(state, stats) {
 }
 
 /**
- * Gradi kompaktnu, taktilnu ispitni-list karticu „Test za osnovni nivo (20 zadataka)“.
+ * Gradi kompaktnu, taktilnu ispitni-list karticu za pun test (20 zadataka) zadatog nivoa.
  */
-function buildBasicExamBanner(state) {
-  if (!isFullLevelExamReady('basic')) return null;
+function buildLevelExamBanner(state, levelId = 'basic') {
+  if (!isFullLevelExamReady(levelId)) return null;
 
   const script = state.script;
-  const examStats = getExamStats(state, 'basic');
+  const copy = UI_STRINGS.exam.byLevel?.[levelId] || UI_STRINGS.exam;
+  const examStats = getExamStats(state, levelId);
   const hasAttempts = examStats.attempts > 0;
+  const levelSteps = levelId === 'intermediate' ? 2 : levelId === 'advanced' ? 3 : 1;
 
   const card = h('aside', 'exam-banner-card', {
-    'data-level': 'basic',
-    'aria-label': t(UI_STRINGS.exam.bannerTitle, script)
+    'data-level': levelId,
+    'aria-label': t(copy.bannerTitle || UI_STRINGS.exam.bannerTitle, script)
   });
 
-  const copy = h('div', 'exam-banner-copy');
+  const copyWrap = h('div', 'exam-banner-copy');
 
   const topMeta = h('div', 'exam-banner-meta');
   const codeBadge = h('span', 'exam-banner-code');
   codeBadge.append(
-    createLevelStepsIcon(1, 'level-steps-svg'),
-    document.createTextNode(t(UI_STRINGS.exam.codeBadge, script))
+    createLevelStepsIcon(levelSteps, 'level-steps-svg'),
+    document.createTextNode(t(copy.codeBadge || UI_STRINGS.exam.codeBadge, script))
   );
 
   const stamp = h(
@@ -498,23 +500,29 @@ function buildBasicExamBanner(state) {
     const bestPts = formatScaledExamPoints(examStats.bestCorrect);
     stamp.textContent = `${t(UI_STRINGS.exam.bannerBestPrefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts}/14)`;
   } else {
-    stamp.textContent = t(UI_STRINGS.exam.bannerNewStamp, script);
+    stamp.textContent = t(copy.bannerNewStamp || UI_STRINGS.exam.bannerNewStamp, script);
   }
   topMeta.append(codeBadge, stamp);
 
   const title = h('h3', 'exam-banner-title');
-  title.textContent = t(UI_STRINGS.exam.bannerTitle, script);
+  title.textContent = t(copy.bannerTitle || UI_STRINGS.exam.bannerTitle, script);
 
   const desc = h('p', 'exam-banner-desc');
-  desc.textContent = t(UI_STRINGS.exam.bannerDesc, script);
+  desc.textContent = t(copy.bannerDesc || UI_STRINGS.exam.bannerDesc, script);
 
-  copy.append(topMeta, title, desc);
+  copyWrap.append(topMeta, title, desc);
 
   const ctaWrap = h('div', 'exam-banner-cta');
-  const openBtn = h('button', 'btn btn-primary exam-banner-btn', {
+  const btnAttrs = {
     type: 'button',
-    'data-open-basic-exam': 'true'
-  });
+    'data-open-exam': levelId
+  };
+  if (levelId === 'basic') {
+    btnAttrs['data-open-basic-exam'] = 'true';
+  } else if (levelId === 'intermediate') {
+    btnAttrs['data-open-intermediate-exam'] = 'true';
+  }
+  const openBtn = h('button', 'btn btn-primary exam-banner-btn', btnAttrs);
   openBtn.append(
     createUiIcon('play', 'ui-svg'),
     document.createTextNode(
@@ -523,8 +531,22 @@ function buildBasicExamBanner(state) {
   );
   ctaWrap.appendChild(openBtn);
 
-  card.append(copy, ctaWrap);
+  card.append(copyWrap, ctaWrap);
   return card;
+}
+
+function buildExamBannersSection(state) {
+  const readyLevels = ['basic', 'intermediate'].filter((lvl) => isFullLevelExamReady(lvl));
+  if (readyLevels.length === 0) return null;
+  if (readyLevels.length === 1) {
+    return buildLevelExamBanner(state, readyLevels[0]);
+  }
+  const grid = h('div', 'exam-banners-grid');
+  for (const lvl of readyLevels) {
+    const card = buildLevelExamBanner(state, lvl);
+    if (card) grid.appendChild(card);
+  }
+  return grid;
 }
 
 function renderByDomains(stage, state, stats) {
@@ -532,10 +554,10 @@ function renderByDomains(stage, state, stats) {
   const hasSearchQuery = state.searchQuery.trim().length > 0;
   const hasActiveFilter = state.statusFilter !== 'all' || hasSearchQuery;
 
-  // Ispitni-list kartica „Test za osnovni nivo (20 zadataka)“ na vrhu scene
-  const examBanner = buildBasicExamBanner(state);
-  if (examBanner) {
-    stage.appendChild(examBanner);
+  // Ispitni-list kartice (Osnovni i Srednji test od po 20 zadataka) na vrhu scene
+  const examBanners = buildExamBannersSection(state);
+  if (examBanners) {
+    stage.appendChild(examBanners);
   }
 
   // 5 indeks-kartica oblasti na vrhu
@@ -791,9 +813,9 @@ function renderByLevels(stage, state, stats) {
   banner.append(bannerCopy, bStat);
   stage.appendChild(banner);
 
-  // Ispitni-list kartica iznad oblasti kada je aktivan Osnovni nivo
-  if (activeLevelObj.id === 'basic') {
-    const examBanner = buildBasicExamBanner(state);
+  // Ispitni-list kartica iznad oblasti kada je izabrani nivo spreman za pun test (basic / intermediate)
+  if (isFullLevelExamReady(activeLevelObj.id)) {
+    const examBanner = buildLevelExamBanner(state, activeLevelObj.id);
     if (examBanner) {
       stage.appendChild(examBanner);
     }
@@ -866,8 +888,7 @@ export function renderRoadmapSection(state) {
   const intro = h('p', 'roadmap-intro');
   intro.textContent = t(UI_STRINGS.roadmap.intro, script);
 
-  const examStats = getExamStats(state, 'basic');
-  const examReady = isFullLevelExamReady('basic');
+  const readyExamLevels = ['basic', 'intermediate'].filter((lvl) => isFullLevelExamReady(lvl));
 
   const grid = h('div', 'roadmap-grid');
   for (const phase of UI_STRINGS.roadmap.phases) {
@@ -886,31 +907,47 @@ export function renderRoadmapSection(state) {
 
     card.append(top, title, text);
 
-    if (phase.code === 'FAZA 3' && examReady) {
+    if (phase.code === 'FAZA 3' && readyExamLevels.length > 0) {
       const footer = h('div', 'phase-card-footer');
 
-      if (examStats.attempts > 0) {
-        const isPassed = examStats.bestCorrect >= 16;
-        const stamp = h(
-          'span',
-          `phase-exam-stamp${isPassed ? ' phase-exam-stamp--passed' : ''}`
-        );
-        const prefix = isPassed
-          ? UI_STRINGS.exam.roadmapPassedPrefix
-          : UI_STRINGS.exam.roadmapBestPrefix;
-        stamp.textContent = `${t(prefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal}${isPassed ? ' ✓' : ''}`;
-        footer.appendChild(stamp);
+      for (const lvlId of readyExamLevels) {
+        const lvlStats = getExamStats(state, lvlId);
+        if (lvlStats.attempts > 0) {
+          const isPassed = lvlStats.bestCorrect >= 16;
+          const stamp = h(
+            'span',
+            `phase-exam-stamp${isPassed ? ' phase-exam-stamp--passed' : ''}`
+          );
+          const lvlTag = lvlId === 'intermediate' ? 'MA.2' : 'MA.1';
+          const prefix = isPassed
+            ? UI_STRINGS.exam.roadmapPassedPrefix
+            : UI_STRINGS.exam.roadmapBestPrefix;
+          stamp.textContent = `${lvlTag} · ${t(prefix, script)} ${lvlStats.bestCorrect} / ${lvlStats.bestTotal}${isPassed ? ' ✓' : ''}`;
+          footer.appendChild(stamp);
+        }
       }
 
-      const examBtn = h('button', 'btn btn-primary phase-exam-btn', {
-        type: 'button',
-        'data-open-basic-exam': 'true'
-      });
-      examBtn.append(
-        createUiIcon('play', 'ui-svg'),
-        document.createTextNode(t(UI_STRINGS.exam.roadmapCta, script))
-      );
-      footer.appendChild(examBtn);
+      const actionsWrap = h('div', 'phase-exam-actions');
+      for (const lvlId of readyExamLevels) {
+        const copy = UI_STRINGS.exam.byLevel?.[lvlId] || UI_STRINGS.exam;
+        const btnAttrs = {
+          type: 'button',
+          'data-open-exam': lvlId
+        };
+        if (lvlId === 'basic') btnAttrs['data-open-basic-exam'] = 'true';
+        if (lvlId === 'intermediate') btnAttrs['data-open-intermediate-exam'] = 'true';
+        const examBtn = h(
+          'button',
+          `btn ${lvlId === 'intermediate' ? 'btn-primary' : 'btn-secondary'} phase-exam-btn`,
+          btnAttrs
+        );
+        examBtn.append(
+          createUiIcon('play', 'ui-svg'),
+          document.createTextNode(t(copy.roadmapCta || UI_STRINGS.exam.roadmapCta, script))
+        );
+        actionsWrap.appendChild(examBtn);
+      }
+      footer.appendChild(actionsWrap);
 
       card.appendChild(footer);
     }
