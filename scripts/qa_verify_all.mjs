@@ -296,10 +296,40 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 15 (malamatura-v15 ili novija verzija)',
-  Boolean(swCacheHeaderMatch) && swCacheHeaderVersion >= 15,
-  swCacheHeaderMatch ? `Pronađeno: malamatura-v${swCacheHeaderVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
+  'sw.js: CACHE_NAME je >= 16 (malamatura-v16 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  Boolean(swCacheHeaderMatch) &&
+    swCacheHeaderVersion >= 16 &&
+    /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
+  swCacheHeaderMatch
+    ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
+    : 'CACHE_NAME nije pronađen u očekivanom formatu'
 );
+
+// Provera CSS custom varijabli (0 nedefinisanih var(--...) tokena)
+{
+  const cssFiles = ['assets/css/tokens.css', 'assets/css/base.css', 'assets/css/components.css'];
+  const definedCssVars = new Set();
+  const undefinedCssVars = [];
+  for (const cf of cssFiles) {
+    const cssText = readText(cf).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of cssText.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+      definedCssVars.add(m[1]);
+    }
+  }
+  for (const cf of cssFiles) {
+    const cssText = readText(cf).replace(/\/\*[\s\S]*?\*\//g, '');
+    for (const m of cssText.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) {
+      if (!definedCssVars.has(m[1])) {
+        undefinedCssVars.push(`${cf}: ${m[1]}`);
+      }
+    }
+  }
+  check(
+    `CSS integritet (tokens.css, base.css, components.css): 0 nedefinisanih var(--...) promenljivih (${definedCssVars.size} definisanih tokena)`,
+    undefinedCssVars.length === 0,
+    undefinedCssVars.slice(0, 8).join('; ')
+  );
+}
 
 // Provera ES modul import/export putanja u assets/js/ i data/
 const importRegex = /(?:^|\n)\s*(?:import|export)\s+(?:[\s\S]*?\s+from\s+)?['"]([^'"]+)['"]/g;
@@ -5986,8 +6016,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v15 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 15,
+    'sw.js: CACHE_NAME je podignut na malamatura-v16 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 16,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -7457,6 +7487,10 @@ check(
       if ((m.n - 2) * 180 !== m.sum) oracleViolations.push(`${task.id}: zbir uglova mnogougla`);
     } else if (task.archetype === 'GEO-S3-2') {
       if ((m.n * (m.n - 3)) / 2 !== m.totalDiag) oracleViolations.push(`${task.id}: dijagonale`);
+      const allS32Text = [task.prompt, ...(task.steps || [])].join(' ');
+      if (/(?:^|[^\d])(?:2|3|4)\]\]\s+dijagonala\b/i.test(allS32Text)) {
+        oracleViolations.push(`${task.id}: pogrešan padež za 2/3/4 dijagonale (${allS32Text})`);
+      }
     } else if (task.archetype === 'GEO-S3-3') {
       if (m.n * m.ext !== 360 || m.intr + m.ext !== 180) oracleViolations.push(`${task.id}: pravilni mnogougao`);
     } else if (task.archetype === 'GEO-S4-1') {

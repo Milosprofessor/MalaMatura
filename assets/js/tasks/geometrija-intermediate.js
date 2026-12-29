@@ -1197,7 +1197,7 @@ function genGEOS3_2() {
         unit: ''
       },
       steps: [
-        `Broj stranica je [[n = ${n}]], pa iz svakog temena polazi [[${n} − 3 = ${n - 3}]] dijagonala.`,
+        `Broj stranica je [[n = ${n}]], pa iz svakog temena polazi [[${n} − 3 = ${n - 3}]] ${pluralSr(n - 3, 'dijagonala', 'dijagonale', 'dijagonala')}.`,
         `Ukupan broj dijagonala je [[D = (${n} · ${n - 3}) / 2 = ${totalDiag}]].`
       ],
       visual: null,

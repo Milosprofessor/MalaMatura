@@ -1,4 +1,4 @@
-const CACHE_NAME = 'malamatura-v15';
+const CACHE_NAME = 'malamatura-v16';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -63,18 +63,20 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-          }
-          return response;
+    fetch(request)
+      .then((response) => {
+        if (response && response.status === 200 && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      })
+      .catch(() =>
+        caches.match(request).then((cached) => {
+          if (cached) return cached;
+          if (request.mode === 'navigate') return caches.match('./index.html');
+          return undefined;
         })
-        .catch(() => cached || (request.mode === 'navigate' ? caches.match('./index.html') : undefined));
-
-      return cached || networkFetch;
-    })
+      )
   );
 });
