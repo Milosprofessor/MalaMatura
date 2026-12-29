@@ -1342,11 +1342,894 @@ function buildFloorplanSvg(visual, script, showSolution) {
 }
 
 /* ============================================================================
+ * 5. ČETVOROUGLOVI SA VISINOM I DIJAGONALAMA (meas-quad — MA.2.4)
+ * ============================================================================ */
+
+function drawSolutionSeal(svg, width, text, y = 24) {
+  if (!text) return;
+  drawBadge(svg, width - 14, y, `✓ ${text}`, {
+    fill: PALETTE.greenSoft,
+    stroke: PALETTE.green,
+    textColor: PALETTE.greenDark,
+    size: 12.5,
+    padX: 9,
+    height: 24,
+    align: 'right',
+    strokeWidth: 1.8
+  });
+}
+
+function buildQuadSvg(visual, script, showSolution) {
+  const mode = visual.mode || 'parallelogram';
+  const width = 420;
+  const height = 240;
+  const baseAria = t(UI_STRINGS.practice.measurementVisualAria, script);
+  const svg = createMeasSvg(width, height, `${baseAria}: ${t('četvorougao sa dimenzijama', script)}.`);
+
+  if (mode === 'parallelogram') {
+    const A = { x: 88, y: 186 };
+    const B = { x: 298, y: 186 };
+    const C = { x: 344, y: 64 };
+    const D = { x: 134, y: 64 };
+    const Hfoot = { x: D.x, y: A.y };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}`,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.55,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+    // Visina h_a
+    svg.appendChild(
+      svgEl('line', {
+        x1: D.x,
+        y1: D.y,
+        x2: Hfoot.x,
+        y2: Hfoot.y,
+        stroke: PALETTE.red,
+        'stroke-width': 2.2,
+        'stroke-dasharray': '6 4'
+      })
+    );
+    drawRightAngleArcWithDot(svg, Hfoot.x, Hfoot.y, 17, 0, 90);
+
+    if (visual.aLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 22, visual.aLabel, { size: 13.5 });
+    if (visual.bLabel) drawLabel(svg, (B.x + C.x) / 2 + 26, (B.y + C.y) / 2, visual.bLabel, { size: 13, fill: PALETTE.inkMuted });
+    if (visual.hLabel) drawLabel(svg, D.x + 28, (D.y + Hfoot.y) / 2, visual.hLabel, { size: 13.5, fill: PALETTE.redDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'rhombus-height') {
+    const A = { x: 96, y: 186 };
+    const B = { x: 266, y: 186 };
+    const C = { x: 322, y: 66 };
+    const D = { x: 152, y: 66 };
+    const Hfoot = { x: D.x, y: A.y };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}`,
+        fill: PALETTE.greenSoft,
+        'fill-opacity': 0.55,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+    svg.appendChild(
+      svgEl('line', {
+        x1: D.x,
+        y1: D.y,
+        x2: Hfoot.x,
+        y2: Hfoot.y,
+        stroke: PALETTE.red,
+        'stroke-width': 2.2,
+        'stroke-dasharray': '6 4'
+      })
+    );
+    drawRightAngleArcWithDot(svg, Hfoot.x, Hfoot.y, 17, 0, 90);
+    if (visual.aLabel) drawBadge(svg, 98, 30, visual.aLabel, { fill: PALETTE.paperTint, stroke: PALETTE.ink, size: 12.5 });
+    if (visual.hLabel) drawLabel(svg, D.x + 28, (D.y + Hfoot.y) / 2, `h = ${visual.hLabel}`, { size: 13.5, fill: PALETTE.redDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'rhombus' || mode === 'deltoid') {
+    const cx = 210;
+    const cy = mode === 'deltoid' ? 104 : 124;
+    const top = { x: cx, y: 38 };
+    const bottom = { x: cx, y: 206 };
+    const left = { x: cx - 108, y: cy };
+    const right = { x: cx + 108, y: cy };
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${top.x},${top.y} ${right.x},${right.y} ${bottom.x},${bottom.y} ${left.x},${left.y}`,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.5,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+    // Dijagonale
+    svg.appendChild(svgEl('line', { x1: left.x, y1: left.y, x2: right.x, y2: right.y, stroke: PALETTE.red, 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
+    svg.appendChild(svgEl('line', { x1: top.x, y1: top.y, x2: bottom.x, y2: bottom.y, stroke: PALETTE.green, 'stroke-width': 2, 'stroke-dasharray': '6 4' }));
+    drawRightAngleArcWithDot(svg, cx, cy, 16, 0, 90);
+
+    if (visual.d1Label) {
+      drawBadge(svg, 84, 30, visual.d1Label, { fill: PALETTE.redSoft, stroke: PALETTE.red, textColor: PALETTE.redDark, size: 12 });
+    }
+    if (visual.d2Label) {
+      drawBadge(svg, 84, 60, visual.d2Label, { fill: PALETTE.greenSoft, stroke: PALETTE.green, textColor: PALETTE.greenDark, size: 12 });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  // trapezoid / trapezoid-midline / trapezoid-iso
+  const A = { x: 76, y: 188 };
+  const B = { x: 344, y: 188 };
+  const C = { x: 288, y: 66 };
+  const D = { x: 132, y: 66 };
+  const Hfoot = { x: D.x, y: A.y };
+
+  svg.appendChild(
+    svgEl('polygon', {
+      points: `${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y} ${D.x},${D.y}`,
+      fill: PALETTE.ochreSoft,
+      'fill-opacity': 0.5,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4,
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  // Visina h
+  svg.appendChild(
+    svgEl('line', {
+      x1: D.x,
+      y1: D.y,
+      x2: Hfoot.x,
+      y2: Hfoot.y,
+      stroke: PALETTE.red,
+      'stroke-width': 2.1,
+      'stroke-dasharray': '6 4'
+    })
+  );
+  drawRightAngleArcWithDot(svg, Hfoot.x, Hfoot.y, 16, 0, 90);
+
+  if (mode === 'trapezoid-midline') {
+    const M1 = { x: (A.x + D.x) / 2, y: (A.y + D.y) / 2 };
+    const M2 = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+    svg.appendChild(svgEl('line', { x1: f(M1.x), y1: f(M1.y), x2: f(M2.x), y2: f(M2.y), stroke: PALETTE.green, 'stroke-width': 2.6 }));
+    if (visual.mLabel) {
+      drawBadge(svg, (M1.x + M2.x) / 2 + 24, M1.y - 16, visual.mLabel, {
+        fill: PALETTE.greenSoft,
+        stroke: PALETTE.green,
+        textColor: PALETTE.greenDark,
+        size: 12.5
+      });
+    }
+  } else {
+    if (visual.aLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 22, visual.aLabel, { size: 13.5 });
+    if (visual.bLabel) {
+      drawLabel(svg, (C.x + D.x) / 2, D.y - 16, visual.bLabel, {
+        size: 13.5,
+        fill: visual.bLabel.includes('?') ? PALETTE.redDark : PALETTE.ink
+      });
+    }
+  }
+
+  if (visual.cLabel) {
+    drawLabel(svg, (B.x + C.x) / 2 + 26, (B.y + C.y) / 2, visual.cLabel, { size: 13 });
+    drawLabel(svg, (A.x + D.x) / 2 - 26, (A.y + D.y) / 2, visual.cLabel, { size: 13 });
+  }
+  if (visual.hLabel) {
+    drawLabel(svg, D.x + 28, (D.y + Hfoot.y) / 2 + 12, visual.hLabel, {
+      size: 13,
+      fill: PALETTE.redDark
+    });
+  }
+  if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+  return svg;
+}
+
+/* ============================================================================
+ * 6. KRUG, KRUŽNI LUK / ISEČAK I KRUŽNI PRSTEN (meas-circle — MA.2.4)
+ * ============================================================================ */
+
+function buildCircleSvg(visual, script, showSolution) {
+  const mode = visual.mode || 'circle';
+  const width = 420;
+  const height = 240;
+  const baseAria = t(UI_STRINGS.practice.measurementVisualAria, script);
+  const svg = createMeasSvg(width, height, `${baseAria}: ${t('krug i delovi kruga', script)}.`);
+
+  const cx = 210;
+  const cy = 128;
+
+  if (mode === 'circle') {
+    const r = 78;
+    svg.appendChild(
+      svgEl('circle', {
+        cx,
+        cy,
+        r,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.45,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4
+      })
+    );
+    if (visual.showDiameter) {
+      svg.appendChild(svgEl('line', { x1: cx - r, y1: cy, x2: cx + r, y2: cy, stroke: PALETTE.red, 'stroke-width': 2.4 }));
+      svg.appendChild(svgEl('circle', { cx, cy, r: 3.8, fill: PALETTE.ink }));
+      drawBadge(svg, cx, cy - 20, visual.dimLabel || 'd', {
+        fill: PALETTE.paper,
+        stroke: PALETTE.red,
+        textColor: PALETTE.redDark,
+        size: 13
+      });
+    } else {
+      svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: cx + r, y2: cy, stroke: PALETTE.red, 'stroke-width': 2.4 }));
+      svg.appendChild(svgEl('circle', { cx, cy, r: 3.8, fill: PALETTE.ink }));
+      drawLabel(svg, cx - 12, cy + 4, 'O', { size: 12.5 });
+      drawBadge(svg, cx + r / 2, cy - 20, visual.dimLabel || 'r', {
+        fill: PALETTE.paper,
+        stroke: PALETTE.red,
+        textColor: PALETTE.redDark,
+        size: 13
+      });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'sector') {
+    const r = 80;
+    const alpha = Math.max(20, Math.min(180, Number(visual.alphaDeg) || 60));
+    const startDeg = 15;
+    const endDeg = startDeg + alpha;
+    const p1 = pointAt(cx, cy, r, startDeg);
+    const p2 = pointAt(cx, cy, r, endDeg);
+
+    // Ceo krug blago iscrtkan
+    svg.appendChild(
+      svgEl('circle', {
+        cx,
+        cy,
+        r,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.3,
+        stroke: PALETTE.inkSoft,
+        'stroke-width': 1.6,
+        'stroke-dasharray': '5 4'
+      })
+    );
+
+    // Osenčeni kružni isečak
+    drawAngleSector(svg, cx, cy, r, startDeg, endDeg, {
+      fill: visual.highlightArc ? PALETTE.ochreSoft : PALETTE.greenSoft,
+      fillOpacity: visual.highlightArc ? 0.45 : 0.8,
+      stroke: visual.highlightArc ? PALETTE.red : PALETTE.green,
+      strokeWidth: visual.highlightArc ? 3.8 : 2.6
+    });
+    // Poluprečnici
+    svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: f(p1.x), y2: f(p1.y), stroke: PALETTE.ink, 'stroke-width': 2.2 }));
+    svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: f(p2.x), y2: f(p2.y), stroke: PALETTE.ink, 'stroke-width': 2.2 }));
+    // Mali ugaoni luk kod centra
+    drawAngleSector(svg, cx, cy, 24, startDeg, endDeg, {
+      fill: PALETTE.ochreSoft,
+      fillOpacity: 0.9,
+      stroke: PALETTE.ochre,
+      strokeWidth: 1.8
+    });
+    svg.appendChild(svgEl('circle', { cx, cy, r: 3.6, fill: PALETTE.ink }));
+
+    const midAngle = startDeg + alpha / 2;
+    const degPt = pointAt(cx, cy, 44, midAngle);
+    drawBadge(svg, degPt.x, degPt.y, `${alpha}°`, {
+      fill: PALETTE.paper,
+      stroke: PALETTE.ochre,
+      textColor: PALETTE.ochreText,
+      size: 12,
+      height: 21,
+      padX: 6
+    });
+
+    if (visual.rLabel) {
+      drawBadge(svg, 78, 34, visual.rLabel, {
+        fill: PALETTE.paper,
+        stroke: PALETTE.ink,
+        size: 12.5
+      });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  // mode === 'ring' (kružni prsten)
+  const outerR = 82;
+  const innerR = 46;
+  svg.appendChild(
+    svgEl('circle', {
+      cx,
+      cy,
+      r: outerR,
+      fill: PALETTE.ochreSoft,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4
+    })
+  );
+  svg.appendChild(
+    svgEl('circle', {
+      cx,
+      cy,
+      r: innerR,
+      fill: PALETTE.paper,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.2
+    })
+  );
+  // Poluprečnik R udesno-gore (30°) i r ulevo (180°)
+  const pR = pointAt(cx, cy, outerR, 24);
+  const pr = pointAt(cx, cy, innerR, 180);
+  svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: f(pR.x), y2: f(pR.y), stroke: PALETTE.red, 'stroke-width': 2.2 }));
+  svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: f(pr.x), y2: f(pr.y), stroke: PALETTE.green, 'stroke-width': 2.2 }));
+  svg.appendChild(svgEl('circle', { cx, cy, r: 3.6, fill: PALETTE.ink }));
+
+  if (visual.RLabel) {
+    drawBadge(svg, 78, 34, visual.RLabel, {
+      fill: PALETTE.redSoft,
+      stroke: PALETTE.red,
+      textColor: PALETTE.redDark,
+      size: 12.5
+    });
+  }
+  if (visual.rLabel) {
+    drawBadge(svg, 78, 66, visual.rLabel, {
+      fill: PALETTE.greenSoft,
+      stroke: PALETTE.green,
+      textColor: PALETTE.greenDark,
+      size: 12.5
+    });
+  }
+  if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+  return svg;
+}
+
+/* ============================================================================
+ * 7. GEOMETRIJSKA TELA — PRIZMA, VALJAK, PIRAMIDA, KUPA, LOPTA (meas-solid — MA.2.4)
+ * ============================================================================ */
+
+function buildSolidSvg(visual, script, showSolution) {
+  const mode = visual.mode || 'cuboid';
+  const width = 420;
+  const height = 248;
+  const baseAria = t(UI_STRINGS.practice.measurementVisualAria, script);
+  const svg = createMeasSvg(width, height, `${baseAria}: ${t('geometrijsko telo sa dimenzijama', script)}.`);
+
+  const dashAttr = { stroke: PALETTE.inkSoft, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' };
+  const solidAttr = { stroke: PALETTE.ink, 'stroke-width': 2.2, 'stroke-linejoin': 'round' };
+
+  if (mode === 'cube' || mode === 'cuboid') {
+    const w = mode === 'cube' ? 112 : 148;
+    const h = mode === 'cube' ? 112 : 96;
+    const dx = mode === 'cube' ? 44 : 46;
+    const dy = mode === 'cube' ? -32 : -34;
+    const x0 = 114;
+    const y0 = 96;
+
+    // Gornja strana
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${x0},${y0} ${x0 + w},${y0} ${x0 + w + dx},${y0 + dy} ${x0 + dx},${y0 + dy}`,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.55,
+        ...solidAttr
+      })
+    );
+    // Desna bočna strana
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${x0 + w},${y0} ${x0 + w + dx},${y0 + dy} ${x0 + w + dx},${y0 + h + dy} ${x0 + w},${y0 + h}`,
+        fill: PALETTE.paperShade,
+        'fill-opacity': 0.65,
+        ...solidAttr
+      })
+    );
+    // Prednja strana
+    svg.appendChild(
+      svgEl('rect', {
+        x: x0,
+        y: y0,
+        width: w,
+        height: h,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.72,
+        ...solidAttr
+      })
+    );
+    // Nevidljive ivice
+    svg.appendChild(svgEl('line', { x1: x0, y1: y0 + h, x2: x0 + dx, y2: y0 + h + dy, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: x0 + dx, y1: y0 + dy, x2: x0 + dx, y2: y0 + h + dy, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: x0 + dx, y1: y0 + h + dy, x2: x0 + w + dx, y2: y0 + h + dy, ...dashAttr }));
+
+    if (mode === 'cube') {
+      if (visual.aLabel) drawBadge(svg, 98, 30, visual.aLabel, { fill: PALETTE.paperTint, stroke: PALETTE.ink, size: 12.5 });
+      drawLabel(svg, x0 + w / 2, y0 + h + 20, 'a', { size: 13.5 });
+    } else {
+      if (visual.aLabel) drawLabel(svg, x0 + w / 2, y0 + h + 20, visual.aLabel, { size: 13 });
+      if (visual.bLabel) drawLabel(svg, x0 + w + dx / 2 + 24, y0 + h + dy / 2 + 8, visual.bLabel, { size: 13 });
+      if (visual.cLabel) drawLabel(svg, x0 - 26, y0 + h / 2, visual.cLabel, { size: 13, fill: PALETTE.redDark });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'tri-prism') {
+    const A = { x: 122, y: 196 };
+    const B = { x: 254, y: 196 };
+    const C = { x: 170, y: 158 };
+    const H = 98;
+    const A1 = { x: A.x, y: A.y - H };
+    const B1 = { x: B.x, y: B.y - H };
+    const C1 = { x: C.x, y: C.y - H };
+
+    // Gornji trougao
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A1.x},${A1.y} ${B1.x},${B1.y} ${C1.x},${C1.y}`,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.6,
+        ...solidAttr
+      })
+    );
+    // Prednja strana ABB1A1
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${A.x},${A.y} ${B.x},${B.y} ${B1.x},${B1.y} ${A1.x},${A1.y}`,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.68,
+        ...solidAttr
+      })
+    );
+    // Nevidljive zadnje ivice
+    svg.appendChild(svgEl('line', { x1: A.x, y1: A.y, x2: C.x, y2: C.y, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: B.x, y1: B.y, x2: C.x, y2: C.y, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: C.x, y1: C.y, x2: C1.x, y2: C1.y, ...dashAttr }));
+
+    if (visual.aLabel) drawLabel(svg, (A1.x + C1.x) / 2 - 22, (A1.y + C1.y) / 2 - 8, visual.aLabel, { size: 12.5 });
+    if (visual.bLabel) drawLabel(svg, (C1.x + B1.x) / 2 + 22, (C1.y + B1.y) / 2 - 10, visual.bLabel, { size: 12.5 });
+    if (visual.cLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 20, visual.cLabel, { size: 12.5, fill: PALETTE.inkMuted });
+    if (visual.HLabel) drawLabel(svg, B.x + 38, (B.y + B1.y) / 2, visual.HLabel, { size: 13, fill: PALETTE.redDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'hex-prism') {
+    const cx = 200;
+    const rx = 68;
+    const ry = 22;
+    const yTop = 78;
+    const yBot = 186;
+    const hexPts = (yc) =>
+      [0, 60, 120, 180, 240, 300].map((deg) => ({
+        x: cx + rx * Math.cos(deg * DEG),
+        y: yc - ry * Math.sin(deg * DEG)
+      }));
+    const top = hexPts(yTop);
+    const bot = hexPts(yBot);
+
+    // Gornja baza
+    svg.appendChild(
+      svgEl('polygon', {
+        points: top.map((p) => `${f(p.x)},${f(p.y)}`).join(' '),
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.6,
+        ...solidAttr
+      })
+    );
+    // Vidljive prednje 3 bočne strane (indeksi 3->4, 4->5, 5->0 u SVG koordinatama jer y raste nadole pa su sin<0 tj. 240°, 300° prednji!)
+    for (const [i, j] of [[3, 4], [4, 5], [5, 0]]) {
+      svg.appendChild(
+        svgEl('polygon', {
+          points: `${f(top[i].x)},${f(top[i].y)} ${f(top[j].x)},${f(top[j].y)} ${f(bot[j].x)},${f(bot[j].y)} ${f(bot[i].x)},${f(bot[i].y)}`,
+          fill: i === 5 ? PALETTE.paperShade : PALETTE.paperTint,
+          'fill-opacity': 0.68,
+          ...solidAttr
+        })
+      );
+    }
+    // Nevidljive zadnje ivice (indeksi 1, 2)
+    for (const i of [1, 2]) {
+      svg.appendChild(svgEl('line', { x1: f(top[i].x), y1: f(top[i].y), x2: f(bot[i].x), y2: f(bot[i].y), ...dashAttr }));
+    }
+    for (const [i, j] of [[0, 1], [1, 2], [2, 3]]) {
+      svg.appendChild(svgEl('line', { x1: f(bot[i].x), y1: f(bot[i].y), x2: f(bot[j].x), y2: f(bot[j].y), ...dashAttr }));
+    }
+
+    if (visual.aLabel) drawLabel(svg, (bot[4].x + bot[5].x) / 2, bot[4].y + 22, visual.aLabel, { size: 13 });
+    if (visual.HLabel) drawLabel(svg, cx + rx + 42, (yTop + yBot) / 2, visual.HLabel, { size: 13, fill: PALETTE.redDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'cylinder') {
+    const cx = 196;
+    const rx = 62;
+    const ry = 20;
+    const yTop = 74;
+    const yBot = 190;
+
+    // Telo valjka
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${cx - rx} ${yTop} L ${cx - rx} ${yBot} A ${rx} ${ry} 0 0 0 ${cx + rx} ${yBot} L ${cx + rx} ${yTop} Z`,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.72,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.2
+      })
+    );
+    // Zadnji luk donje elipse (isprekidan)
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${cx - rx} ${yBot} A ${rx} ${ry} 0 0 1 ${cx + rx} ${yBot}`,
+        fill: 'none',
+        ...dashAttr
+      })
+    );
+    // Gornja elipsa
+    svg.appendChild(
+      svgEl('ellipse', {
+        cx,
+        cy: yTop,
+        rx,
+        ry,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.65,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.2
+      })
+    );
+    // Poluprečnik ili prečnik na gornjoj osnovi
+    svg.appendChild(
+      svgEl('line', {
+        x1: visual.showDiameter ? cx - rx : cx,
+        y1: yTop,
+        x2: cx + rx,
+        y2: yTop,
+        stroke: PALETTE.red,
+        'stroke-width': 2.2
+      })
+    );
+    svg.appendChild(svgEl('circle', { cx, cy: yTop, r: 3.2, fill: PALETTE.ink }));
+    if (visual.rLabel) {
+      drawBadge(svg, visual.showDiameter ? cx : cx + rx / 2, yTop - 26, visual.rLabel, {
+        fill: PALETTE.paper,
+        stroke: PALETTE.red,
+        textColor: PALETTE.redDark,
+        size: 12.5
+      });
+    }
+    if (visual.HLabel) drawLabel(svg, cx + rx + 42, (yTop + yBot) / 2, visual.HLabel, { size: 13, fill: PALETTE.greenDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'pyramid') {
+    const V = { x: 204, y: 46 };
+    const A = { x: 112, y: 202 };
+    const B = { x: 256, y: 202 };
+    const C = { x: 300, y: 158 };
+    const D = { x: 156, y: 158 };
+    const O = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
+    const M = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+
+    // Prednja i desna bočna strana
+    svg.appendChild(svgEl('polygon', { points: `${V.x},${V.y} ${A.x},${A.y} ${B.x},${B.y}`, fill: PALETTE.paperTint, 'fill-opacity': 0.72, ...solidAttr }));
+    svg.appendChild(svgEl('polygon', { points: `${V.x},${V.y} ${B.x},${B.y} ${C.x},${C.y}`, fill: PALETTE.ochreSoft, 'fill-opacity': 0.55, ...solidAttr }));
+    // Nevidljive ivice osnove i zadnja bočna ivica
+    svg.appendChild(svgEl('line', { x1: A.x, y1: A.y, x2: D.x, y2: D.y, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: D.x, y1: D.y, x2: C.x, y2: C.y, ...dashAttr }));
+    svg.appendChild(svgEl('line', { x1: V.x, y1: V.y, x2: D.x, y2: D.y, ...dashAttr }));
+
+    if (visual.showApothem) {
+      svg.appendChild(svgEl('line', { x1: V.x, y1: V.y, x2: f(M.x), y2: f(M.y), stroke: PALETTE.red, 'stroke-width': 2.2 }));
+      if (visual.HLabel) drawLabel(svg, M.x + 28, (V.y + M.y) / 2, visual.HLabel, { size: 13, fill: PALETTE.redDark });
+    } else {
+      svg.appendChild(svgEl('line', { x1: V.x, y1: V.y, x2: f(O.x), y2: f(O.y), stroke: PALETTE.red, 'stroke-width': 2.2, 'stroke-dasharray': '5 4' }));
+      svg.appendChild(svgEl('circle', { cx: f(O.x), cy: f(O.y), r: 3.2, fill: PALETTE.ink }));
+      drawRightAngleArcWithDot(svg, O.x, O.y, 14, 0, 90);
+      if (visual.HLabel) drawLabel(svg, O.x + 34, (V.y + O.y) / 2 + 6, visual.HLabel, { size: 13, fill: PALETTE.redDark });
+    }
+
+    if (visual.aLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 20, visual.aLabel, { size: 13 });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'cone') {
+    const cx = 196;
+    const yBase = 192;
+    const yTop = 50;
+    const rx = 68;
+    const ry = 22;
+
+    // Plašt kupe
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${cx} ${yTop} L ${cx - rx} ${yBase} A ${rx} ${ry} 0 0 0 ${cx + rx} ${yBase} Z`,
+        fill: PALETTE.paperTint,
+        'fill-opacity': 0.72,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.2,
+        'stroke-linejoin': 'round'
+      })
+    );
+    // Zadnji luk osnove
+    svg.appendChild(svgEl('path', { d: `M ${cx - rx} ${yBase} A ${rx} ${ry} 0 0 1 ${cx + rx} ${yBase}`, fill: 'none', ...dashAttr }));
+    // Visina H i poluprečnik r
+    svg.appendChild(svgEl('line', { x1: cx, y1: yTop, x2: cx, y2: yBase, stroke: PALETTE.red, 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('line', { x1: cx, y1: yBase, x2: cx + rx, y2: yBase, stroke: PALETTE.green, 'stroke-width': 2.2 }));
+    drawRightAngleArcWithDot(svg, cx, yBase, 15, 0, 90);
+    svg.appendChild(svgEl('circle', { cx, cy: yBase, r: 3.2, fill: PALETTE.ink }));
+
+    if (visual.rLabel) drawLabel(svg, cx + rx / 2, yBase + 26, visual.rLabel, { size: 13, fill: PALETTE.greenDark });
+    if (visual.HLabel) drawLabel(svg, cx - 32, (yTop + yBase) / 2 + 8, visual.HLabel, { size: 13, fill: PALETTE.redDark });
+    if (visual.sLabel) {
+      drawLabel(svg, cx + rx / 2 + 28, (yTop + yBase) / 2 - 4, visual.sLabel, {
+        size: 13,
+        fill: visual.sLabel.includes('?') ? PALETTE.redDark : PALETTE.ink
+      });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  // mode === 'sphere'
+  const cx = 210;
+  const cy = 128;
+  const r = 78;
+  svg.appendChild(
+    svgEl('circle', {
+      cx,
+      cy,
+      r,
+      fill: PALETTE.ochreSoft,
+      'fill-opacity': 0.48,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4
+    })
+  );
+  // Ekvatorska elipsa (prednji pun luk, zadnji isprekidan)
+  svg.appendChild(svgEl('path', { d: `M ${cx - r} ${cy} A ${r} 24 0 0 0 ${cx + r} ${cy}`, fill: 'none', stroke: PALETTE.ink, 'stroke-width': 1.7 }));
+  svg.appendChild(svgEl('path', { d: `M ${cx - r} ${cy} A ${r} 24 0 0 1 ${cx + r} ${cy}`, fill: 'none', ...dashAttr }));
+  // Poluprečnik ili prečnik
+  svg.appendChild(
+    svgEl('line', {
+      x1: visual.showDiameter ? cx - r : cx,
+      y1: cy,
+      x2: cx + r,
+      y2: cy,
+      stroke: PALETTE.red,
+      'stroke-width': 2.3
+    })
+  );
+  svg.appendChild(svgEl('circle', { cx, cy, r: 3.6, fill: PALETTE.ink }));
+  if (visual.rLabel) {
+    drawBadge(svg, visual.showDiameter ? cx : cx + r / 2, cy - 28, visual.rLabel, {
+      fill: PALETTE.paper,
+      stroke: PALETTE.red,
+      textColor: PALETTE.redDark,
+      size: 13
+    });
+  }
+  if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+  return svg;
+}
+
+/* ============================================================================
+ * 8. SLOŽENE RAVANSKE FIGURE (meas-composite — MA.2.4)
+ * ============================================================================ */
+
+function buildCompositeSvg(visual, script, showSolution) {
+  const mode = visual.mode || 'l-shape';
+  const width = 420;
+  const height = 246;
+  const baseAria = t(UI_STRINGS.practice.measurementVisualAria, script);
+  const svg = createMeasSvg(width, height, `${baseAria}: ${t('složena ravanska figura sa dimenzijama', script)}.`);
+
+  if (mode === 'l-shape') {
+    const x0 = 96;
+    const y0 = 44;
+    const totalW = 220;
+    const totalH = 152;
+    const ratioW = Math.max(0.35, Math.min(0.68, (visual.topW || 7) / (visual.W || 12)));
+    const ratioH = Math.max(0.35, Math.min(0.68, (visual.rightH || 6) / (visual.H || 10)));
+    const cutX = x0 + totalW * ratioW;
+    const cutY = y0 + totalH * (1 - ratioH);
+
+    // Isprekidani dopunjeni pravougaonik pri prikazu rešenja
+    if (showSolution) {
+      svg.appendChild(
+        svgEl('rect', {
+          x: f(cutX),
+          y: y0,
+          width: f(x0 + totalW - cutX),
+          height: f(cutY - y0),
+          fill: PALETTE.redSoft,
+          'fill-opacity': 0.5,
+          stroke: PALETTE.red,
+          'stroke-width': 1.8,
+          'stroke-dasharray': '5 4'
+        })
+      );
+    }
+
+    // L-figura
+    const pts = [
+      `${x0},${y0}`,
+      `${f(cutX)},${y0}`,
+      `${f(cutX)},${f(cutY)}`,
+      `${x0 + totalW},${f(cutY)}`,
+      `${x0 + totalW},${y0 + totalH}`,
+      `${x0},${y0 + totalH}`
+    ].join(' ');
+    svg.appendChild(
+      svgEl('polygon', {
+        points: pts,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.65,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+
+    // Kote spoljnih stranica
+    drawLabel(svg, x0 + totalW / 2, y0 + totalH + 22, `${visual.W}`, { size: 13.5 });
+    drawLabel(svg, x0 - 20, y0 + totalH / 2, `${visual.H}`, { size: 13.5 });
+    drawLabel(svg, (x0 + cutX) / 2, y0 - 15, `${visual.topW}`, { size: 13.5 });
+    drawLabel(svg, x0 + totalW + 20, (cutY + y0 + totalH) / 2, `${visual.rightH}`, { size: 13.5 });
+
+    if (showSolution) {
+      drawLabel(svg, (cutX + x0 + totalW) / 2, cutY - 12, `${visual.cutW}`, { size: 12.5, fill: PALETTE.redDark });
+      drawLabel(svg, cutX + 18, (y0 + cutY) / 2, `${visual.cutH}`, { size: 12.5, fill: PALETTE.redDark });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'frame') {
+    const ox = 84;
+    const oy = 46;
+    const ow = 252;
+    const oh = 152;
+    const pad = 28;
+
+    // Spoljašnji okvir (staza)
+    svg.appendChild(
+      svgEl('rect', {
+        x: ox,
+        y: oy,
+        width: ow,
+        height: oh,
+        fill: PALETTE.ochreSoft,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.3
+      })
+    );
+    // Unutrašnji travnjak
+    svg.appendChild(
+      svgEl('rect', {
+        x: ox + pad,
+        y: oy + pad,
+        width: ow - 2 * pad,
+        height: oh - 2 * pad,
+        fill: PALETTE.greenSoft,
+        stroke: PALETTE.green,
+        'stroke-width': 2
+      })
+    );
+
+    if (visual.innerWLabel) drawLabel(svg, ox + ow / 2, oy + pad + 18, visual.innerWLabel, { size: 13, fill: PALETTE.greenDark });
+    if (visual.innerHLabel) drawLabel(svg, ox + pad + 26, oy + oh / 2, visual.innerHLabel, { size: 13, fill: PALETTE.greenDark });
+    if (visual.borderLabel) {
+      // Strelica širine staze na levoj strani
+      svg.appendChild(svgEl('line', { x1: ox + 2, y1: oy + oh / 2, x2: ox + pad - 2, y2: oy + oh / 2, stroke: PALETTE.red, 'stroke-width': 2 }));
+      drawBadge(svg, ox - 28, oy + oh / 2, visual.borderLabel, {
+        fill: PALETTE.redSoft,
+        stroke: PALETTE.red,
+        textColor: PALETTE.redDark,
+        size: 12,
+        height: 22
+      });
+    }
+    if (showSolution && visual.outerWLabel && visual.outerHLabel) {
+      drawLabel(svg, ox + ow / 2, oy + oh + 20, visual.outerWLabel, { size: 13, fill: PALETTE.redDark });
+      drawLabel(svg, ox + ow + 28, oy + oh / 2, visual.outerHLabel, { size: 13, fill: PALETTE.redDark });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  if (mode === 'square-minus-circle') {
+    const s = 148;
+    const x0 = 136;
+    const y0 = 48;
+    const cx = x0 + s / 2;
+    const cy = y0 + s / 2;
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: x0,
+        y: y0,
+        width: s,
+        height: s,
+        fill: PALETTE.ochreSoft,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4
+      })
+    );
+    svg.appendChild(
+      svgEl('circle', {
+        cx,
+        cy,
+        r: s / 2,
+        fill: PALETTE.paper,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.2
+      })
+    );
+    if (showSolution) {
+      svg.appendChild(svgEl('line', { x1: cx, y1: cy, x2: x0 + s, y2: cy, stroke: PALETTE.red, 'stroke-width': 2, 'stroke-dasharray': '5 4' }));
+      svg.appendChild(svgEl('circle', { cx, cy, r: 3.2, fill: PALETTE.ink }));
+    }
+    if (visual.aLabel) drawLabel(svg, cx, y0 + s + 22, visual.aLabel, { size: 13.5 });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+    return svg;
+  }
+
+  // mode === 'stadium': pravougaonik + dva polukruga sa leve i desne strane
+  const rx = 140;
+  const rw = 140;
+  const rh = 112;
+  const ry = 68;
+  const r = rh / 2;
+
+  svg.appendChild(
+    svgEl('path', {
+      d: `M ${rx} ${ry} L ${rx + rw} ${ry} A ${r} ${r} 0 0 1 ${rx + rw} ${ry + rh} L ${rx} ${ry + rh} A ${r} ${r} 0 0 1 ${rx} ${ry} Z`,
+      fill: PALETTE.ochreSoft,
+      'fill-opacity': 0.58,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4
+    })
+  );
+  // Isprekidane unutrašnje granice pravougaonika
+  svg.appendChild(svgEl('line', { x1: rx, y1: ry, x2: rx, y2: ry + rh, stroke: PALETTE.inkSoft, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }));
+  svg.appendChild(svgEl('line', { x1: rx + rw, y1: ry, x2: rx + rw, y2: ry + rh, stroke: PALETTE.inkSoft, 'stroke-width': 1.6, 'stroke-dasharray': '5 4' }));
+
+  if (visual.aLabel) drawLabel(svg, rx + rw / 2, ry + rh + 22, visual.aLabel, { size: 13.5 });
+  if (visual.hLabel) drawLabel(svg, rx + rw / 2, ry + rh / 2, visual.hLabel, { size: 13, fill: PALETTE.redDark });
+  if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText);
+  return svg;
+}
+
+/* ============================================================================
  * GLAVNI DISPATCHER
  * ============================================================================ */
 
 /**
- * Gradi SVG skicu za zadatak iz oblasti Merenje (MA.1.4).
+ * Gradi SVG skicu za zadatak iz oblasti Merenje (MA.1.4 + MA.2.4).
  *
  * @param {object} visual - Strukturirani opis skice (`type` počinje sa `meas-`).
  * @param {'latn'|'cyrl'} [script='latn'] - Aktivno pismo.
@@ -1365,6 +2248,14 @@ export function buildMeasurementVisualSvg(visual, script = 'latn', showSolution 
       return buildMapSvg(visual, script, showSolution);
     case 'meas-floorplan':
       return buildFloorplanSvg(visual, script, showSolution);
+    case 'meas-quad':
+      return buildQuadSvg(visual, script, showSolution);
+    case 'meas-circle':
+      return buildCircleSvg(visual, script, showSolution);
+    case 'meas-solid':
+      return buildSolidSvg(visual, script, showSolution);
+    case 'meas-composite':
+      return buildCompositeSvg(visual, script, showSolution);
     default:
       return null;
   }

@@ -20,7 +20,8 @@ export const TASKS_PHASE = {
     'obrada-podataka:basic',
     'brojevi-operacije:intermediate',
     'algebra-funkcije:intermediate',
-    'geometrija:intermediate'
+    'geometrija:intermediate',
+    'merenje:intermediate'
   ]
 };
 
@@ -79,13 +80,18 @@ const UNIT_ALIASES = {
   '°': ['°', 'stepeni', 'stepena', 'stepen'],
   "'": ["'", '′', '’', 'min', 'min.', 'minuta', 'minut'],
   cm: ['cm', 'centimetara', 'centimetra', 'centimetar'],
+  dm: ['dm', 'decimetara', 'decimetra', 'decimetar'],
   m: ['m', 'metara', 'metra', 'metar'],
   km: ['km', 'kilometara', 'kilometra', 'kilometar'],
   g: ['g', 'grama', 'gram', 'gr', 'gr.'],
   kg: ['kg', 'kilograma', 'kilogram'],
   l: ['l', 'litara', 'litra', 'litar'],
   'cm²': ['cm²', 'cm2', 'cm^2', 'kvadratnih centimetara', 'kvadratna centimetra', 'kvadratni centimetar'],
+  'dm²': ['dm²', 'dm2', 'dm^2', 'kvadratnih decimetara', 'kvadratna decimetra', 'kvadratni decimetar'],
   'm²': ['m²', 'm2', 'm^2', 'kvadratnih metara', 'kvadratna metra', 'kvadratni metar'],
+  'cm³': ['cm³', 'cm3', 'cm^3', 'kubnih centimetara', 'kubna centimetra', 'kubni centimetar'],
+  'dm³': ['dm³', 'dm3', 'dm^3', 'kubnih decimetara', 'kubna decimetra', 'kubni decimetar', 'l', 'litara', 'litra', 'litar'],
+  'm³': ['m³', 'm3', 'm^3', 'kubnih metara', 'kubna metra', 'kubni metar'],
   a: ['a', 'ari', 'ara', 'ar']
 };
 

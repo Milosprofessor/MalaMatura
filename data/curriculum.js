@@ -487,31 +487,31 @@ export const DOMAINS = [
             id: 'merenje:intermediate:1',
             title: 'Obim i površina paralelograma, romba, trapeza i deltoida',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:intermediate:2',
             title: 'Obim i površina kruga, dužina kružnog luka i površina kružnog isečka i prstena',
             grade: '7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:intermediate:3',
             title: 'Površina i zapremina prave prizme (kocka, kvadar, trostrana i pravilna šestostrana) i valjka',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:intermediate:4',
             title: 'Površina i zapremina pravilne piramide, kupe i lopte',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:intermediate:5',
             title: 'Obim i površina složenih ravanskih figura rastavljanjem ili dopunjavanjem',
             grade: '6–7. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },
