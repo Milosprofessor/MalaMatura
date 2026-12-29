@@ -523,31 +523,31 @@ export const DOMAINS = [
             id: 'merenje:advanced:1',
             title: 'Složeni problemi sa površinom i zapreminom geometrijskih tela uz primenu Pitagorine teoreme',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:advanced:2',
             title: 'Promena površine i zapremine pri proporcionalnoj promeni dimenzija (faktor [[k]], [[k²]], [[k³]])',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:advanced:3',
             title: 'Kombinovana i izdubljena tela, prelivanje tečnosti i praktični problemi (pakovanje, krečenje, kapacitet)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:advanced:4',
             title: 'Obrtanje ravanskih figura oko ose i izračunavanje površine i zapremine nastalih obrtnih tela',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'merenje:advanced:5',
             title: 'Određivanje nepoznatih dimenzija tela na osnovu date površine, zapremine ili mreže',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       }

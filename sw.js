@@ -1,4 +1,4 @@
-const CACHE_NAME = 'malamatura-v21';
+const CACHE_NAME = 'malamatura-v22';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -27,6 +27,7 @@ const APP_SHELL_ASSETS = [
   './assets/js/tasks/brojevi-advanced.js',
   './assets/js/tasks/algebra-advanced.js',
   './assets/js/tasks/geometrija-advanced.js',
+  './assets/js/tasks/merenje-advanced.js',
   './assets/js/geometry-svg.js',
   './assets/js/measurement-svg.js',
   './assets/js/data-visuals.js',

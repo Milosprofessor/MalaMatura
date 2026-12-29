@@ -2236,6 +2236,454 @@ function buildCompositeSvg(visual, script, showSolution) {
  * @param {boolean} [showSolution=false] - Da li je odgovor proveren (prikaz pečata rešenja).
  * @returns {SVGSVGElement|null}
  */
+/* ============================================================================
+ * 9. OBRTANJE RAVANSKIH FIGURA OKO OSE (MA.3.4 — meas-revolution)
+ * ============================================================================ */
+
+function buildRevolutionSvg(visual, script, showSolution) {
+  const width = 440;
+  const height = 260;
+  const mode = visual.mode || 'rect-rotate';
+  const aria = t(
+    mode === 'tri-rotate'
+      ? 'Obrtanje trougla oko ose — nastaje prava kupa'
+      : 'Obrtanje pravougaonika oko ose — nastaje prav valjak',
+    script
+  );
+  const svg = createMeasSvg(width, height, aria);
+
+  const cx = 220;
+  const topY = 58;
+  const botY = 204;
+
+  // Osa rotacije (isprekidana vertikalna linija)
+  svg.appendChild(
+    svgEl('line', {
+      x1: cx,
+      y1: 24,
+      x2: cx,
+      y2: 232,
+      stroke: PALETTE.red,
+      'stroke-width': 2.1,
+      'stroke-dasharray': '7 5'
+    })
+  );
+
+  // Kružna strelica rotacije oko vrha ose
+  svg.appendChild(
+    svgEl('path', {
+      d: `M ${cx - 24} 38 A 24 9 0 1 1 ${cx + 22} 41`,
+      fill: 'none',
+      stroke: PALETTE.red,
+      'stroke-width': 2
+    })
+  );
+  drawArrowHead(svg, cx + 16, 42, cx + 24, 40, 7, PALETTE.red, 2);
+
+  if (mode === 'rect-rotate') {
+    const rw = 82;
+    const ry = 18;
+
+    svg.appendChild(
+      svgEl('ellipse', {
+        cx,
+        cy: topY,
+        rx: rw,
+        ry,
+        fill: PALETTE.paperTint,
+        'fill-opacity': showSolution ? 0.55 : 0.25,
+        stroke: PALETTE.inkSoft,
+        'stroke-width': 1.7,
+        'stroke-dasharray': showSolution ? 'none' : '5 4'
+      })
+    );
+    svg.appendChild(
+      svgEl('ellipse', {
+        cx,
+        cy: botY,
+        rx: rw,
+        ry,
+        fill: 'none',
+        stroke: PALETTE.inkSoft,
+        'stroke-width': 1.7,
+        'stroke-dasharray': '5 4'
+      })
+    );
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${cx - rw} ${botY} A ${rw} ${ry} 0 0 0 ${cx + rw} ${botY}`,
+        fill: 'none',
+        stroke: PALETTE.inkSoft,
+        'stroke-width': 1.9
+      })
+    );
+    svg.appendChild(
+      svgEl('line', {
+        x1: cx - rw,
+        y1: topY,
+        x2: cx - rw,
+        y2: botY,
+        stroke: PALETTE.inkSoft,
+        'stroke-width': 1.7,
+        'stroke-dasharray': '5 4'
+      })
+    );
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: cx,
+        y: topY,
+        width: rw,
+        height: botY - topY,
+        fill: showSolution ? PALETTE.greenSoft : PALETTE.ochreSoft,
+        'fill-opacity': 0.72,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.5
+      })
+    );
+
+    drawRightAngleArcWithDot(svg, cx, botY, 17, 0, 90, { color: PALETTE.green });
+
+    if (visual.axisLabel) {
+      drawLabel(svg, cx - 16, (topY + botY) / 2, visual.axisLabel, {
+        size: 13.5,
+        anchor: 'end',
+        fill: PALETTE.redDark
+      });
+    }
+    if (visual.radiusLabel) {
+      drawLabel(svg, cx + rw / 2, botY + 28, visual.radiusLabel, {
+        size: 13.5,
+        fill: PALETTE.ink
+      });
+    }
+    if (visual.topNote) {
+      drawBadge(svg, 98, 30, t(visual.topNote, script), {
+        bg: PALETTE.ochreSoft,
+        border: PALETTE.ochre,
+        textColor: PALETTE.ochreText,
+        size: 11.5
+      });
+    }
+    if (showSolution && visual.answerText) {
+      drawSolutionSeal(svg, width, visual.answerText, 24);
+    }
+    return svg;
+  }
+
+  // mode === 'tri-rotate'
+  const rw = 88;
+  const ry = 19;
+  const apexY = 54;
+  const isIso = Boolean(visual.isosceles);
+
+  svg.appendChild(
+    svgEl('ellipse', {
+      cx,
+      cy: botY,
+      rx: rw,
+      ry,
+      fill: PALETTE.paperTint,
+      'fill-opacity': 0.35,
+      stroke: PALETTE.inkSoft,
+      'stroke-width': 1.7,
+      'stroke-dasharray': '5 4'
+    })
+  );
+  svg.appendChild(
+    svgEl('path', {
+      d: `M ${cx - rw} ${botY} A ${rw} ${ry} 0 0 0 ${cx + rw} ${botY}`,
+      fill: 'none',
+      stroke: PALETTE.inkSoft,
+      'stroke-width': 1.9
+    })
+  );
+  svg.appendChild(
+    svgEl('line', {
+      x1: cx,
+      y1: apexY,
+      x2: cx - rw,
+      y2: botY,
+      stroke: isIso ? PALETTE.ink : PALETTE.inkSoft,
+      'stroke-width': isIso ? 2.4 : 1.7,
+      'stroke-dasharray': isIso ? 'none' : '5 4'
+    })
+  );
+
+  const polyPts = isIso
+    ? `${cx},${apexY} ${cx + rw},${botY} ${cx - rw},${botY}`
+    : `${cx},${apexY} ${cx + rw},${botY} ${cx},${botY}`;
+  svg.appendChild(
+    svgEl('polygon', {
+      points: polyPts,
+      fill: showSolution ? PALETTE.greenSoft : PALETTE.ochreSoft,
+      'fill-opacity': 0.68,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.5,
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  drawRightAngleArcWithDot(svg, cx, botY, 17, 0, 90, { color: PALETTE.green });
+
+  if (visual.axisLabel) {
+    drawLabel(svg, cx - 12, (apexY + botY) / 2 + 8, visual.axisLabel, {
+      size: 13.5,
+      anchor: 'end',
+      fill: PALETTE.redDark
+    });
+  }
+  if (visual.radiusLabel) {
+    drawLabel(svg, isIso ? cx : cx + rw / 2, botY + 28, visual.radiusLabel, {
+      size: 13.5,
+      fill: PALETTE.ink
+    });
+  }
+  if (visual.slantLabel) {
+    drawLabel(svg, cx + rw / 2 + 24, (apexY + botY) / 2 - 4, visual.slantLabel, {
+      size: 13.5,
+      anchor: 'start',
+      fill: PALETTE.greenDark
+    });
+  }
+  if (showSolution && visual.answerText) {
+    drawSolutionSeal(svg, width, visual.answerText, 24);
+  }
+  return svg;
+}
+
+/* ============================================================================
+ * 10. OTVORENI BAZEN, PRELIVANJE TEČNOSTI I IZDUBLJENA TELA (MA.3.4)
+ * ============================================================================ */
+
+function buildLiquidSolidSvg(visual, script, showSolution) {
+  const width = 440;
+  const height = 250;
+  const mode = visual.mode || 'open-pool';
+
+  if (mode === 'open-pool') {
+    const aria = t('Otvorena posuda ili bazen bez gornjeg poklopca sa zadatim dimenzijama', script);
+    const svg = createMeasSvg(width, height, aria);
+
+    const x0 = 104;
+    const y0 = 104;
+    const w = 176;
+    const h = 84;
+    const dx = 56;
+    const dy = -34;
+
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${x0},${y0} ${x0 + dx},${y0 + dy} ${x0 + w + dx},${y0 + dy} ${x0 + w},${y0}`,
+        fill: '#E4F0FB',
+        'fill-opacity': 0.85,
+        stroke: PALETTE.ink,
+        'stroke-width': 2
+      })
+    );
+    svg.appendChild(svgEl('line', { x1: x0 + dx, y1: y0 + dy, x2: x0 + dx, y2: y0 + h + dy, stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('line', { x1: x0, y1: y0 + h, x2: x0 + dx, y2: y0 + h + dy, stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+    svg.appendChild(svgEl('line', { x1: x0 + dx, y1: y0 + h + dy, x2: x0 + w + dx, y2: y0 + h + dy, stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }));
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: x0,
+        y: y0,
+        width: w,
+        height: h,
+        fill: PALETTE.ochreSoft,
+        'fill-opacity': 0.65,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4
+      })
+    );
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${x0 + w},${y0} ${x0 + w + dx},${y0 + dy} ${x0 + w + dx},${y0 + h + dy} ${x0 + w},${y0 + h}`,
+        fill: PALETTE.paperShade,
+        'fill-opacity': 0.78,
+        stroke: PALETTE.ink,
+        'stroke-width': 2.4,
+        'stroke-linejoin': 'round'
+      })
+    );
+
+    if (visual.openNote) {
+      drawBadge(svg, width / 2, 30, t(visual.openNote, script), {
+        bg: '#E4F0FB',
+        border: '#2B5EA7',
+        textColor: '#174391',
+        size: 11.5
+      });
+    }
+    if (visual.aLabel) drawLabel(svg, x0 + w / 2, y0 + h + 22, visual.aLabel, { size: 13.5 });
+    if (visual.bLabel) drawLabel(svg, x0 + w + dx / 2 + 24, y0 + h + dy / 2 + 12, visual.bLabel, { size: 13, anchor: 'start' });
+    if (visual.cLabel) drawLabel(svg, x0 - 14, y0 + h / 2, visual.cLabel, { size: 13.5, anchor: 'end', fill: PALETTE.redDark });
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText, 24);
+    return svg;
+  }
+
+  if (mode === 'liquid-transfer') {
+    const aria = t('Posuda sa vodom i promenom nivoa tečnosti', script);
+    const svg = createMeasSvg(width, height, aria);
+
+    const x0 = 112;
+    const y0 = 64;
+    const w = 174;
+    const h = 136;
+    const waterTop = 122;
+    const riseTop = 94;
+
+    svg.appendChild(
+      svgEl('rect', {
+        x: x0 + 2,
+        y: waterTop,
+        width: w - 4,
+        height: y0 + h - waterTop - 2,
+        fill: '#D8ECFA',
+        'fill-opacity': 0.9
+      })
+    );
+    svg.appendChild(
+      svgEl('rect', {
+        x: x0 + 2,
+        y: riseTop,
+        width: w - 4,
+        height: waterTop - riseTop,
+        fill: showSolution ? PALETTE.greenSoft : '#EDF6FD',
+        stroke: showSolution ? PALETTE.green : '#2B5EA7',
+        'stroke-width': 1.6,
+        'stroke-dasharray': '5 4'
+      })
+    );
+
+    if (visual.submergedLabel) {
+      svg.appendChild(
+        svgEl('rect', {
+          x: x0 + 54,
+          y: y0 + h - 52,
+          width: 48,
+          height: 48,
+          fill: PALETTE.ochreSoft,
+          stroke: PALETTE.ink,
+          'stroke-width': 2.2
+        })
+      );
+      drawLabel(svg, x0 + 78, y0 + h - 28, visual.submergedLabel, { size: 12, fill: PALETTE.ochreText });
+    }
+
+    svg.appendChild(
+      svgEl('path', {
+        d: `M ${x0} ${y0} L ${x0} ${y0 + h} L ${x0 + w} ${y0 + h} L ${x0 + w} ${y0}`,
+        fill: 'none',
+        stroke: PALETTE.ink,
+        'stroke-width': 3,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      })
+    );
+
+    const ax = x0 + w + 22;
+    svg.appendChild(svgEl('line', { x1: ax, y1: waterTop, x2: ax, y2: riseTop, stroke: PALETTE.red, 'stroke-width': 2.2 }));
+    drawArrowHead(svg, ax, waterTop, ax, riseTop, 7, PALETTE.red, 2);
+    drawLabel(svg, ax + 12, (waterTop + riseTop) / 2, visual.deltaLabel || 'Δh = ?', {
+      size: 13.5,
+      anchor: 'start',
+      fill: PALETTE.redDark
+    });
+
+    if (visual.baseLabel) {
+      drawLabel(svg, x0 + w / 2, y0 + h + 22, t(visual.baseLabel, script), { size: 13.5 });
+    }
+    if (visual.topNote) {
+      drawBadge(svg, width / 2, 30, t(visual.topNote, script), {
+        bg: '#E4F0FB',
+        border: '#2B5EA7',
+        textColor: '#174391',
+        size: 11.5
+      });
+    }
+    if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText, 24);
+    return svg;
+  }
+
+  // mode === 'hollow-solid'
+  const aria = t('Izdubljeni kvadar sa spoljašnjim i unutrašnjim dimenzijama', script);
+  const svg = createMeasSvg(width, height, aria);
+
+  const x0 = 96;
+  const y0 = 96;
+  const w = 186;
+  const h = 96;
+  const dx = 58;
+  const dy = -34;
+
+  svg.appendChild(
+    svgEl('polygon', {
+      points: `${x0},${y0} ${x0 + dx},${y0 + dy} ${x0 + w + dx},${y0 + dy} ${x0 + w},${y0}`,
+      fill: PALETTE.paperTint,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.2,
+      'stroke-linejoin': 'round'
+    })
+  );
+  svg.appendChild(
+    svgEl('rect', {
+      x: x0,
+      y: y0,
+      width: w,
+      height: h,
+      fill: PALETTE.ochreSoft,
+      'fill-opacity': 0.7,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4
+    })
+  );
+  svg.appendChild(
+    svgEl('polygon', {
+      points: `${x0 + w},${y0} ${x0 + w + dx},${y0 + dy} ${x0 + w + dx},${y0 + h + dy} ${x0 + w},${y0 + h}`,
+      fill: PALETTE.paperShade,
+      stroke: PALETTE.ink,
+      'stroke-width': 2.4,
+      'stroke-linejoin': 'round'
+    })
+  );
+
+  const hx = x0 + 54;
+  const hy = y0 + 24;
+  const hw = 78;
+  const hh = 48;
+  svg.appendChild(
+    svgEl('rect', {
+      x: hx,
+      y: hy,
+      width: hw,
+      height: hh,
+      fill: PALETTE.paper,
+      stroke: PALETTE.red,
+      'stroke-width': 2.2,
+      'stroke-dasharray': showSolution ? 'none' : '5 3'
+    })
+  );
+  svg.appendChild(svgEl('line', { x1: hx, y1: hy + hh, x2: hx + 22, y2: hy + hh - 13, stroke: PALETTE.red, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }));
+  svg.appendChild(svgEl('line', { x1: hx + 22, y1: hy + hh - 13, x2: hx + hw, y2: hy + hh - 13, stroke: PALETTE.red, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }));
+
+  if (visual.outerLabel) drawLabel(svg, x0 + w / 2, y0 + h + 22, visual.outerLabel, { size: 13.5 });
+  if (visual.depthLabel) drawLabel(svg, x0 + w + dx / 2 + 22, y0 + h + dy / 2 + 12, visual.depthLabel, { size: 13, anchor: 'start' });
+  if (visual.heightLabel) drawLabel(svg, x0 - 12, y0 + h / 2, visual.heightLabel, { size: 13, anchor: 'end' });
+  if (visual.holeLabel) drawLabel(svg, hx + hw / 2, hy + hh / 2, visual.holeLabel, { size: 12, fill: PALETTE.redDark });
+  if (visual.topNote) {
+    drawBadge(svg, width / 2, 28, t(visual.topNote, script), {
+      bg: PALETTE.redSoft,
+      border: PALETTE.red,
+      textColor: PALETTE.redDark,
+      size: 11.5
+    });
+  }
+  if (showSolution && visual.answerText) drawSolutionSeal(svg, width, visual.answerText, 24);
+  return svg;
+}
+
 export function buildMeasurementVisualSvg(visual, script = 'latn', showSolution = false) {
   if (!visual || typeof visual.type !== 'string') return null;
 
@@ -2256,6 +2704,10 @@ export function buildMeasurementVisualSvg(visual, script = 'latn', showSolution 
       return buildSolidSvg(visual, script, showSolution);
     case 'meas-composite':
       return buildCompositeSvg(visual, script, showSolution);
+    case 'meas-revolution':
+      return buildRevolutionSvg(visual, script, showSolution);
+    case 'meas-liquid-solid':
+      return buildLiquidSolidSvg(visual, script, showSolution);
     default:
       return null;
   }
