@@ -52,6 +52,9 @@ const MC_LETTERS_LATN = ['A', 'B', 'V', 'G'];
 const MC_LETTERS_CYRL = ['А', 'Б', 'В', 'Г'];
 
 const PURE_FRACTION_REGEX = /^(−|-)?(\d+)\/(\d+)$/;
+const UNIT_RATE_SLASH_REGEX = /^(?:km\/h|m\/s|cm\/s|m\/min|l\/min|km\/min|din\/kg|din\/l|din\/kom)(?![A-Za-zÀ-žА-я])/i;
+const SUPERSCRIPT_CHAR_REGEX = /^[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]$/;
+const MATH_ATOM_CHAR_REGEX = /^[0-9A-Za-zα-ωΑ-Ωπ√°%₀₁₂₃₄₅₆₇₈₉ₙ⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]$/;
 
 function h(tag, className = '', attrs = {}) {
   const node = document.createElement(tag);
@@ -77,14 +80,321 @@ function svgEl(tag, attrs = {}, text = null) {
   return node;
 }
 
+function findMatchingParen(str, openIdx) {
+  let depth = 0;
+  for (let i = openIdx; i < str.length; i += 1) {
+    if (str[i] === '(') depth += 1;
+    else if (str[i] === ')') {
+      depth -= 1;
+      if (depth === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function astHasFraction(nodes) {
+  for (const node of nodes) {
+    if (node.type === 'frac') return true;
+    if ((node.type === 'paren' || node.type === 'sqrt') && astHasFraction(node.children)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function trimAstSpaces(nodes) {
+  let start = 0;
+  let end = nodes.length;
+  while (start < end && nodes[start].type === 'space') start += 1;
+  while (end > start && nodes[end - 1].type === 'space') end -= 1;
+  return nodes.slice(start, end);
+}
+
+function isFractionOperand(node) {
+  return (
+    node &&
+    (node.type === 'atom' ||
+      node.type === 'paren' ||
+      node.type === 'sqrt' ||
+      node.type === 'frac')
+  );
+}
+
+function unwrapOperandForFraction(node) {
+  if (node.type === 'paren') {
+    return trimAstSpaces(node.children);
+  }
+  return [node];
+}
+
+/**
+ * Parsira matematički izraz iz [[...]] u lagani AST sa štampanim razlomcima,
+ * korenom nad razlomkom i visokim zagradama (čuva jedinice brzine poput km/h).
+ */
+function parseMathAst(src) {
+  const raw = [];
+  let i = 0;
+
+  while (i < src.length) {
+    const prevCh = i > 0 ? src[i - 1] : '';
+    const slice = src.slice(i);
+
+    // Sačuvaj jedinice brzine/stope (npr. km/h, m/s) kao običan tekst
+    if (!/[A-Za-zÀ-žА-я]/.test(prevCh)) {
+      const unitM = UNIT_RATE_SLASH_REGEX.exec(slice);
+      if (unitM) {
+        raw.push({ type: 'text', value: unitM[0] });
+        i += unitM[0].length;
+        continue;
+      }
+    }
+
+    // Kvadratni koren sa zagradom: √(...)
+    if (src[i] === '√' && src[i + 1] === '(') {
+      const closeIdx = findMatchingParen(src, i + 1);
+      if (closeIdx !== -1) {
+        const inner = parseMathAst(src.slice(i + 2, closeIdx));
+        raw.push({ type: 'sqrt', children: inner });
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+
+    // Zagradna grupa (...)
+    if (src[i] === '(') {
+      const closeIdx = findMatchingParen(src, i);
+      if (closeIdx !== -1) {
+        const inner = parseMathAst(src.slice(i + 1, closeIdx));
+        raw.push({ type: 'paren', children: inner });
+        i = closeIdx + 1;
+        continue;
+      }
+    }
+
+    // Razlomačka crta /
+    if (src[i] === '/') {
+      raw.push({ type: 'slash' });
+      i += 1;
+      continue;
+    }
+
+    // Razmaci
+    if (/\s/.test(src[i])) {
+      let j = i + 1;
+      while (j < src.length && /\s/.test(src[j])) j += 1;
+      raw.push({ type: 'space', value: src.slice(i, j) });
+      i = j;
+      continue;
+    }
+
+    // Eksponent odmah posle zagrade (npr. (a/2)² ili ((a − b)/2)²)
+    const prevNode = raw[raw.length - 1];
+    if (prevNode && prevNode.type === 'paren' && SUPERSCRIPT_CHAR_REGEX.test(src[i])) {
+      let j = i + 1;
+      while (j < src.length && SUPERSCRIPT_CHAR_REGEX.test(src[j])) j += 1;
+      raw.push({ type: 'sup', value: src.slice(i, j) });
+      i = j;
+      continue;
+    }
+
+    // Kompaktan matematički atom (broj, promenljiva, √64, a²√3, d₁, 360°, 0,8)
+    if (MATH_ATOM_CHAR_REGEX.test(src[i])) {
+      let j = i;
+      while (j < src.length) {
+        const ch = src[j];
+        if (ch === '√' && src[j + 1] === '(') break;
+        if (MATH_ATOM_CHAR_REGEX.test(ch)) {
+          j += 1;
+          continue;
+        }
+        // Decimalni zarez samo između cifara (npr. 0,8)
+        if (ch === ',' && j > i && j + 1 < src.length && /\d/.test(src[j - 1]) && /\d/.test(src[j + 1])) {
+          j += 1;
+          continue;
+        }
+        break;
+      }
+      if (j > i) {
+        raw.push({ type: 'atom', value: src.slice(i, j) });
+        i = j;
+        continue;
+      }
+    }
+
+    // Operatori i ostali znaci (+, −, ·, :, =, <, >, ≈, ...)
+    raw.push({ type: 'op', value: src[i] });
+    i += 1;
+  }
+
+  // Pretvori operand / operand u čvor { type: 'frac', num, den }
+  const collapsed = [];
+  for (let idx = 0; idx < raw.length; idx += 1) {
+    const cur = raw[idx];
+    if (cur.type !== 'slash') {
+      collapsed.push(cur);
+      continue;
+    }
+
+    // Nađi levi operand (uz preskakanje najviše jednog razmaka ispred /)
+    let leftIdx = collapsed.length - 1;
+    let skippedLeftSpace = null;
+    if (leftIdx >= 0 && collapsed[leftIdx].type === 'space') {
+      skippedLeftSpace = collapsed[leftIdx];
+      leftIdx -= 1;
+    }
+    const leftNode = leftIdx >= 0 ? collapsed[leftIdx] : null;
+
+    // Nađi desni operand (uz preskakanje najviše jednog razmaka posle /)
+    let rightIdx = idx + 1;
+    if (rightIdx < raw.length && raw[rightIdx].type === 'space') {
+      rightIdx += 1;
+    }
+    const rightNode = rightIdx < raw.length ? raw[rightIdx] : null;
+
+    if (isFractionOperand(leftNode) && isFractionOperand(rightNode)) {
+      if (skippedLeftSpace) collapsed.pop();
+      collapsed.pop(); // ukloni leftNode
+
+      // Poseban slučaj implicitnog množenja neposredno ispred zagrade: n(n − 3)/2
+      let numNodes;
+      if (
+        leftNode.type === 'paren' &&
+        collapsed.length > 0 &&
+        collapsed[collapsed.length - 1].type === 'atom'
+      ) {
+        const coeffAtom = collapsed.pop();
+        numNodes = [coeffAtom, leftNode];
+      } else {
+        numNodes = unwrapOperandForFraction(leftNode);
+      }
+
+      const denNodes = unwrapOperandForFraction(rightNode);
+      collapsed.push({ type: 'frac', num: numNodes, den: denNodes });
+      idx = rightIdx;
+    } else {
+      collapsed.push({ type: 'op', value: '/' });
+    }
+  }
+
+  // Ukloni suvišne spoljašnje zagrade oko samostalnog pozitivnog razlomka
+  // (npr. (5/100) · 200 -> 5/100 · 200, ali ZADRŽI kod (a/2)² i ((a − b)/2)²)
+  const cleaned = [];
+  for (let idx = 0; idx < collapsed.length; idx += 1) {
+    const node = collapsed[idx];
+    const nextNode = collapsed[idx + 1];
+    if (node.type === 'paren' && (!nextNode || nextNode.type !== 'sup')) {
+      const trimmedInner = trimAstSpaces(node.children);
+      if (trimmedInner.length === 1 && trimmedInner[0].type === 'frac') {
+        cleaned.push(trimmedInner[0]);
+        continue;
+      }
+    }
+    cleaned.push(node);
+  }
+
+  return cleaned;
+}
+
+function appendMathAstNodes(parent, nodes) {
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    if (node.type === 'frac') {
+      const frac = h('span', 'math-frac');
+      const num = h('span', 'math-frac-num');
+      appendMathAstNodes(num, node.num);
+      const srSlash = h('span', 'sr-only');
+      srSlash.textContent = '/';
+      const den = h('span', 'math-frac-den');
+      appendMathAstNodes(den, node.den);
+      frac.append(num, srSlash, den);
+      parent.appendChild(frac);
+    } else if (node.type === 'sqrt') {
+      if (astHasFraction(node.children)) {
+        const wrap = h('span', 'math-sqrt');
+        const radicalSvg = svgEl('svg', {
+          class: 'math-sqrt-svg',
+          viewBox: '0 0 14 32',
+          preserveAspectRatio: 'none',
+          'aria-hidden': 'true',
+          focusable: 'false'
+        });
+        radicalSvg.appendChild(
+          svgEl('polyline', {
+            points: '0.8,19 3.6,17.5 6.8,30.2 13.4,1 14,1',
+            fill: 'none',
+            stroke: 'currentColor',
+            'stroke-width': '1.8',
+            'stroke-linecap': 'round',
+            'stroke-linejoin': 'round',
+            'vector-effect': 'non-scaling-stroke'
+          })
+        );
+        const srOpen = h('span', 'sr-only');
+        srOpen.textContent = '√(';
+        const rad = h('span', 'math-sqrt-radicand');
+        appendMathAstNodes(rad, node.children);
+        const srClose = h('span', 'sr-only');
+        srClose.textContent = ')';
+        wrap.append(radicalSvg, srOpen, rad, srClose);
+        parent.appendChild(wrap);
+      } else {
+        parent.appendChild(document.createTextNode('√('));
+        appendMathAstNodes(parent, node.children);
+        parent.appendChild(document.createTextNode(')'));
+      }
+    } else if (node.type === 'paren') {
+      if (astHasFraction(node.children)) {
+        const group = h('span', 'math-paren-group');
+        const openP = h('span', 'math-paren');
+        openP.textContent = '(';
+        const inner = h('span', 'math-paren-inner');
+        appendMathAstNodes(inner, node.children);
+        const closeP = h('span', 'math-paren');
+        closeP.textContent = ')';
+        group.append(openP, inner, closeP);
+        // Ako odmah sledi eksponent (npr. (a/2)²), prilepi ga uz grupu da se ne prelomi
+        if (nodes[i + 1] && nodes[i + 1].type === 'sup') {
+          const sup = h('span', 'math-sup');
+          sup.textContent = nodes[i + 1].value;
+          group.appendChild(sup);
+          i += 1;
+        }
+        parent.appendChild(group);
+      } else {
+        parent.appendChild(document.createTextNode('('));
+        appendMathAstNodes(parent, node.children);
+        parent.appendChild(document.createTextNode(')'));
+      }
+    } else if (node.type === 'sup') {
+      parent.appendChild(document.createTextNode(node.value));
+    } else {
+      parent.appendChild(document.createTextNode(node.value));
+    }
+  }
+}
+
 /**
  * Renderuje bogat tekst sa [[...]] matematičkim tokenima.
- * Čiste razlomke (npr. 3/4 ili −2/5) prikazuje kao lep štampani razlomak
- * uz pristupačnu `/` oznaku za čitače ekrana i čist textContent.
+ * Sve razlomke (samostalne, u složenim izrazima, jednačinama, formulama i pod korenom)
+ * prikazuje kao prave vertikalne školske razlomke uz pristupačnu `/` oznaku za čitače ekrana.
  */
-export function renderPracticeRichText(container, text, script = 'latn') {
+export function renderPracticeRichText(container, text, script = 'latn', options = {}) {
   container.replaceChildren();
-  const segments = parseRichSegments(typeof text === 'string' ? text : '');
+  let source = typeof text === 'string' ? text : '';
+
+  // Za prikaz tačnog/korisničkog odgovora bez [[...]] (npr. "2/3", "y = −1/2·x + 2")
+  if (
+    options &&
+    options.autoWrapMath &&
+    source &&
+    !source.includes('[[') &&
+    /\d\s*\/\s*\d/.test(source) &&
+    !UNIT_RATE_SLASH_REGEX.test(source.trim())
+  ) {
+    source = `[[${source}]]`;
+  }
+
+  const segments = parseRichSegments(source);
 
   for (const seg of segments) {
     if (seg.type === 'math') {
@@ -108,6 +418,17 @@ export function renderPracticeRichText(container, text, script = 'latn') {
         frac.append(num, srSlash, den);
         wrapper.appendChild(frac);
         container.appendChild(wrapper);
+      } else if (seg.value.includes('/')) {
+        const ast = parseMathAst(seg.value);
+        if (astHasFraction(ast)) {
+          const exprSpan = h('span', 'math-token math-token--expr', { translate: 'no' });
+          appendMathAstNodes(exprSpan, ast);
+          container.appendChild(exprSpan);
+        } else {
+          const span = h('span', 'math-token', { translate: 'no' });
+          span.textContent = seg.value;
+          container.appendChild(span);
+        }
       } else {
         const span = h('span', 'math-token', { translate: 'no' });
         span.textContent = seg.value;
@@ -2433,7 +2754,7 @@ export function createPracticeController(callbacks) {
     } else {
       fbHeading.appendChild(document.createTextNode(`${t(UI_STRINGS.practice.wrongTitlePrefix, script)} `));
       const ansSpan = h('span', 'practice-feedback-expected');
-      renderPracticeRichText(ansSpan, result.expectedDisplay, script);
+      renderPracticeRichText(ansSpan, result.expectedDisplay, script, { autoWrapMath: true });
       fbHeading.appendChild(ansSpan);
       if (shouldAppendUnit(result.expectedDisplay, task.answer?.unit)) {
         fbHeading.appendChild(document.createTextNode(` ${t(task.answer.unit, script)}`));
@@ -2448,7 +2769,7 @@ export function createPracticeController(callbacks) {
       const ansLine = h('p', 'practice-feedback-detail');
       ansLine.appendChild(document.createTextNode(`${t(UI_STRINGS.practice.correctAnswerLabel, script)} `));
       const ansVal = h('span');
-      renderPracticeRichText(ansVal, result.expectedDisplay, script);
+      renderPracticeRichText(ansVal, result.expectedDisplay, script, { autoWrapMath: true });
       ansLine.appendChild(ansVal);
       if (shouldAppendUnit(result.expectedDisplay, task.answer?.unit)) {
         ansLine.appendChild(document.createTextNode(` ${t(task.answer.unit, script)}`));

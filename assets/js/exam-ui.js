@@ -1578,12 +1578,14 @@ export function createExamController(callbacks) {
         userVal.appendChild(letterSpan);
       }
       const txtWrap = h('span');
-      renderPracticeRichText(txtWrap, item.normalizedUser || String(item.rawAnswer || ''), script);
+      renderPracticeRichText(txtWrap, item.normalizedUser || String(item.rawAnswer || ''), script, {
+        autoWrapMath: true
+      });
       userVal.appendChild(txtWrap);
     } else {
       const shownUser = item.normalizedUser || String(item.rawAnswer || '').trim();
       const txtWrap = h('span');
-      renderPracticeRichText(txtWrap, shownUser, script);
+      renderPracticeRichText(txtWrap, shownUser, script, { autoWrapMath: true });
       userVal.appendChild(txtWrap);
       if (!item.invalidFormat && shouldAppendUnit(shownUser, unit)) {
         appendProtectedUnit(userVal, unit, script);
@@ -1596,7 +1598,7 @@ export function createExamController(callbacks) {
     expectedLabel.textContent = t(UI_STRINGS.exam.correctAnswerLabel, script);
     const expectedVal = h('div', 'exam-compare-value');
     const expWrap = h('span');
-    renderPracticeRichText(expWrap, item.expectedDisplay, script);
+    renderPracticeRichText(expWrap, item.expectedDisplay, script, { autoWrapMath: true });
     expectedVal.appendChild(expWrap);
     if (shouldAppendUnit(item.expectedDisplay, unit)) {
       appendProtectedUnit(expectedVal, unit, script);

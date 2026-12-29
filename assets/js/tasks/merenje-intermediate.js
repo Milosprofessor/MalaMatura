@@ -1487,7 +1487,7 @@ function genMERS4_1() {
     archetype: 'MER-S4-1',
     kind: 'num',
     prompt: `Osnovna ivica pravilne četvorostrane piramide je [[a = ${c.a} cm]], a visina bočne strane (apotema) iznosi [[h = ${c.h} cm]]. Izračunaj površinu te piramide.`,
-    hint: 'Površina piramide je zbir kvadratne baze [[B = a²]] i 4 bočna trougla: [[M = 4 · (a · h / 2) = 2 · a · h]].',
+    hint: 'Površina piramide je zbir kvadratne baze [[B = a²]] i 4 bočna trougla: [[M = 4 · ((a · h) / 2) = 2 · a · h]].',
     answer: {
       numericValue: P,
       display: `${fmtInt(P)}`,

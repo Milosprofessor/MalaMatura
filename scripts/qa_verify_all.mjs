@@ -296,9 +296,9 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 16 (malamatura-v16 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  'sw.js: CACHE_NAME je >= 17 (malamatura-v17 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
   Boolean(swCacheHeaderMatch) &&
-    swCacheHeaderVersion >= 16 &&
+    swCacheHeaderVersion >= 17 &&
     /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
   swCacheHeaderMatch
     ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
@@ -6016,8 +6016,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v16 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 16,
+    'sw.js: CACHE_NAME je podignut na malamatura-v17 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 17,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -8143,6 +8143,209 @@ check(
       seenOpIntVisualTypes.has('data-multi-line'),
     domViolations.length ? domViolations.slice(0, 8).join('; ') : `Viđeni tipovi: ${[...seenOpIntVisualTypes].join(', ')}`
   );
+}
+
+// ============================================================================
+// 18. ŠTAMPANI RAZLOMCI (renderPracticeRichText — 0 linearnih 3/4 u matematici)
+// ============================================================================
+section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 180 arhetipova');
+{
+  const { renderPracticeRichText } = await import(pathToFileURL(path.join(ROOT, 'assets/js/practice-ui.js')).href);
+  const { ALL_BROJEVI_INTERMEDIATE_GENERATORS } = await import(
+    pathToFileURL(path.join(ROOT, 'assets/js/tasks/brojevi-intermediate.js')).href
+  );
+  const { ALL_ALGEBRA_INTERMEDIATE_GENERATORS } = await import(
+    pathToFileURL(path.join(ROOT, 'assets/js/tasks/algebra-intermediate.js')).href
+  );
+  const { ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS } = await import(
+    pathToFileURL(path.join(ROOT, 'assets/js/tasks/geometrija-intermediate.js')).href
+  );
+  const { ALL_MERENJE_INTERMEDIATE_GENERATORS } = await import(
+    pathToFileURL(path.join(ROOT, 'assets/js/tasks/merenje-intermediate.js')).href
+  );
+  const { ALL_OBRADA_INTERMEDIATE_GENERATORS } = await import(
+    pathToFileURL(path.join(ROOT, 'assets/js/tasks/obrada-intermediate.js')).href
+  );
+
+  function makeRichMockNode(tag) {
+    return {
+      tagName: tag,
+      className: '',
+      attrs: {},
+      children: [],
+      _text: '',
+      setAttribute(k, v) {
+        this.attrs[k] = v;
+      },
+      appendChild(c) {
+        this.children.push(c);
+        return c;
+      },
+      append(...cs) {
+        this.children.push(...cs);
+      },
+      replaceChildren(...cs) {
+        this.children = [...cs];
+      },
+      set textContent(v) {
+        this._text = String(v);
+        this.children = [];
+      },
+      get textContent() {
+        if (this.children.length === 0) return this._text;
+        return this.children.map((c) => c.textContent).join('');
+      }
+    };
+  }
+
+  function countClass(node, cls) {
+    if (!node || node.nodeType === 3) return 0;
+    let total = node.className && node.className.split(/\s+/).includes(cls) ? 1 : 0;
+    for (const c of node.children || []) total += countClass(c, cls);
+    return total;
+  }
+
+  function collectVisibleMathSlashes(node, inMathToken = false) {
+    if (!node) return [];
+    if (node.nodeType === 3) {
+      if (!inMathToken) return [];
+      const cleaned = node.textContent.replace(
+        /\b(?:km\/h|m\/s|cm\/s|m\/min|l\/min|km\/min|din\/kg|din\/l|din\/kom)\b/gi,
+        ''
+      );
+      return cleaned.includes('/') ? [node.textContent] : [];
+    }
+    if (node.className === 'sr-only') return [];
+    const nextInMath = inMathToken || (node.className && node.className.includes('math-token'));
+    const out = [];
+    if (nextInMath && node.children.length === 0 && node._text) {
+      const cleaned = node._text.replace(
+        /\b(?:km\/h|m\/s|cm\/s|m\/min|l\/min|km\/min|din\/kg|din\/l|din\/kom)\b/gi,
+        ''
+      );
+      if (cleaned.includes('/')) out.push(node._text);
+    }
+    for (const c of node.children || []) out.push(...collectVisibleMathSlashes(c, nextInMath));
+    return out;
+  }
+
+  function collectEmptyFracs(node) {
+    if (!node || node.nodeType === 3) return [];
+    const errs = [];
+    if (node.className === 'math-frac') {
+      const numTxt = node.children[0]?.textContent?.trim();
+      const denTxt = node.children[2]?.textContent?.trim();
+      if (!numTxt || !denTxt) errs.push(`prazan razlomak (${numTxt || ''}/${denTxt || ''})`);
+    }
+    for (const c of node.children || []) errs.push(...collectEmptyFracs(c));
+    return errs;
+  }
+
+  const prevDoc = globalThis.document;
+  globalThis.document = {
+    createElement: (tag) => makeRichMockNode(tag),
+    createElementNS: (_ns, tag) => makeRichMockNode(tag),
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt) })
+  };
+
+  try {
+    // 18a. Kanonski slučajevi
+    const canonicalCases = [
+      { input: '[[3/4]]', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '[[3/4 + 1/2]]', minFracs: 2, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '[[(5/8 − 1/4) : 3/4]]', minFracs: 3, minSqrts: 0, minTallParens: 1, autoWrap: false },
+      { input: '[[√(9/16) + √(1/4)]]', minFracs: 2, minSqrts: 2, minTallParens: 0, autoWrap: false },
+      { input: '[[√(1 15/49)]]', minFracs: 1, minSqrts: 1, minTallParens: 0, autoWrap: false },
+      { input: '[[(x − 5)/4 + (x + 3)/6 = −2]]', minFracs: 2, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '[[c² = h² + ((a − b)/2)²]]', minFracs: 1, minSqrts: 0, minTallParens: 1, autoWrap: false },
+      { input: '[[Dₙ = n(n − 3) / 2]]', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '[[V = (4/3)r³π]]', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '[[60 km/h]]', minFracs: 0, minSqrts: 0, minTallParens: 0, autoWrap: false },
+      { input: '2/3', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: true },
+      { input: 'y = −1/2·x + 2', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: true }
+    ];
+
+    const canonicalErrors = [];
+    for (const tc of canonicalCases) {
+      const box = makeRichMockNode('div');
+      renderPracticeRichText(box, tc.input, 'latn', { autoWrapMath: tc.autoWrap });
+      const fracs = countClass(box, 'math-frac');
+      const sqrts = countClass(box, 'math-sqrt');
+      const tallP = countClass(box, 'math-paren-group');
+      const slashes = collectVisibleMathSlashes(box);
+      const empties = collectEmptyFracs(box);
+      if (fracs < tc.minFracs || (tc.minFracs === 0 && fracs !== 0)) {
+        canonicalErrors.push(`${tc.input}: očekivano fracs=${tc.minFracs}, dobijeno ${fracs}`);
+      }
+      if (sqrts < tc.minSqrts) canonicalErrors.push(`${tc.input}: očekivano sqrts>=${tc.minSqrts}, dobijeno ${sqrts}`);
+      if (tallP < tc.minTallParens) canonicalErrors.push(`${tc.input}: očekivano tallParens>=${tc.minTallParens}, dobijeno ${tallP}`);
+      if (slashes.length > 0) canonicalErrors.push(`${tc.input}: zaostala vidljiva kosa crta ${JSON.stringify(slashes)}`);
+      if (empties.length > 0) canonicalErrors.push(`${tc.input}: ${empties.join(', ')}`);
+    }
+
+    check(
+      'renderPracticeRichText: svih 12 kanonskih primera (razlomci u izrazima, pod korenom, u jednačinama, (a/2)², autoWrapMath i čuvanje km/h)',
+      canonicalErrors.length === 0,
+      canonicalErrors.slice(0, 6).join('; ')
+    );
+
+    // 18b. Provera kroz svih 180 arhetipova (180 × 20 = 3 600 zadataka)
+    const ALL_180_GENS = [
+      ...ALL_BROJEVI_BASIC_GENERATORS,
+      ...ALL_ALGEBRA_BASIC_GENERATORS,
+      ...ALL_GEOMETRIJA_BASIC_GENERATORS,
+      ...ALL_MERENJE_BASIC_GENERATORS,
+      ...ALL_OBRADA_BASIC_GENERATORS,
+      ...ALL_BROJEVI_INTERMEDIATE_GENERATORS,
+      ...ALL_ALGEBRA_INTERMEDIATE_GENERATORS,
+      ...ALL_GEOMETRIJA_INTERMEDIATE_GENERATORS,
+      ...ALL_MERENJE_INTERMEDIATE_GENERATORS,
+      ...ALL_OBRADA_INTERMEDIATE_GENERATORS
+    ];
+
+    const sweepSlashLeaks = [];
+    const sweepEmptyFracs = [];
+    let renderedFracsTotal = 0;
+
+    for (const gen of ALL_180_GENS) {
+      for (let i = 0; i < 20; i += 1) {
+        const task = gen.generate();
+        const fields = [
+          ['prompt', task.prompt, false],
+          ['hint', task.hint, false],
+          ['answer.display', task.answer?.display, true],
+          ...(task.steps || []).map((s, idx) => [`steps[${idx}]`, s, false]),
+          ...(task.options || []).flatMap((o, idx) => [
+            [`options[${idx}].label`, o.label, false],
+            [`options[${idx}].mistakeNote`, o.mistakeNote || '', false]
+          ])
+        ];
+
+        for (const [fname, val, autoWrap] of fields) {
+          if (typeof val !== 'string' || !val.includes('/')) continue;
+          const box = makeRichMockNode('div');
+          renderPracticeRichText(box, val, 'latn', { autoWrapMath: autoWrap });
+          renderedFracsTotal += countClass(box, 'math-frac');
+          const leaks = collectVisibleMathSlashes(box);
+          const empties = collectEmptyFracs(box);
+          if (leaks.length > 0) {
+            sweepSlashLeaks.push(`${task.archetype}.${fname}: ${JSON.stringify(leaks)} (iz ${JSON.stringify(val)})`);
+          }
+          if (empties.length > 0) {
+            sweepEmptyFracs.push(`${task.archetype}.${fname}: ${empties.join(', ')}`);
+          }
+        }
+      }
+    }
+
+    check(
+      `Štampani razlomci kroz svih 180 arhetipova (${renderedFracsTotal} renderovanih .math-frac čvorova): 0 zaostalih vidljivih "/" u matematičkim izrazima i 0 praznih razlomaka`,
+      sweepSlashLeaks.length === 0 && sweepEmptyFracs.length === 0 && renderedFracsTotal >= 2000,
+      [...sweepSlashLeaks, ...sweepEmptyFracs].slice(0, 6).join('; ')
+    );
+  } finally {
+    globalThis.document = prevDoc;
+  }
 }
 
 // ============================================================================

@@ -1188,7 +1188,7 @@ function genGEOS3_2() {
       archetype: 'GEO-S3-2',
       kind: 'mc4',
       prompt: `Koliko ukupno dijagonala ima konveksni ${POLY_NAMES[n].nom}?`,
-      hint: `Primeni formulu [[Dₙ = n · (n − 3) / 2]] za [[n = ${n}]].`,
+      hint: `Primeni formulu [[Dₙ = n(n − 3) / 2]] za [[n = ${n}]].`,
       options,
       correctOptionId,
       answer: {
@@ -1218,7 +1218,7 @@ function genGEOS3_2() {
     {
       label: `[[${wrongForgotDiv2}]]`,
       valueKey: `d:${wrongForgotDiv2}`,
-      mistakeNote: 'U formuli [[D = n · (n − 3) / 2]] proizvod mora da se podeli sa [[2]]!'
+      mistakeNote: 'U formuli [[D = n(n − 3) / 2]] proizvod mora da se podeli sa [[2]]!'
     },
     {
       label: `[[${wrongN}]]`,
