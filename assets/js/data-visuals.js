@@ -1131,7 +1131,11 @@ function buildDataPieVisual(visual, script, showSolution) {
     const rad = item.midDeg * DEG;
     const bx = cx + labelR * Math.cos(rad);
     const by = cy + labelR * Math.sin(rad);
-    const labelText = isHidden ? '?%' : `${item.pct}%`;
+    const labelText = isHidden
+      ? '?%'
+      : item.slice.displayLabel
+        ? String(item.slice.displayLabel)
+        : `${item.pct}%`;
 
     const badgeFill = isHighlighted
       ? PALETTE.greenSoft
@@ -1572,11 +1576,431 @@ function buildDataMatchPiesVisual(visual, script, showSolution) {
 }
 
 /* ============================================================================
+ * 7. UPOREDNI STUBIČASTI DIJAGRAM (data-grouped-bar — MA.2.5)
+ * ============================================================================ */
+
+function buildDataGroupedBarVisual(visual, script, showSolution) {
+  const wrap = h('div', 'practice-data-visual practice-data-visual--bar');
+  const titleText = t(visual.title || '', script);
+  if (titleText) {
+    const titleEl = h('p', 'practice-data-title');
+    titleEl.textContent = titleText;
+    wrap.appendChild(titleEl);
+  }
+
+  const categories = Array.isArray(visual.categories) ? visual.categories : [];
+  const series = Array.isArray(visual.series) ? visual.series : [];
+  const yMax = Math.max(10, Number(visual.yMax) || 40);
+  const yStep = Math.max(1, Number(visual.yStep) || 10);
+  const yLabelText = t(visual.yLabel || '', script);
+  const hiCat = Number.isInteger(visual.highlightCategoryIndex) ? visual.highlightCategoryIndex : -1;
+
+  const width = 440;
+  const height = 250;
+  const plotLeft = 56;
+  const plotRight = 418;
+  const plotTop = 28;
+  const plotBottom = 204;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotBottom - plotTop;
+
+  const baseAria = t(UI_STRINGS.practice.dataVisualAria, script);
+  const ariaLabel = titleText
+    ? `${baseAria}: ${t('uporedni stubičasti dijagram', script)} — ${titleText}.`
+    : `${baseAria}: ${t('uporedni stubičasti dijagram', script)}.`;
+  const svg = createPaperSvg(width, height, 'practice-data-svg', ariaLabel);
+  const fillForCategory = appendCategoryPatterns(svg);
+
+  const yFor = (val) => plotBottom - (val / yMax) * plotH;
+
+  // Mreža i podeoci na y-osi (uvek od 0)
+  for (let yv = 0; yv <= yMax + 1e-9; yv += yStep) {
+    const py = yFor(yv);
+    const isZero = yv === 0;
+    svg.appendChild(
+      svgEl('line', {
+        x1: f(plotLeft),
+        y1: f(py),
+        x2: f(plotRight),
+        y2: f(py),
+        stroke: isZero ? PALETTE.ink : PALETTE.gridLine,
+        'stroke-width': isZero ? 2 : 1.1
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(plotLeft - 8),
+          y: f(py),
+          'text-anchor': 'end',
+          'dominant-baseline': 'central',
+          fill: isZero ? PALETTE.ink : PALETTE.inkMuted,
+          'font-family': FONT_MONO,
+          'font-size': 11.5,
+          'font-weight': 700
+        },
+        formatNumLabel(yv)
+      )
+    );
+  }
+
+  // Y-osa
+  svg.appendChild(
+    svgEl('line', {
+      x1: f(plotLeft),
+      y1: f(plotBottom),
+      x2: f(plotLeft),
+      y2: f(plotTop - 6),
+      stroke: PALETTE.ink,
+      'stroke-width': 2,
+      'stroke-linecap': 'round'
+    })
+  );
+
+  if (yLabelText) {
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(plotLeft + 4),
+          y: f(plotTop - 13),
+          'text-anchor': 'start',
+          fill: PALETTE.inkMuted,
+          'font-family': FONT_SANS,
+          'font-size': 11,
+          'font-weight': 700
+        },
+        yLabelText
+      )
+    );
+  }
+
+  const catCount = Math.max(1, categories.length);
+  const serCount = Math.max(1, series.length);
+  const groupSlotW = plotW / catCount;
+  const barGap = 5;
+  const maxBarsW = Math.min(groupSlotW * 0.68, 66);
+  const barW = Math.max(14, (maxBarsW - barGap * (serCount - 1)) / serCount);
+
+  categories.forEach((catLabel, cIdx) => {
+    const groupCenterX = plotLeft + groupSlotW * (cIdx + 0.5);
+    const totalGroupW = serCount * barW + (serCount - 1) * barGap;
+    const startX = groupCenterX - totalGroupW / 2;
+
+    if (showSolution && cIdx === hiCat) {
+      svg.appendChild(
+        svgEl('rect', {
+          x: f(startX - 7),
+          y: f(plotTop - 2),
+          width: f(totalGroupW + 14),
+          height: f(plotH + 4),
+          rx: 6,
+          fill: PALETTE.greenSoft,
+          'fill-opacity': 0.55,
+          stroke: PALETTE.green,
+          'stroke-width': 1.6,
+          'stroke-dasharray': '5 3'
+        })
+      );
+    }
+
+    series.forEach((ser, sIdx) => {
+      const val = Math.max(0, Number(ser.values?.[cIdx]) || 0);
+      const bx = startX + sIdx * (barW + barGap);
+      const topY = yFor(val);
+      const bh = Math.max(0, plotBottom - topY);
+      const colorIdx = Number.isInteger(ser.colorIndex) ? ser.colorIndex : sIdx;
+
+      svg.appendChild(
+        svgEl('rect', {
+          x: f(bx),
+          y: f(topY),
+          width: f(barW),
+          height: f(bh),
+          fill: fillForCategory(colorIdx),
+          stroke: PALETTE.ink,
+          'stroke-width': 1.6
+        })
+      );
+
+      if (showSolution) {
+        svg.appendChild(
+          svgEl(
+            'text',
+            {
+              x: f(bx + barW / 2),
+              y: f(topY - 7),
+              'text-anchor': 'middle',
+              fill: PALETTE.ink,
+              'font-family': FONT_MONO,
+              'font-size': 10.5,
+              'font-weight': 700
+            },
+            formatNumLabel(val)
+          )
+        );
+      }
+    });
+
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(groupCenterX),
+          y: f(plotBottom + 20),
+          'text-anchor': 'middle',
+          fill: showSolution && cIdx === hiCat ? PALETTE.greenDark : PALETTE.ink,
+          'font-family': FONT_SANS,
+          'font-size': 12,
+          'font-weight': showSolution && cIdx === hiCat ? 800 : 700
+        },
+        t(String(catLabel || ''), script)
+      )
+    );
+  });
+
+  wrap.appendChild(svg);
+
+  // Legenda ispod grafikona (daltonizam-bezbedne oznake c0/c1)
+  const legend = h('ul', 'practice-pie-legend');
+  series.forEach((ser, sIdx) => {
+    const ci = Number.isInteger(ser.colorIndex) ? ser.colorIndex : sIdx;
+    const li = h('li', 'practice-pie-legend-item');
+    const swatch = h('span', `practice-swatch practice-swatch--c${ci % CATEGORY_COLORS.length}`, { 'aria-hidden': 'true' });
+    const label = h('span', 'practice-pie-legend-label');
+    label.textContent = t(String(ser.name || ''), script);
+    li.append(swatch, label);
+    legend.appendChild(li);
+  });
+  wrap.appendChild(legend);
+  return wrap;
+}
+
+/* ============================================================================
+ * 8. VIŠESTRUKI LINIJSKI DIJAGRAM (data-multi-line — MA.2.5)
+ * ============================================================================ */
+
+function buildDataMultiLineVisual(visual, script, showSolution) {
+  const wrap = h('div', 'practice-data-visual practice-data-visual--line');
+  const titleText = t(visual.title || '', script);
+  if (titleText) {
+    const titleEl = h('p', 'practice-data-title');
+    titleEl.textContent = titleText;
+    wrap.appendChild(titleEl);
+  }
+
+  const xLabels = Array.isArray(visual.xLabels) ? visual.xLabels : [];
+  const series = Array.isArray(visual.series) ? visual.series : [];
+  const yMin = Number.isFinite(Number(visual.yMin)) ? Number(visual.yMin) : 0;
+  const yMax = Math.max(yMin + 5, Number(visual.yMax) || 40);
+  const yStep = Math.max(1, Number(visual.yStep) || 10);
+  const yLabelText = t(visual.yLabel || '', script);
+  const hiIdx = Number.isInteger(visual.highlightIndex) ? visual.highlightIndex : -1;
+
+  const width = 440;
+  const height = 250;
+  const plotLeft = 56;
+  const plotRight = 416;
+  const plotTop = 28;
+  const plotBottom = 204;
+  const plotW = plotRight - plotLeft;
+  const plotH = plotBottom - plotTop;
+
+  const baseAria = t(UI_STRINGS.practice.dataVisualAria, script);
+  const ariaLabel = titleText
+    ? `${baseAria}: ${t('višestruki linijski dijagram', script)} — ${titleText}.`
+    : `${baseAria}: ${t('višestruki linijski dijagram', script)}.`;
+  const svg = createPaperSvg(width, height, 'practice-data-svg', ariaLabel);
+
+  const yFor = (val) => plotBottom - ((val - yMin) / (yMax - yMin || 1)) * plotH;
+  const count = Math.max(1, xLabels.length);
+  const xFor = (idx) => (count === 1 ? plotLeft + plotW / 2 : plotLeft + 24 + ((plotW - 48) * idx) / (count - 1));
+
+  // Horizontalna mreža + y-osa
+  for (let yv = yMin; yv <= yMax + 1e-9; yv += yStep) {
+    const py = yFor(yv);
+    const isBottom = yv === yMin;
+    svg.appendChild(
+      svgEl('line', {
+        x1: f(plotLeft),
+        y1: f(py),
+        x2: f(plotRight),
+        y2: f(py),
+        stroke: isBottom ? PALETTE.ink : PALETTE.gridLine,
+        'stroke-width': isBottom ? 2 : 1.1
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(plotLeft - 8),
+          y: f(py),
+          'text-anchor': 'end',
+          'dominant-baseline': 'central',
+          fill: isBottom ? PALETTE.ink : PALETTE.inkMuted,
+          'font-family': FONT_MONO,
+          'font-size': 11.5,
+          'font-weight': 700
+        },
+        formatNumLabel(yv)
+      )
+    );
+  }
+
+  // Vertikalne tanke vodilje + x-labele
+  xLabels.forEach((lbl, idx) => {
+    const px = xFor(idx);
+    const isHi = showSolution && idx === hiIdx;
+    svg.appendChild(
+      svgEl('line', {
+        x1: f(px),
+        y1: f(plotTop),
+        x2: f(px),
+        y2: f(plotBottom),
+        stroke: isHi ? PALETTE.green : PALETTE.gridLine,
+        'stroke-width': isHi ? 2 : 1,
+        'stroke-dasharray': isHi ? '5 3' : '3 4'
+      })
+    );
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(px),
+          y: f(plotBottom + 20),
+          'text-anchor': 'middle',
+          fill: isHi ? PALETTE.greenDark : PALETTE.ink,
+          'font-family': FONT_SANS,
+          'font-size': 12,
+          'font-weight': isHi ? 800 : 700
+        },
+        t(String(lbl || ''), script)
+      )
+    );
+  });
+
+  // Y-osa
+  svg.appendChild(
+    svgEl('line', {
+      x1: f(plotLeft),
+      y1: f(plotBottom),
+      x2: f(plotLeft),
+      y2: f(plotTop - 6),
+      stroke: PALETTE.ink,
+      'stroke-width': 2,
+      'stroke-linecap': 'round'
+    })
+  );
+
+  if (yLabelText) {
+    svg.appendChild(
+      svgEl(
+        'text',
+        {
+          x: f(plotLeft + 4),
+          y: f(plotTop - 13),
+          'text-anchor': 'start',
+          fill: PALETTE.inkMuted,
+          'font-family': FONT_SANS,
+          'font-size': 11,
+          'font-weight': 700
+        },
+        yLabelText
+      )
+    );
+  }
+
+  // Nacrtaj serije (serija 0: puna linija + kružići; serija 1: isprekidana linija + kvadratići)
+  series.forEach((ser, sIdx) => {
+    const ci = Number.isInteger(ser.colorIndex) ? ser.colorIndex : sIdx;
+    const strokeCol = CATEGORY_COLORS[ci % CATEGORY_COLORS.length].fill;
+    const vals = Array.isArray(ser.values) ? ser.values : [];
+    const pts = vals.map((v, idx) => ({ x: xFor(idx), y: yFor(Number(v) || 0), val: Number(v) || 0 }));
+
+    if (pts.length > 1) {
+      svg.appendChild(
+        svgEl('polyline', {
+          points: pts.map((p) => `${f(p.x)},${f(p.y)}`).join(' '),
+          fill: 'none',
+          stroke: strokeCol,
+          'stroke-width': 2.8,
+          'stroke-dasharray': sIdx === 1 ? '8 5' : null,
+          'stroke-linejoin': 'round',
+          'stroke-linecap': 'round'
+        })
+      );
+    }
+
+    pts.forEach((p, idx) => {
+      if (sIdx === 0) {
+        svg.appendChild(
+          svgEl('circle', {
+            cx: f(p.x),
+            cy: f(p.y),
+            r: 5.5,
+            fill: strokeCol,
+            stroke: PALETTE.paper,
+            'stroke-width': 2
+          })
+        );
+      } else {
+        svg.appendChild(
+          svgEl('rect', {
+            x: f(p.x - 5),
+            y: f(p.y - 5),
+            width: 10,
+            height: 10,
+            rx: 1.5,
+            fill: strokeCol,
+            stroke: PALETTE.paper,
+            'stroke-width': 1.8
+          })
+        );
+      }
+      if (showSolution && idx === hiIdx && sIdx === 0) {
+        svg.appendChild(
+          svgEl('circle', {
+            cx: f(p.x),
+            cy: f(p.y),
+            r: 11,
+            fill: 'none',
+            stroke: PALETTE.green,
+            'stroke-width': 2.4
+          })
+        );
+      }
+    });
+  });
+
+  wrap.appendChild(svg);
+
+  // Legenda
+  const legend = h('ul', 'practice-pie-legend');
+  series.forEach((ser, sIdx) => {
+    const ci = Number.isInteger(ser.colorIndex) ? ser.colorIndex : sIdx;
+    const li = h('li', 'practice-pie-legend-item');
+    const swatch = h(
+      'span',
+      `practice-swatch practice-swatch--c${ci % CATEGORY_COLORS.length}${sIdx === 0 ? ' practice-swatch--round' : ''}`,
+      { 'aria-hidden': 'true' }
+    );
+    const label = h('span', 'practice-pie-legend-label');
+    label.textContent = t(String(ser.name || ''), script);
+    li.append(swatch, label);
+    legend.appendChild(li);
+  });
+  wrap.appendChild(legend);
+  return wrap;
+}
+
+/* ============================================================================
  * GLAVNI EXPORT
  * ============================================================================ */
 
 /**
- * Gradi bezbedan DOM kontejner `<div class="practice-data-visual">` za svih 6 `data-*` tipova.
+ * Gradi bezbedan DOM kontejner `<div class="practice-data-visual">` za svih 8 `data-*` tipova (MA.1.5 + MA.2.5).
  */
 export function buildDataVisualElement(visual, script = 'latn', showSolution = false) {
   if (!visual || typeof visual !== 'object') return null;
@@ -1594,6 +2018,10 @@ export function buildDataVisualElement(visual, script = 'latn', showSolution = f
       return buildDataMatchBarsVisual(visual, script, showSolution);
     case 'data-match-pies':
       return buildDataMatchPiesVisual(visual, script, showSolution);
+    case 'data-grouped-bar':
+      return buildDataGroupedBarVisual(visual, script, showSolution);
+    case 'data-multi-line':
+      return buildDataMultiLineVisual(visual, script, showSolution);
     default:
       return null;
   }

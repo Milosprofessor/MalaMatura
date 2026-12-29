@@ -608,31 +608,31 @@ export const DOMAINS = [
             id: 'obrada-podataka:intermediate:1',
             title: 'Izračunavanje aritmetičke sredine iz tabele učestalosti (težinski prosek)',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:intermediate:2',
             title: 'Određivanje medijane i moda skupa podataka',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:intermediate:3',
             title: 'Povezivanje kružnog dijagrama sa procentima i uglovima kružnih isečaka',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:intermediate:4',
             title: 'Čitanje i poređenje podataka sa uporednih stubičastih i višestrukih linijskih dijagrama',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:intermediate:5',
             title: 'Određivanje nedostajućeg podatka kada je poznata aritmetička sredina skupa',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       },
