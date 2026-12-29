@@ -82,9 +82,9 @@ const CYR_TO_LAT_MAP = {
 // Reči u kojima se kombinacije nj/lj/dž ne spajaju u jedan glas
 const SPLIT_DIGRAPH_REGEX = /\b(injekcij|konjug|nadživ|podžanr|odživ)/i;
 
-// Zaštićeni obrasci koji ostaju na latinici (šifre MA.1.1, MA.x.1, °C/°F/°K, SI jedinice uz broj, URL)
+// Zaštićeni obrasci koji ostaju na latinici (šifre MA.1.1, MA.x.1, rimski brojevi odeljenja/razreda/tromesečja, °C/°F/°K, SI jedinice uz broj, URL)
 const PROTECTED_INLINE_REGEX =
-  /(https?:\/\/[^\s]+|\bMA\.(?:\d+|x)(?:\.\d+)?\b|°[CFK]\b|\b\d+(?:,\d+)?\s?(?:(?:mm|cm|dm|m)[²³](?![A-Za-zČčĆćĐđŠšŽž])|(?:mm|cm|dm|km|mg|kg|ml|dl|hl|ha|m|g|l)\b))/g;
+  /(https?:\/\/[^\s]+|\bMA\.(?:\d+|x)(?:\.\d+)?\b|\b(?:VIII|VII|VI|IV|III|II|V|I)(?=-\d|\s+(?:razred|trom\.|kvadrant))|°[CFK]\b|\b\d+(?:,\d+)?\s?(?:(?:mm|cm|dm|m)[²³](?![A-Za-zČčĆćĐđŠšŽž])|(?:mm|cm|dm|km|mg|kg|ml|dl|hl|ha|m|g|l)\b))/g;
 
 /**
  * Preslovljava običan srpski latinični segment u ćirilicu (bez obrade [[...]]).

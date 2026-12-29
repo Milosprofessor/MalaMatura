@@ -296,9 +296,9 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 17 (malamatura-v17 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  'sw.js: CACHE_NAME je >= 18 (malamatura-v18 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
   Boolean(swCacheHeaderMatch) &&
-    swCacheHeaderVersion >= 17 &&
+    swCacheHeaderVersion >= 18 &&
     /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
   swCacheHeaderMatch
     ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
@@ -1017,6 +1017,13 @@ check(
 check(
   'Rimski brojevi kvadranata u [[...]] (I, II, III, IV) ostaju zaštićeni od ćirilice',
   t('U [[I]], [[II]], [[III]] i [[IV]] kvadrantu.', 'cyrl') === 'У I, II, III и IV квадранту.'
+);
+
+check(
+  'Rimski brojevi razreda, odeljenja i tromesečja (VII razred, VIII razred, VIII-1, I–IV trom.) ostaju latinicom u ćirilici',
+  t('VII razred, VIII razred, VIII-1, V-2, I trom., IV trom. i u školi.', 'cyrl') ===
+    'VII разред, VIII разред, VIII-1, V-2, I тром., IV тром. и у школи.',
+  `Dobijeno: "${t('VII razred, VIII razred, VIII-1, V-2, I trom., IV trom. i u školi.', 'cyrl')}"`
 );
 
 // 4e. Normalizacija za pretragu (latinica, ćirilica, ošišana latinica)
@@ -6016,8 +6023,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v17 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 17,
+    'sw.js: CACHE_NAME je podignut na malamatura-v18 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 18,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -8066,6 +8073,17 @@ check(
       if (m.pcts.reduce((a, b) => a + b, 0) !== 100 || m.N * m.diffPct !== m.diffCount * 100) oracleViolations.push(`${task.id}: razlika na kružnom`);
     } else if (task.archetype === 'OP-S4-1') {
       if (Math.abs(m.sum1 - m.sum2) !== m.diffTotals) oracleViolations.push(`${task.id}: uporedni stubičasti zbir`);
+      const cyrTexts = [
+        task.prompt,
+        ...(task.steps || []),
+        ...(task.visual?.categories || []),
+        ...((task.visual?.series || []).map((s) => s.name))
+      ].map((s) => t(String(s || ''), 'cyrl'));
+      for (const ct of cyrTexts) {
+        if (/(?:ВИИИ|ВИИ|ИИИ\s+тром\.|ИИ\s+тром\.|ИВ\s+тром\.|(^|[^А-Яа-я])И\s+тром\.)/.test(ct)) {
+          cyrillicViolations.push(`${task.id}: preslovljen rimski broj u "${ct}"`);
+        }
+      }
     } else if (task.archetype === 'OP-S4-2') {
       const mx = Math.max(...m.diffs);
       if (m.diffs.filter((d) => d === mx).length !== 1 || m.diffs[m.maxIdx] !== mx) oracleViolations.push(`${task.id}: jedinstveni max diff`);

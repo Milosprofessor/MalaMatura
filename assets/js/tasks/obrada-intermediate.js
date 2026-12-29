@@ -1017,8 +1017,8 @@ function genOPS4_1() {
       yLabel: 'Broj knjiga',
       yMax: 40,
       yStep: 10,
-      categories: ['I trom.', 'II trom.', 'III trom.', 'IV trom.'],
-      seriesNames: ['VIII-1', 'VIII-2'],
+      categories: ['[[I]] trom.', '[[II]] trom.', '[[III]] trom.', '[[IV]] trom.'],
+      seriesNames: ['[[VIII-1]]', '[[VIII-2]]'],
       s1: [20, 35, 25, 30], // sum = 110
       s2: [15, 25, 30, 20]  // sum = 90
     },
@@ -1038,7 +1038,7 @@ function genOPS4_1() {
       yMax: 40,
       yStep: 10,
       categories: ['Mat.', 'Fiz.', 'Hem.', 'Inf.'],
-      seriesNames: ['VII razred', 'VIII razred'],
+      seriesNames: ['[[VII]] razred', '[[VIII]] razred'],
       s1: [25, 15, 20, 30], // sum = 90
       s2: [30, 20, 15, 35]  // sum = 100
     }
@@ -1049,8 +1049,8 @@ function genOPS4_1() {
   const askDiffTotals = pick([true, false]);
   const diffTotals = Math.abs(sum1 - sum2);
   const targetSeries = sum1 >= sum2 ? 0 : 1;
-  const s1Display = c.seriesNames[0].includes('-') ? `[[${c.seriesNames[0]}]]` : c.seriesNames[0];
-  const s2Display = c.seriesNames[1].includes('-') ? `[[${c.seriesNames[1]}]]` : c.seriesNames[1];
+  const s1Display = c.seriesNames[0];
+  const s2Display = c.seriesNames[1];
 
   return {
     id: nextTaskId(TOPIC_4, 'OP-S4-1'),
