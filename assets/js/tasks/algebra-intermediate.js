@@ -1143,7 +1143,7 @@ function genAFS3_2() {
 
   // Pronađi čistu celobrojnu konfiguraciju gde je rhs tačan ceo broj i coefX ≠ 0
   let chosen = null;
-  for (let attempt = 0; attempt < 60; attempt += 1) {
+  for (let attempt = 0; attempt < 120; attempt += 1) {
     const [d1, d2] = pick(DEN_PAIRS);
     const L = lcm(d1, d2);
     const m1 = L / d1;
@@ -1166,9 +1166,9 @@ function genAFS3_2() {
     break;
   }
 
-  // Deterministički bezbedan fallback ako slučajni pokušaji ne pogode
+  // Deterministički bezbedan fallback ako slučajni pokušaji ne pogode: (5+1)/2 − (5+1)/3 = 3 − 2 = 1
   if (!chosen) {
-    chosen = { d1: 2, d2: 3, L: 6, m1: 3, m2: 2, op: '−', xSol: 5, p: 1, q: -1, aCoef: 1, rhs: 1 };
+    chosen = { d1: 2, d2: 3, L: 6, m1: 3, m2: 2, op: '−', xSol: 5, p: 1, q: 1, aCoef: 1, rhs: 1 };
   }
 
   const { d1, d2, L, m1, m2, op, xSol, p, q, aCoef, rhs } = chosen;
