@@ -29,6 +29,7 @@ import { registerMerenjeIntermediateTasks } from './tasks/merenje-intermediate.j
 import { registerObradaIntermediateTasks } from './tasks/obrada-intermediate.js';
 import { registerBrojeviAdvancedTasks } from './tasks/brojevi-advanced.js';
 import { registerAlgebraAdvancedTasks } from './tasks/algebra-advanced.js';
+import { registerGeometrijaAdvancedTasks } from './tasks/geometrija-advanced.js';
 import { createPracticeController } from './practice-ui.js';
 import { createExamController } from './exam-ui.js';
 import {
@@ -316,6 +317,7 @@ function init() {
   registerObradaIntermediateTasks();
   registerBrojeviAdvancedTasks();
   registerAlgebraAdvancedTasks();
+  registerGeometrijaAdvancedTasks();
 
   practiceController = createPracticeController({
     getState: () => state,

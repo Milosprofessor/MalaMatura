@@ -402,31 +402,31 @@ export const DOMAINS = [
             id: 'geometrija:advanced:1',
             title: 'Višestepena primena Pitagorine teoreme u složenim ravanskim figurama i koordinatnom sistemu',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:advanced:2',
             title: 'Kombinovanje sličnosti trouglova, podudarnosti i osobina četvorouglova i kružnice u zaključivanju i dokazima',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:advanced:3',
             title: 'Karakteristični preseci geometrijskih tela (dijagonalni, osni i poprečni presek prizme, piramide, valjka i kupe)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:advanced:4',
             title: 'Primena Pitagorine teoreme u prostoru (prostorna dijagonala, bočna ivica, apotema, izvodnica)',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'geometrija:advanced:5',
             title: 'Prostorne relacije pravih i ravni i povezivanje ravanskih mreža sa izgledom i dimenzijama tela',
             grade: '6–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       }

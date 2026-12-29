@@ -3795,6 +3795,318 @@ function renderGeoThales(visual, baseAria, showSolution) {
 }
 
 /* ============================================================================
+ * 13. STEREOMETRIJSKI PRESECI I PITAGORA U PROSTORU (geo-space-section — MA.3.3)
+ * ============================================================================ */
+
+function renderGeoSpaceSection(visual, ariaLabel, showSolution) {
+  const svg = createGeoSvg(440, 260, ariaLabel);
+  const mode = visual.mode || 'cuboid-diag';
+
+  if (mode === 'cuboid-diag') {
+    // Kvadar sa istaknutim dijagonalnim presekom i prostornom dijagonalom D
+    const x0 = 105;
+    const y0 = 84;
+    const w = 175;
+    const h = 112;
+    const dx = 62;
+    const dy = -42;
+
+    const A = { x: x0, y: y0 + h };
+    const B = { x: x0 + w, y: y0 + h };
+    const C = { x: x0 + w + dx, y: y0 + h + dy };
+    const D = { x: x0 + dx, y: y0 + h + dy };
+    const A1 = { x: x0, y: y0 };
+    const B1 = { x: x0 + w, y: y0 };
+    const C1 = { x: x0 + w + dx, y: y0 + dy };
+    const D1 = { x: x0 + dx, y: y0 + dy };
+
+    // Istaknut dijagonalni presek ACC1A1
+    svg.appendChild(
+      svgEl('polygon', {
+        points: `${f(A.x)},${f(A.y)} ${f(C.x)},${f(C.y)} ${f(C1.x)},${f(C1.y)} ${f(A1.x)},${f(A1.y)}`,
+        fill: PALETTE.blueSoft,
+        'fill-opacity': 0.55,
+        stroke: PALETTE.blue,
+        'stroke-width': 1.5,
+        'stroke-dasharray': '5 3'
+      })
+    );
+
+    // Nevidljive ivice kvadra
+    const hidden = [[A, D], [D, C], [D, D1]];
+    for (const [p1, p2] of hidden) {
+      svg.appendChild(svgEl('line', {
+        x1: f(p1.x), y1: f(p1.y), x2: f(p2.x), y2: f(p2.y),
+        stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4'
+      }));
+    }
+
+    // Vidljive ivice kvadra
+    const visible = [[A, B], [B, C], [A, A1], [B, B1], [C, C1], [A1, B1], [B1, C1], [C1, D1], [D1, A1]];
+    for (const [p1, p2] of visible) {
+      svg.appendChild(svgEl('line', {
+        x1: f(p1.x), y1: f(p1.y), x2: f(p2.x), y2: f(p2.y),
+        stroke: PALETTE.ink, 'stroke-width': 2.1, 'stroke-linecap': 'round'
+      }));
+    }
+
+    // Dijagonala osnove d (A -> C)
+    svg.appendChild(svgEl('line', {
+      x1: f(A.x), y1: f(A.y), x2: f(C.x), y2: f(C.y),
+      stroke: PALETTE.greenDark, 'stroke-width': 2.1, 'stroke-dasharray': '6 3'
+    }));
+
+    // Prostorna dijagonala D (A -> C1)
+    svg.appendChild(svgEl('line', {
+      x1: f(A.x), y1: f(A.y), x2: f(C1.x), y2: f(C1.y),
+      stroke: showSolution ? PALETTE.greenDark : PALETTE.red,
+      'stroke-width': 2.8, 'stroke-linecap': 'round'
+    }));
+
+    // Pravi ugao kod C između AC i CC1 (srpski luk sa tačkom)
+    drawRightAngleArcWithDot(svg, C.x, C.y, 18, angleDegBetween(C, C1), angleDegBetween(C, A), {
+      color: PALETTE.blueDark
+    });
+
+    if (visual.aLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 20, visual.aLabel, { size: 13 });
+    if (visual.bLabel) drawLabel(svg, (B.x + C.x) / 2 + 24, (B.y + C.y) / 2 + 8, visual.bLabel, { size: 13 });
+    if (visual.cLabel) drawLabel(svg, C.x + 26, (C.y + C1.y) / 2, visual.cLabel, { size: 13, fill: PALETTE.blueDark });
+    if (visual.dBaseLabel) drawLabel(svg, (A.x + C.x) / 2 + 8, (A.y + C.y) / 2 + 14, visual.dBaseLabel, { size: 12.5, fill: PALETTE.greenDark });
+    if (visual.diagLabel) {
+      drawBadge(svg, (A.x + C1.x) / 2 - 14, (A.y + C1.y) / 2 - 12, visual.diagLabel, {
+        fill: showSolution ? PALETTE.greenSoft : PALETTE.redSoft,
+        stroke: showSolution ? PALETTE.greenDark : PALETTE.redDark,
+        textFill: showSolution ? PALETTE.greenDark : PALETTE.redDark
+      });
+    }
+    return svg;
+  }
+
+  if (mode === 'pyramid-section') {
+    // Pravilna četvorostrana piramida sa karakterističnim trouglom (H, a/2, apotema h)
+    const V = { x: 220, y: 36 };
+    const A = { x: 112, y: 204 };
+    const B = { x: 276, y: 204 };
+    const C = { x: 332, y: 152 };
+    const D = { x: 168, y: 152 };
+    const O = { x: (A.x + C.x) / 2, y: (A.y + C.y) / 2 };
+    const M = { x: (B.x + C.x) / 2, y: (B.y + C.y) / 2 };
+
+    // Karakteristični trougao VOM
+    svg.appendChild(svgEl('polygon', {
+      points: `${f(V.x)},${f(V.y)} ${f(O.x)},${f(O.y)} ${f(M.x)},${f(M.y)}`,
+      fill: PALETTE.redSoft, 'fill-opacity': 0.72, stroke: 'none'
+    }));
+
+    // Nevidljive ivice osnove
+    for (const [p1, p2] of [[A, D], [D, C], [V, D]]) {
+      svg.appendChild(svgEl('line', {
+        x1: f(p1.x), y1: f(p1.y), x2: f(p2.x), y2: f(p2.y),
+        stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4'
+      }));
+    }
+
+    // Vidljive ivice piramide
+    for (const [p1, p2] of [[A, B], [B, C], [V, A], [V, B], [V, C]]) {
+      svg.appendChild(svgEl('line', {
+        x1: f(p1.x), y1: f(p1.y), x2: f(p2.x), y2: f(p2.y),
+        stroke: PALETTE.ink, 'stroke-width': 2.1, 'stroke-linecap': 'round'
+      }));
+    }
+
+    // Visina H (V -> O), polovina ivice a/2 (O -> M), apotema h (V -> M)
+    svg.appendChild(svgEl('line', {
+      x1: f(V.x), y1: f(V.y), x2: f(O.x), y2: f(O.y),
+      stroke: PALETTE.blueDark, 'stroke-width': 2.4, 'stroke-dasharray': '6 3'
+    }));
+    svg.appendChild(svgEl('line', {
+      x1: f(O.x), y1: f(O.y), x2: f(M.x), y2: f(M.y),
+      stroke: PALETTE.greenDark, 'stroke-width': 2.2
+    }));
+    svg.appendChild(svgEl('line', {
+      x1: f(V.x), y1: f(V.y), x2: f(M.x), y2: f(M.y),
+      stroke: showSolution ? PALETTE.greenDark : PALETTE.red, 'stroke-width': 2.6
+    }));
+
+    drawRightAngleArcWithDot(svg, O.x, O.y, 16, angleDegBetween(O, M), angleDegBetween(O, V), {
+      color: PALETTE.blueDark
+    });
+
+    if (visual.aLabel) drawLabel(svg, (A.x + B.x) / 2, A.y + 20, visual.aLabel, { size: 13 });
+    if (visual.HLabel) drawLabel(svg, O.x - 18, (V.y + O.y) / 2 + 4, visual.HLabel, { anchor: 'end', size: 13, fill: PALETTE.blueDark });
+    if (visual.halfALabel) drawLabel(svg, (O.x + M.x) / 2, O.y + 16, visual.halfALabel, { size: 12.5, fill: PALETTE.greenDark });
+    if (visual.hLabel) {
+      drawBadge(svg, (V.x + M.x) / 2 + 30, (V.y + M.y) / 2 - 4, visual.hLabel, {
+        fill: showSolution ? PALETTE.greenSoft : PALETTE.redSoft,
+        stroke: showSolution ? PALETTE.greenDark : PALETTE.redDark,
+        textFill: showSolution ? PALETTE.greenDark : PALETTE.redDark
+      });
+    }
+    return svg;
+  }
+
+  if (mode === 'cone-axial') {
+    // Kupa sa istaknutim osnim presekom (jednakokraki trougao 2r, H, s)
+    const cx = 220;
+    const yTop = 36;
+    const yBase = 204;
+    const rx = 96;
+    const ry = 24;
+
+    // Osni presek (trougao)
+    svg.appendChild(svgEl('polygon', {
+      points: `${f(cx)},${f(yTop)} ${f(cx - rx)},${f(yBase)} ${f(cx + rx)},${f(yBase)}`,
+      fill: PALETTE.blueSoft, 'fill-opacity': 0.55, stroke: 'none'
+    }));
+
+    // Zadnji luk osnove
+    svg.appendChild(svgEl('path', {
+      d: `M ${f(cx - rx)} ${f(yBase)} A ${f(rx)} ${f(ry)} 0 0 1 ${f(cx + rx)} ${f(yBase)}`,
+      fill: 'none', stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4'
+    }));
+    // Prednji luk osnove
+    svg.appendChild(svgEl('path', {
+      d: `M ${f(cx - rx)} ${f(yBase)} A ${f(rx)} ${f(ry)} 0 0 0 ${f(cx + rx)} ${f(yBase)}`,
+      fill: 'none', stroke: PALETTE.ink, 'stroke-width': 2.1
+    }));
+
+    // Izvodnice
+    svg.appendChild(svgEl('line', { x1: f(cx), y1: f(yTop), x2: f(cx - rx), y2: f(yBase), stroke: PALETTE.ink, 'stroke-width': 2.1 }));
+    svg.appendChild(svgEl('line', { x1: f(cx), y1: f(yTop), x2: f(cx + rx), y2: f(yBase), stroke: showSolution ? PALETTE.greenDark : PALETTE.red, 'stroke-width': 2.5 }));
+    // Prečnik osnove i visina H
+    svg.appendChild(svgEl('line', { x1: f(cx - rx), y1: f(yBase), x2: f(cx + rx), y2: f(yBase), stroke: PALETTE.greenDark, 'stroke-width': 2 }));
+    svg.appendChild(svgEl('line', { x1: f(cx), y1: f(yTop), x2: f(cx), y2: f(yBase), stroke: PALETTE.blueDark, 'stroke-width': 2.2, 'stroke-dasharray': '6 3' }));
+
+    drawRightAngleArcWithDot(svg, cx, yBase, 16, 0, 90, { color: PALETTE.blueDark });
+
+    if (visual.rLabel) drawLabel(svg, cx + rx / 2, yBase + 34, visual.rLabel, { size: 13, fill: PALETTE.greenDark });
+    if (visual.HLabel) drawLabel(svg, cx - 14, (yTop + yBase) / 2 + 8, visual.HLabel, { anchor: 'end', size: 13, fill: PALETTE.blueDark });
+    if (visual.sLabel) {
+      drawBadge(svg, cx + rx / 2 + 34, (yTop + yBase) / 2 - 4, visual.sLabel, {
+        fill: showSolution ? PALETTE.greenSoft : PALETTE.redSoft,
+        stroke: showSolution ? PALETTE.greenDark : PALETTE.redDark,
+        textFill: showSolution ? PALETTE.greenDark : PALETTE.redDark
+      });
+    }
+    return svg;
+  }
+
+  // mode === 'cylinder-axial': valjak sa istaknutim pravougaonim osnim presekom (2r × H)
+  const cx = 220;
+  const yTop = 62;
+  const yBot = 198;
+  const rx = 86;
+  const ry = 22;
+
+  // Osni presek
+  svg.appendChild(svgEl('rect', {
+    x: f(cx - rx), y: f(yTop), width: f(2 * rx), height: f(yBot - yTop),
+    fill: PALETTE.blueSoft, 'fill-opacity': 0.55, stroke: PALETTE.blue, 'stroke-width': 1.6, 'stroke-dasharray': '5 3'
+  }));
+  // Gornja elipsa
+  svg.appendChild(svgEl('ellipse', {
+    cx: f(cx), cy: f(yTop), rx: f(rx), ry: f(ry),
+    fill: PALETTE.paper, 'fill-opacity': 0.65, stroke: PALETTE.ink, 'stroke-width': 2
+  }));
+  // Donja elipsa (zadnji + prednji luk)
+  svg.appendChild(svgEl('path', {
+    d: `M ${f(cx - rx)} ${f(yBot)} A ${f(rx)} ${f(ry)} 0 0 1 ${f(cx + rx)} ${f(yBot)}`,
+    fill: 'none', stroke: PALETTE.inkSoft, 'stroke-width': 1.5, 'stroke-dasharray': '5 4'
+  }));
+  svg.appendChild(svgEl('path', {
+    d: `M ${f(cx - rx)} ${f(yBot)} A ${f(rx)} ${f(ry)} 0 0 0 ${f(cx + rx)} ${f(yBot)}`,
+    fill: 'none', stroke: PALETTE.ink, 'stroke-width': 2.1
+  }));
+  // Bočne izvodnice
+  svg.appendChild(svgEl('line', { x1: f(cx - rx), y1: f(yTop), x2: f(cx - rx), y2: f(yBot), stroke: PALETTE.ink, 'stroke-width': 2.1 }));
+  svg.appendChild(svgEl('line', { x1: f(cx + rx), y1: f(yTop), x2: f(cx + rx), y2: f(yBot), stroke: PALETTE.ink, 'stroke-width': 2.1 }));
+
+  // Dijagonala osnog preseka ako je zadata
+  if (visual.diagLabel) {
+    svg.appendChild(svgEl('line', {
+      x1: f(cx - rx), y1: f(yBot), x2: f(cx + rx), y2: f(yTop),
+      stroke: showSolution ? PALETTE.greenDark : PALETTE.red, 'stroke-width': 2.5
+    }));
+    drawBadge(svg, cx, (yTop + yBot) / 2 - 6, visual.diagLabel, {
+      fill: showSolution ? PALETTE.greenSoft : PALETTE.redSoft,
+      stroke: showSolution ? PALETTE.greenDark : PALETTE.redDark,
+      textFill: showSolution ? PALETTE.greenDark : PALETTE.redDark
+    });
+  }
+
+  drawRightAngleArcWithDot(svg, cx + rx, yBot, 16, 90, 180, { color: PALETTE.blueDark });
+
+  if (visual.rLabel) drawLabel(svg, cx, yBot + 36, visual.rLabel, { size: 13, fill: PALETTE.greenDark });
+  if (visual.HLabel) drawLabel(svg, cx + rx + 26, (yTop + yBot) / 2, visual.HLabel, { anchor: 'start', size: 13, fill: PALETTE.blueDark });
+  return svg;
+}
+
+/* ============================================================================
+ * 14. OZNAČENA MREŽA KOCKE (geo-cube-net-labels — MA.3.3)
+ * ============================================================================ */
+
+function renderGeoCubeNetLabels(visual, ariaLabel, showSolution) {
+  const svg = createGeoSvg(440, 230, ariaLabel);
+  const cells = Array.isArray(visual.cells) ? visual.cells : [];
+  if (cells.length === 0) return svg;
+
+  let minC = Infinity;
+  let maxC = -Infinity;
+  let minR = Infinity;
+  let maxR = -Infinity;
+  for (const c of cells) {
+    if (c.col < minC) minC = c.col;
+    if (c.col > maxC) maxC = c.col;
+    if (c.row < minR) minR = c.row;
+    if (c.row > maxR) maxR = c.row;
+  }
+
+  const cols = maxC - minC + 1;
+  const rows = maxR - minR + 1;
+  const cellSize = Math.min(54, Math.floor(340 / cols), Math.floor(178 / rows));
+  const totalW = cols * cellSize;
+  const totalH = rows * cellSize;
+  const ox = (440 - totalW) / 2;
+  const oy = (230 - totalH) / 2;
+
+  for (const cell of cells) {
+    const x = ox + (cell.col - minC) * cellSize;
+    const y = oy + (cell.row - minR) * cellSize;
+    const isTarget = cell.label === visual.targetLabel;
+    const isOpposite = showSolution && cell.label === visual.oppositeLabel;
+
+    const fill = isTarget
+      ? PALETTE.blueSoft
+      : isOpposite
+        ? PALETTE.greenSoft
+        : PALETTE.paperTint;
+    const stroke = isTarget
+      ? PALETTE.blueDark
+      : isOpposite
+        ? PALETTE.greenDark
+        : PALETTE.ink;
+
+    svg.appendChild(svgEl('rect', {
+      x: f(x),
+      y: f(y),
+      width: f(cellSize),
+      height: f(cellSize),
+      fill,
+      stroke,
+      'stroke-width': isTarget || isOpposite ? 2.6 : 1.9
+    }));
+
+    drawLabel(svg, x + cellSize / 2, y + cellSize / 2 + 6, String(cell.label), {
+      size: 18,
+      weight: 800,
+      fill: isTarget ? PALETTE.blueDark : isOpposite ? PALETTE.greenDark : PALETTE.ink
+    });
+  }
+
+  return svg;
+}
+
+/* ============================================================================
  * GLAVNI EXPORT
  * ============================================================================ */
 
@@ -3831,6 +4143,10 @@ export function buildGeometryVisualSvg(visual, script = 'latn', showSolution = f
       return renderGeoCircleAngle(visual, baseAria, showSolution);
     case 'geo-thales':
       return renderGeoThales(visual, baseAria, showSolution);
+    case 'geo-space-section':
+      return renderGeoSpaceSection(visual, baseAria, showSolution);
+    case 'geo-cube-net-labels':
+      return renderGeoCubeNetLabels(visual, baseAria, showSolution);
     default:
       return null;
   }
