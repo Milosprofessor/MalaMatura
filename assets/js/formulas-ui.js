@@ -619,9 +619,9 @@ const FORMULA_TABS = [
         accent: 'd3',
         items: [
           { label: 'Pitagorina teorema', formula: '[[c² = a² + b²]]', note: 'Najčešće trojke: [[(3, 4, 5)]], [[(5, 12, 13)]], [[(8, 15, 17)]], [[(7, 24, 25)]].' },
-          { label: 'Trougao (opšti i pravougli)', formula: '[[P = (a · hₐ)/2]],  [[P = (a · b)/2]]', note: 'Zbir unutrašnjih uglova trougla je [[180°]].' },
+          { label: 'Trougao (opšti i pravougli)', formula: '[[P = (a · hₐ)/2]],  [[P = (a · b)/2]]', note: 'Za pravougli trougao važi [[P = (a · b)/2]] (katete [[a, b]]). Zbir uglova je [[180°]].' },
           { label: 'Jednakostranični trougao', formula: '[[h = (a√3)/2]],  [[P = (a²√3)/4]]', note: 'Svaki ugao iznosi [[60°]].' },
-          { label: 'Romb i deltoid', formula: '[[P = (d₁ · d₂)/2]],  [[a² = (d₁/2)² + (d₂/2)²]]', note: 'Dijagonale romba se polove pod pravim uglom!' },
+          { label: 'Romb i deltoid', formula: '[[P = (d₁ · d₂)/2]],  [[a² = (d₁/2)² + (d₂/2)²]]', note: 'Površina važi za oba, a Pitagorina relacija važi za romb (dijagonale se polove pod pravim uglom).' },
           { label: 'Trapez', formula: '[[P = ((a + b)/2) · h]],  [[m = (a + b)/2]]', note: 'Srednja linija [[m]] jednaka je poluzbiru osnovica.' }
         ]
       },
@@ -647,7 +647,7 @@ const FORMULA_TABS = [
           { label: 'Kvadrat binoma', formula: '[[(a ± b)² = a² ± 2ab + b²]]', note: 'Ne zaboravi dvostruki proizvod [[±2ab]]!' },
           { label: 'Razlika kvadrata', formula: '[[a² − b² = (a − b)(a + b)]]', note: 'Odlično za brzo računanje i skraćivanje razlomaka.' },
           { label: 'Linearna funkcija', formula: '[[y = kx + n]]', note: '[[k > 0]] rastuća, [[k < 0]] opadajuća; paralelne prave imaju [[k₁ = k₂]]; presek sa [[y]]-osom je [[(0, n)]].' },
-          { label: 'Koren i stepen', formula: '[[√(a · b) = √a · √b]],  [[√(a²) = |a|]]', note: 'Koren kvadrata daje apsolutnu vrednost (uvek nenegativan broj).' }
+          { label: 'Koren i stepen', formula: '[[√(a · b) = √a · √b]],  [[√(a²) = |a|]]', note: 'Prva formula važi za [[a, b ≥ 0]]; koren kvadrata daje apsolutnu vrednost (uvek nenegativan broj).' }
         ]
       },
       {

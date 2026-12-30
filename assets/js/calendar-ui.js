@@ -72,14 +72,14 @@ function getFocusableElements(container) {
   );
 }
 
-function formatDayShortMinutes(seconds) {
+function formatDayShortMinutes(seconds, script = 'latn') {
   if (!seconds || seconds < 60) return '';
   const mins = Math.floor(seconds / 60);
   if (mins >= 60) {
     const hVal = Math.floor(mins / 60);
-    return `${hVal}h`;
+    return script === 'cyrl' ? `${hVal}ч` : `${hVal}h`;
   }
-  return `${mins}m`;
+  return script === 'cyrl' ? `${mins}м` : `${mins}m`;
 }
 
 function formatFullDateLabel(dateKey, script) {
@@ -118,10 +118,10 @@ function formatSerbianDays(count, script) {
  */
 export function buildWeeklyActivityChartSvg(summary, script = 'latn') {
   const width = 460;
-  const height = 178;
+  const height = 184;
   const padLeft = 32;
   const padRight = 18;
-  const padTop = 40;
+  const padTop = 46;
   const padBottom = 30;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
@@ -418,7 +418,7 @@ export function createCalendarController(callbacks) {
     } else {
       selectedDateKey = getLocalDateKey(dt);
     }
-    render();
+    render({ focusTarget: delta < 0 ? 'prev-month' : 'next-month' });
   }
 
   function jumpToToday() {
@@ -436,6 +436,9 @@ export function createCalendarController(callbacks) {
       root.replaceChildren();
       return;
     }
+
+    const prevBackdrop = root.querySelector('.calendar-backdrop');
+    const prevScrollTop = prevBackdrop ? prevBackdrop.scrollTop : 0;
 
     const state = getState();
     const script = state.script;
@@ -528,8 +531,8 @@ export function createCalendarController(callbacks) {
     const todayBarFill = h('div', 'calendar-goal-fill');
     todayBarFill.style.width = `${summary.today.goalPercent}%`;
     todayBarTrack.appendChild(todayBarFill);
-    const todaySub = h('div', 'calendar-stat-sub');
-    todaySub.textContent = `${formatDurationShort(summary.today.seconds)}`;
+    const todaySub = h('div', 'calendar-stat-sub', { 'data-cal-today-time': 'true' });
+    todaySub.textContent = formatDurationShort(summary.today.seconds, script);
     todayCard.append(todayHead, todayVal, todayBarTrack, todaySub);
 
     // Kartica 2: Serija dana
@@ -559,8 +562,8 @@ export function createCalendarController(callbacks) {
     const timeCard = h('div', 'calendar-stat-card calendar-stat-card--time');
     const timeHead = h('div', 'calendar-stat-head');
     timeHead.append(createUiIcon('clock', 'ui-svg'), document.createTextNode(t(copy.statTotalTimeLabel, script)));
-    const timeVal = h('div', 'calendar-stat-val');
-    timeVal.textContent = formatDurationShort(summary.totalSeconds);
+    const timeVal = h('div', 'calendar-stat-val', { 'data-cal-total-time': 'true' });
+    timeVal.textContent = formatDurationShort(summary.totalSeconds, script);
     const timeSub = h('div', 'calendar-stat-sub');
     timeSub.textContent = formatSerbianCount(
       summary.activeDaysTotal,
@@ -694,7 +697,7 @@ export function createCalendarController(callbacks) {
 
       const ariaDesc =
         entry.tasks > 0 || entry.seconds >= 60
-          ? `${formatFullDateLabel(dKey, script)}: ${entry.tasks} ${t('zadataka', script)}, ${formatDurationShort(entry.seconds)}`
+          ? `${formatFullDateLabel(dKey, script)}: ${formatSerbianCount(entry.tasks, 'zadatak', 'zadatka', 'zadataka', script)}, ${formatDurationShort(entry.seconds, script)}`
           : `${formatFullDateLabel(dKey, script)}: ${t(copy.legendNone, script)}`;
 
       const dayBtn = h('button', cls.join(' '), {
@@ -716,7 +719,7 @@ export function createCalendarController(callbacks) {
 
       if (entry.tasks > 0 || entry.seconds >= 60) {
         const miniMeta = h('span', 'calendar-day-meta', { 'aria-hidden': 'true' });
-        const minsShort = formatDayShortMinutes(entry.seconds);
+        const minsShort = formatDayShortMinutes(entry.seconds, script);
         miniMeta.textContent = entry.tasks > 0
           ? (minsShort ? `${entry.tasks}·${minsShort}` : `${entry.tasks}`)
           : minsShort;
@@ -757,7 +760,7 @@ export function createCalendarController(callbacks) {
       'zadatka',
       'zadataka',
       script
-    )} · ${formatDurationShort(monthSeconds)} · ${formatSerbianCount(
+    )} · ${formatDurationShort(monthSeconds, script)} · ${formatSerbianCount(
       monthActiveDays,
       'dan rada',
       'dana rada',
@@ -805,11 +808,11 @@ export function createCalendarController(callbacks) {
       const detailStats = h('div', 'calendar-detail-stats');
       const dayAcc = selEntry.tasks > 0 ? Math.round((selEntry.correct / selEntry.tasks) * 100) : 0;
 
-      const makeMini = (lbl, val) => {
+      const makeMini = (lbl, val, extraAttrs = {}) => {
         const box = h('div', 'calendar-detail-mini');
         const l = h('span', 'calendar-detail-mini-lbl');
         l.textContent = t(lbl, script);
-        const v = h('strong', 'calendar-detail-mini-val');
+        const v = h('strong', 'calendar-detail-mini-val', extraAttrs);
         v.textContent = val;
         box.append(l, v);
         return box;
@@ -818,7 +821,9 @@ export function createCalendarController(callbacks) {
       detailStats.append(
         makeMini(copy.dayTasksLabel, String(selEntry.tasks)),
         makeMini(copy.dayCorrectLabel, selEntry.tasks > 0 ? `${selEntry.correct}/${selEntry.tasks} (${dayAcc}%)` : '—'),
-        makeMini(copy.dayTimeLabel, formatDurationShort(selEntry.seconds)),
+        makeMini(copy.dayTimeLabel, formatDurationShort(selEntry.seconds, script), {
+          'data-cal-detail-time': selectedDateKey
+        }),
         makeMini(copy.daySessionsLabel, `${selEntry.sessions} / ${selEntry.exams}`)
       );
       detailPanel.appendChild(detailStats);
@@ -888,8 +893,8 @@ export function createCalendarController(callbacks) {
     const weekHead = h('div', 'calendar-section-head');
     const weekTitle = h('h3', 'calendar-section-title');
     weekTitle.textContent = t(copy.weekChartTitle, script);
-    const weekMeta = h('span', 'calendar-section-meta');
-    weekMeta.textContent = `${summary.weekTasks} ${t('zadataka', script)} · ${formatDurationShort(summary.weekSeconds)}`;
+    const weekMeta = h('span', 'calendar-section-meta', { 'data-cal-week-meta': 'true' });
+    weekMeta.textContent = `${formatSerbianCount(summary.weekTasks, 'zadatak', 'zadatka', 'zadataka', script)} · ${formatDurationShort(summary.weekSeconds, script)}`;
     weekHead.append(weekTitle, weekMeta);
     weekSection.append(weekHead, buildWeeklyActivityChartSvg(summary, script));
     body.appendChild(weekSection);
@@ -934,8 +939,16 @@ export function createCalendarController(callbacks) {
     backdrop.appendChild(dialog);
     root.appendChild(backdrop);
 
+    if (prevScrollTop > 0) {
+      backdrop.scrollTop = prevScrollTop;
+    }
+
     if (focusTarget === 'close-btn') {
       closeBtn.focus({ preventScroll: true });
+    } else if (focusTarget === 'prev-month') {
+      prevBtn.focus({ preventScroll: true });
+    } else if (focusTarget === 'next-month') {
+      nextBtn.focus({ preventScroll: true });
     } else if (focusTarget && focusTarget.startsWith('day-')) {
       const targetDay = root.querySelector(`[data-calendar-day="${CSS.escape(focusTarget.slice(4))}"]`);
       if (targetDay) targetDay.focus({ preventScroll: true });
@@ -955,11 +968,41 @@ export function createCalendarController(callbacks) {
     render();
   }
 
+  /**
+   * Lagano ažuriranje aktivnog vremena u otvorenom kalendaru bez ponovnog
+   * iscrtavanja DOM-a (čuva poziciju skrola i fokus tastature na svakih 15 s).
+   */
+  function refreshTimeOnly() {
+    if (!open) return;
+    const root = getRoot();
+    if (!root) return;
+    const state = getState();
+    const script = state.script;
+    const summary = computeActivitySummary(state);
+
+    const todayEl = root.querySelector('[data-cal-today-time]');
+    if (todayEl) todayEl.textContent = formatDurationShort(summary.today.seconds, script);
+
+    const totalEl = root.querySelector('[data-cal-total-time]');
+    if (totalEl) totalEl.textContent = formatDurationShort(summary.totalSeconds, script);
+
+    const weekEl = root.querySelector('[data-cal-week-meta]');
+    if (weekEl) {
+      weekEl.textContent = `${formatSerbianCount(summary.weekTasks, 'zadatak', 'zadatka', 'zadataka', script)} · ${formatDurationShort(summary.weekSeconds, script)}`;
+    }
+
+    const detailEl = root.querySelector('[data-cal-detail-time]');
+    if (detailEl && detailEl.getAttribute('data-cal-detail-time') === summary.todayKey) {
+      detailEl.textContent = formatDurationShort(summary.today.seconds, script);
+    }
+  }
+
   return {
     openCalendar,
     close,
     isOpen,
     syncScript,
-    refreshIfOpen
+    refreshIfOpen,
+    refreshTimeOnly
   };
 }

@@ -1,7 +1,7 @@
 {
   "name": "MalaMatura — Matematika",
   "short_name": "MalaMatura",
-  "description": "Mapa oblasti, nivoa i lična ček-lista spremnosti za završni ispit iz matematike u Republici Srbiji.",
+  "description": "Besplatna interaktivna priprema za završni ispit iz matematike u Republici Srbiji: 75 tema, 270 tipova zadataka, 5 režima testova, podsetnik formula i kalendar vežbanja.",
   "lang": "sr-Latn",
   "start_url": "./",
   "scope": "./",

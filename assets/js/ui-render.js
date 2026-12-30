@@ -100,7 +100,7 @@ export function renderChromeAndHero(state, stats) {
 
   document.documentElement.lang = script === 'cyrl' ? 'sr-Cyrl' : 'sr-Latn';
   document.documentElement.dataset.script = script;
-  document.title = t('MalaMatura — Matematika | Mapa oblasti i nivoa za završni ispit', script);
+  document.title = t('MalaMatura — Matematika | Priprema za završni ispit', script);
 
   // Skip link i topbar
   document.getElementById('skip-link').textContent = t(UI_STRINGS.skipToContent, script);
@@ -274,14 +274,14 @@ function renderReadinessCard(state, stats, activity = computeActivitySummary(sta
   // Dnevni ritam i prečica ka Kalendaru vežbanja
   const dailyStrip = h('div', 'readiness-daily-strip');
   const dailyInfo = h('div', 'readiness-daily-info');
-  const dayMetric = h('span', 'readiness-daily-metric');
+  const dayMetric = h('span', 'readiness-daily-metric', { 'data-readiness-day-metric': 'true' });
   dayMetric.append(
     createUiIcon(activity.today.goalMet ? 'star' : 'clock', 'ui-svg'),
     document.createTextNode(
-      `${t(UI_STRINGS.calendar.readinessTodayPrefix, script)} ${activity.today.tasks}/${activity.dailyGoal} ${t('zad.', script)} · ${formatDurationShort(activity.today.seconds)}`
+      `${t(UI_STRINGS.calendar.readinessTodayPrefix, script)} ${activity.today.tasks}/${activity.dailyGoal} ${t('zad.', script)} · ${formatDurationShort(activity.today.seconds, script)}`
     )
   );
-  const streakMetric = h('span', 'readiness-daily-streak');
+  const streakMetric = h('span', 'readiness-daily-streak', { 'data-readiness-streak-metric': 'true' });
   const streakWord = activity.currentStreak % 10 === 1 && activity.currentStreak % 100 !== 11 ? 'dan' : 'dana';
   streakMetric.append(
     createUiIcon('flame', 'ui-svg'),
@@ -304,6 +304,47 @@ function renderReadinessCard(state, stats, activity = computeActivitySummary(sta
   hint.textContent = t(UI_STRINGS.readiness.clickHint, script);
 
   card.append(handTag, head, pills, bars, note, dailyStrip, hint);
+}
+
+/**
+ * Lagano osvežavanje dnevne trake i plamena serije bez brisanja DOM-a ili gubitka fokusa.
+ */
+export function updateReadinessDailyStrip(state) {
+  const script = state.script;
+  const activity = computeActivitySummary(state);
+
+  const dayMetric = document.querySelector('#readiness-card [data-readiness-day-metric]');
+  if (dayMetric) {
+    dayMetric.replaceChildren(
+      createUiIcon(activity.today.goalMet ? 'star' : 'clock', 'ui-svg'),
+      document.createTextNode(
+        `${t(UI_STRINGS.calendar.readinessTodayPrefix, script)} ${activity.today.tasks}/${activity.dailyGoal} ${t('zad.', script)} · ${formatDurationShort(activity.today.seconds, script)}`
+      )
+    );
+  }
+
+  const streakMetric = document.querySelector('#readiness-card [data-readiness-streak-metric]');
+  if (streakMetric) {
+    const streakWord = activity.currentStreak % 10 === 1 && activity.currentStreak % 100 !== 11 ? 'dan' : 'dana';
+    streakMetric.replaceChildren(
+      createUiIcon('flame', 'ui-svg'),
+      document.createTextNode(`${t(UI_STRINGS.calendar.readinessStreakPrefix, script)} ${activity.currentStreak} ${t(streakWord, script)}`)
+    );
+  }
+
+  const streakPill = document.getElementById('topbar-streak-pill');
+  if (streakPill) {
+    if (activity.currentStreak > 0) {
+      streakPill.hidden = false;
+      streakPill.replaceChildren(
+        createUiIcon('flame', 'topbar-streak-svg'),
+        document.createTextNode(String(activity.currentStreak))
+      );
+    } else {
+      streakPill.hidden = true;
+      streakPill.replaceChildren();
+    }
+  }
 }
 
 /**
@@ -707,9 +748,14 @@ function renderByDomains(stage, state, stats) {
     title.textContent = t(domain.shortTitle, script);
 
     const stat = h('span', 'domain-tab-stat');
-    stat.textContent = hasActiveFilter
-      ? `${matchingInDomain} ${t(UI_STRINGS.explorer.topicsUnit, script)} · ${dStat.mastered}/${dStat.total}`
-      : `${dStat.mastered}/${dStat.total} ${t(UI_STRINGS.progressCounterSuffix, script)}`;
+    if (hasActiveFilter) {
+      const m100 = matchingInDomain % 100;
+      const m10 = matchingInDomain % 10;
+      const topicWord = m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'teme' : 'tema';
+      stat.textContent = `${matchingInDomain} ${t(topicWord, script)} · ${dStat.mastered}/${dStat.total}`;
+    } else {
+      stat.textContent = `${dStat.mastered}/${dStat.total} ${t(UI_STRINGS.progressCounterSuffix, script)}`;
+    }
 
     tab.append(top, title, stat);
     tabsGrid.appendChild(tab);

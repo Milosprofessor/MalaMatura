@@ -42,6 +42,7 @@ import { createCalendarController } from './calendar-ui.js';
 import { normalizeExamSeed } from './tasks/registry.js';
 import {
   renderChromeAndHero,
+  updateReadinessDailyStrip,
   renderExplorerControls,
   renderCurriculumStage,
   renderRoadmapSection,
@@ -58,6 +59,7 @@ let practiceController = null;
 let examController = null;
 let formulasController = null;
 let calendarController = null;
+let timeTrackerController = null;
 
 function announce(message) {
   const live = document.getElementById('a11y-live');
@@ -104,6 +106,7 @@ function bindEvents() {
   const topCalendarBtn = document.getElementById('btn-open-calendar');
   if (topCalendarBtn) {
     topCalendarBtn.addEventListener('click', () => {
+      if (examController && examController.isOpen()) return;
       if (calendarController) {
         calendarController.openCalendar(topCalendarBtn);
       }
@@ -114,6 +117,7 @@ function bindEvents() {
   const topFormulasBtn = document.getElementById('btn-open-formulas');
   if (topFormulasBtn) {
     topFormulasBtn.addEventListener('click', () => {
+      if (examController && examController.isOpen()) return;
       if (formulasController) {
         formulasController.openFormulas(null, topFormulasBtn);
       }
@@ -323,6 +327,9 @@ function bindEvents() {
 
     if (event.target.closest('[data-action-reset-confirm]')) {
       resetConfirmOpen = false;
+      if (timeTrackerController) {
+        timeTrackerController.reset();
+      }
       state = resetProgress(state);
       saveState(state);
       renderAll({ skipStaticSections: false });
@@ -387,17 +394,8 @@ function startActiveTimeTracker() {
     lastInteractionAt = Date.now();
   };
 
-  for (const evt of ['pointerdown', 'keydown', 'scroll', 'touchstart']) {
-    window.addEventListener(evt, markActivity, { passive: true });
-  }
-
-  function isModalActive() {
-    return (
-      document.documentElement.classList.contains('practice-modal-open') ||
-      document.documentElement.classList.contains('exam-modal-open') ||
-      document.documentElement.classList.contains('formulas-modal-open') ||
-      document.documentElement.classList.contains('calendar-modal-open')
-    );
+  for (const evt of ['pointerdown', 'keydown', 'scroll', 'touchstart', 'input']) {
+    window.addEventListener(evt, markActivity, { passive: true, capture: true });
   }
 
   function collectElapsed(now) {
@@ -405,7 +403,7 @@ function startActiveTimeTracker() {
     lastTickAt = now;
     if (dtSec <= 0 || dtSec > 120) return;
     if (document.visibilityState !== 'visible') return;
-    const isRecentlyActive = now - lastInteractionAt <= IDLE_CUTOFF_MS || isModalActive();
+    const isRecentlyActive = now - lastInteractionAt <= IDLE_CUTOFF_MS;
     if (!isRecentlyActive) return;
     pendingSec += dtSec;
   }
@@ -418,12 +416,17 @@ function startActiveTimeTracker() {
     state = recordDailyActivity(state, getLocalDateKey(), { seconds: toRecord });
     saveState(state);
     if (refreshUi) {
-      const stats = computeStats(state, DOMAINS, LEVELS);
-      renderChromeAndHero(state, stats);
+      updateReadinessDailyStrip(state);
       if (calendarController && calendarController.isOpen()) {
-        calendarController.refreshIfOpen();
+        calendarController.refreshTimeOnly();
       }
     }
+  }
+
+  function reset() {
+    pendingSec = 0;
+    lastTickAt = Date.now();
+    lastInteractionAt = Date.now();
   }
 
   window.setInterval(() => {
@@ -442,6 +445,8 @@ function startActiveTimeTracker() {
   window.addEventListener('pagehide', () => {
     flushTime({ refreshUi: false });
   });
+
+  return { reset };
 }
 
 function init() {
@@ -571,7 +576,7 @@ function init() {
   bindEvents();
   renderAll({ skipStaticSections: false });
   openSharedExamFromUrl();
-  startActiveTimeTracker();
+  timeTrackerController = startActiveTimeTracker();
   registerServiceWorker();
 }
 

@@ -690,7 +690,7 @@ export function createExamController(callbacks) {
     if (!session.recorded) {
       session.recorded = true;
       if (typeof onRecordExam === 'function') {
-        const answeredItems = graded.items.filter((it) => it.answered);
+        const answeredItems = graded.items.filter((it) => it.isAnswered);
         const domainCounts = {};
         for (const it of answeredItems) {
           if (it.domainId) {
@@ -712,8 +712,9 @@ export function createExamController(callbacks) {
     render({ focusTarget: 'results-title' });
 
     const script = getState().script;
+    const examCopy = getExamCopy(session.levelId);
     onAnnounce(
-      `${t(UI_STRINGS.exam.resultsTitle, script)}: ${graded.correct} / ${graded.total} (${graded.percent}%).`
+      `${t(examCopy.resultsTitle || UI_STRINGS.exam.resultsTitle, script)}: ${graded.correct} / ${graded.total} (${graded.percent}%).`
     );
   }
 
@@ -1288,7 +1289,7 @@ export function createExamController(callbacks) {
 
     // 1. Navigacija 1–N + brojači
     const navPanel = h('section', 'exam-nav-panel', {
-      'aria-label': t(UI_STRINGS.exam.navGridAria, script)
+      'aria-label': t(`Navigacija kroz ${total} zadataka testa`, script)
     });
 
     const navStats = h('div', 'exam-nav-stats');

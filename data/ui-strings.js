@@ -15,7 +15,7 @@ export const UI_STRINGS = {
     eyebrow: 'ZVKOV PLAN · ZAVRŠNI ISPIT IZ MATEMATIKE',
     titleStart: 'Spremi malu maturu bez panike — ',
     titleHighlight: 'oblast po oblast.',
-    lead: 'Ovde je ceo plan gradiva za 8. razred podeljen na 5 zvaničnih oblasti i 3 nivoa težine. Označi svaku temu prema tome koliko si siguran i odmah vidi na čemu treba da poradiš.',
+    lead: 'Sve za sigurnu pripremu iz matematike (5–8. razred) na jednom mestu: 5 zvaničnih oblasti, 3 nivoa težine, dinamički zadaci sa postupkom korak po korak, probni testovi, ilustrovani podsetnik formula i kalendar tvog rada.',
     factTasksLabel: 'zadataka na testu',
     factTimeLabel: 'minuta za rad',
     factPointsLabel: 'maksimalno bodova',
@@ -287,7 +287,7 @@ export const UI_STRINGS = {
         closeAria: 'Zatvori test za srednji nivo',
         bannerNewStamp: '5 oblasti × 4 zadatka · 90 min',
         bannerTitle: 'Test za srednji nivo (20 zadataka)',
-        bannerDesc: 'Kompletna provera svih 5 oblasti srednjeg nivoa (po 4 zadatka iz MA.2.1–MA.2.5) sa SVG skicama, graficima i tabelama. Rešavaj slobodnim redosledom, obeleži zadatke i proveri bodove.',
+        bannerDesc: 'Kompletna provera svih 5 oblasti srednjeg nivoa (po 4 zadatka iz MA.2.1–MA.2.5) sa geometrijskim skicama, graficima i tabelama. Rešavaj slobodnim redosledom, obeleži zadatke i proveri bodove.',
         roadmapCta: 'Test za srednji nivo (20)',
         countdownMinutes: 90,
         timerTitle: '90 min',
@@ -391,28 +391,28 @@ export const UI_STRINGS = {
   },
 
   roadmap: {
-    eyebrow: 'PLAN RAZVOJA APLIKACIJE',
-    title: 'Gde su zadaci?',
-    intro: 'Aplikacija je kompletna! Aktivni su SVI nivoi, SVE oblasti (75/75 tema, 270 tipova zadataka), ilustrovani Podsetnik formula, 5 testova (uključujući Probnu malu maturu i Brzi mini-test), odeljenski kod i A4 štampa sa ključem za nastavnike.',
+    eyebrow: 'ŠTA SVE SADRŽI APLIKACIJA',
+    title: 'Sve za sigurnu pripremu na jednom mestu',
+    intro: 'Aplikacija je kompletna! Aktivni su svi nivoi i sve oblasti (75/75 tema, 270 tipova zadataka), ilustrovani Podsetnik formula, Kalendar vežbanja sa serijama i bedževima, 5 režima testova (uključujući Probnu malu maturu i Brzi mini-test), odeljenski kod i A4 štampa sa ključem za nastavnike.',
     phases: [
       {
-        code: 'FAZA 1',
+        code: 'OBLASTI I FORMULE',
         state: 'active',
-        badge: 'Završeno',
-        title: 'Mapa oblasti, nivoa i lična ček-lista',
-        text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške, ilustrovani Podsetnik formula i praćenje lične spremnosti.'
+        badge: 'Aktivno (75 tema)',
+        title: 'Mapa oblasti, podsetnik formula i kalendar rada',
+        text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške, ilustrovani Podsetnik formula i Kalendar vežbanja za praćenje zadataka, vremena i serije dana.'
       },
       {
-        code: 'FAZA 2',
+        code: 'VEŽBAONICA',
         state: 'active',
-        badge: 'Završeno (75/75)',
+        badge: 'Aktivno (270 tipova)',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Svih 15 modula (Osnovni MA.1.1–MA.1.5, Srednji MA.2.1–MA.2.5 i Napredni MA.3.1–MA.3.5) je aktivno — 75 tema i 270 tipova zadataka sa vertikalnim razlomcima, 3D presecima, obrtnim telima, mrežama, SVG skicama, tabelama i dijagramima!'
+        text: 'Svih 15 modula (Osnovni MA.1.1–MA.1.5, Srednji MA.2.1–MA.2.5 i Napredni MA.3.1–MA.3.5) je aktivno — 75 tema i 270 tipova zadataka sa pravim razlomcima, korenima, 3D presecima, obrtnim telima, mrežama, ilustrovanim skicama, tabelama i dijagramima.'
       },
       {
-        code: 'FAZA 3',
+        code: 'TESTOVI I ŠTAMPA',
         state: 'active',
-        badge: 'Završeno (5 testova + štampa)',
+        badge: 'Aktivno (5 testova + A4)',
         title: 'Simulacija završnog ispita i alati za nastavnike',
         text: 'Aktivni su Probna mala matura (20 zadataka, 120 min), Brzi mini-test (10 zadataka, 30 min), testovi po nivoima (Osnovni, Srednji, Napredni), deljivi odeljenski kod i A4 štampa radnog lista sa posebnim ključem za nastavnike.'
       }
@@ -436,7 +436,7 @@ export const UI_STRINGS = {
   actions: {
     printBtn: 'Odštampaj ček-listu',
     resetBtn: 'Resetuj napredak',
-    resetConfirmText: 'Sigurno brišeš sve oznake?',
+    resetConfirmText: 'Sigurno brišeš sve oznake, rezultate vežbanja, testove i kalendar rada?',
     resetConfirmYes: 'Da, obriši sve',
     resetConfirmCancel: 'Otkaži',
     resetDoneLive: 'Napredak je resetovan na početak.'
@@ -494,7 +494,7 @@ export const UI_STRINGS = {
     dayTimeLabel: 'Aktivno vreme',
     daySessionsLabel: 'Vežbe / testovi',
     dayDomainsTitle: 'Oblasti na kojima si radio',
-    dayEmptyToday: 'Još nisi uradio nijedan zadatak danas. Dovoljno je samo 5 minuta vežbanja da upališ današnju zvezdicu!',
+    dayEmptyToday: 'Još nisi uradio nijedan zadatak danas. Dovoljno je nekoliko minuta da pokreneš seriju, a ispunjen dnevni cilj pali zlatnu zvezdicu!',
     dayEmptyPast: 'Ovog dana nije zabeleženo vežbanje u aplikaciji.',
     dayEmptyFuture: 'Ovaj dan tek dolazi — pripremi plan i održi svoju seriju!',
     startPracticeCta: 'Kreni da vežbaš sada',
@@ -508,7 +508,7 @@ export const UI_STRINGS = {
       { id: 'streak-3', title: 'Serija 3 dana', desc: 'Vežbaj 3 dana zaredom bez prekida.' },
       { id: 'streak-7', title: 'Nedelja šampiona', desc: 'Održi seriju vežbanja 7 dana zaredom.' },
       { id: 'tasks-100', title: 'Klub 100', desc: 'Reši ukupno 100 zadataka.' },
-      { id: 'first-exam', title: 'Ispitni borac', desc: 'Završi bar jedan probni ili mini test.' }
+      { id: 'first-exam', title: 'Ispitni borac', desc: 'Završi bar jedan probni ili mini-test.' }
     ],
     footerPrivacyNote: 'Kalendar i vreme vežbanja čuvaju se samo na tvom uređaju i pauziraju se čim napustiš karticu.'
   },

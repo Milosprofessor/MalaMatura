@@ -2405,7 +2405,7 @@ export function createPracticeController(callbacks) {
       if (
         document.activeElement &&
         document.activeElement.matches(
-          '[data-practice-close], [data-practice-hint], [data-practice-script], [data-practice-mark-status], [data-practice-toggle-sign], [data-practice-insert-comma]'
+          '[data-practice-close], [data-practice-hint], [data-practice-script], [data-practice-formulas], [data-practice-mark-status], [data-practice-toggle-sign], [data-practice-insert-comma]'
         )
       ) {
         return;

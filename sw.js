@@ -1,4 +1,4 @@
-const CACHE_NAME = 'malamatura-v28';
+const CACHE_NAME = 'malamatura-v29';
 
 const APP_SHELL_ASSETS = [
   './',

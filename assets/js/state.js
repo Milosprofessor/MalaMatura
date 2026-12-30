@@ -499,16 +499,18 @@ export function setDailyGoal(state, goal) {
   };
 }
 
-export function formatDurationShort(totalSeconds) {
+export function formatDurationShort(totalSeconds, script = 'latn') {
   const sec = sanitizeNonNegInt(totalSeconds);
-  if (sec === 0) return '0 min';
-  if (sec < 60) return '< 1 min';
+  const minUnit = script === 'cyrl' ? 'мин' : 'min';
+  const hourUnit = script === 'cyrl' ? 'ч' : 'h';
+  if (sec === 0) return `0 ${minUnit}`;
+  if (sec < 60) return `< 1 ${minUnit}`;
   const totalMin = Math.floor(sec / 60);
   const hours = Math.floor(totalMin / 60);
   const mins = totalMin % 60;
-  if (hours === 0) return `${mins} min`;
-  if (mins === 0) return `${hours} h`;
-  return `${hours} h ${mins} min`;
+  if (hours === 0) return `${mins} ${minUnit}`;
+  if (mins === 0) return `${hours} ${hourUnit}`;
+  return `${hours} ${hourUnit} ${mins} ${minUnit}`;
 }
 
 export function computeActivitySummary(state, todayDate = new Date()) {

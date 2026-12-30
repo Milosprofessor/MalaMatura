@@ -430,9 +430,14 @@ check(
   externalScripts.join(', ')
 );
 
-const externalLinks = [...indexHtml.matchAll(/<link\b[^>]*\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/gi)].map(
-  (m) => m[1]
-);
+const externalLinks = [...indexHtml.matchAll(/<link\b([^>]*)>/gi)]
+  .map((m) => m[1])
+  .filter((attrs) => !/\brel\s*=\s*["']canonical["']/i.test(attrs))
+  .map((attrs) => {
+    const hrefM = attrs.match(/\bhref\s*=\s*["'](https?:\/\/[^"']+)["']/i);
+    return hrefM ? hrefM[1] : null;
+  })
+  .filter(Boolean);
 const disallowedExternalLinks = externalLinks.filter(
   (url) => !url.startsWith('https://fonts.googleapis.com') && !url.startsWith('https://fonts.gstatic.com')
 );
@@ -10761,27 +10766,42 @@ section('26. Kalendar vežbanja (dailyActivity, serije, ciljevi, bedževi i 7-dn
   );
 }
 
-// 26.4 HTML/SW/CSS integracija Kalendara vežbanja (v28)
+// 26.4 HTML/SW/CSS integracija Kalendara vežbanja i regresioni zahtevi završne revizije (v29)
 {
   const htmlText = readText('index.html');
   const swText = readText('sw.js');
   const cssText = readText('assets/css/components.css');
+  const examUiText = readText('assets/js/exam-ui.js');
+  const practiceUiText = readText('assets/js/practice-ui.js');
   const swMatch = swText.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swVer = swMatch ? Number(swMatch[1]) : 0;
+
+  const cyrDurationOk =
+    stateMod.formatDurationShort(0, 'cyrl') === '0 мин' &&
+    stateMod.formatDurationShort(30, 'cyrl') === '< 1 мин' &&
+    stateMod.formatDurationShort(5400, 'cyrl') === '1 ч 30 мин';
+
+  const auditFixesOk =
+    examUiText.includes('it.isAnswered') &&
+    !examUiText.includes('it.answered)') &&
+    practiceUiText.includes('[data-practice-formulas]') &&
+    htmlText.includes('rel="canonical"');
 
   const wiringOk =
     htmlText.includes('id="btn-open-calendar"') &&
     htmlText.includes('id="topbar-streak-pill"') &&
     htmlText.includes('id="calendar-modal-root"') &&
     swText.includes("'./assets/js/calendar-ui.js'") &&
-    swVer >= 28 &&
+    swVer >= 29 &&
     cssText.includes('#calendar-modal-root') &&
-    cssText.includes('.calendar-days-grid');
+    cssText.includes('.calendar-days-grid') &&
+    cyrDurationOk &&
+    auditFixesOk;
 
   check(
-    'Integracija Kalendara vežbanja: #btn-open-calendar, #topbar-streak-pill, #calendar-modal-root, sw.js precache (malamatura-v28+) i skrivanje pri štampi',
+    'Integracija Kalendara vežbanja i završna revizija (v29): #btn-open-calendar, sw.js (v29+), ćirilične jedinice (ч/мин), isAnswered u exam-ui, Enter na Formule i canonical SEO',
     wiringOk,
-    `swVer=${swVer}, wiringOk=${wiringOk}`
+    `swVer=${swVer}, cyrDurationOk=${cyrDurationOk}, auditFixesOk=${auditFixesOk}, wiringOk=${wiringOk}`
   );
 }
 
