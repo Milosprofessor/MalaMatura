@@ -157,12 +157,20 @@ function bindEvents() {
 
   // 6. Delegirani klikovi unutar #curriculum-stage
   document.getElementById('curriculum-stage').addEventListener('click', (event) => {
-    // 6-0. Otvaranje punog testa (osnovni / srednji nivo — 20 zadataka)
-    const openExamBtn = event.target.closest('[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam]');
+    // 6-0. Otvaranje punog testa (Osnovni / Srednji / Napredni / Probna mala matura — 20 zadataka)
+    const openExamBtn = event.target.closest(
+      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam]'
+    );
     if (openExamBtn && examController) {
       const levelId =
         openExamBtn.getAttribute('data-open-exam') ||
-        (openExamBtn.hasAttribute('data-open-intermediate-exam') ? 'intermediate' : 'basic');
+        (openExamBtn.hasAttribute('data-open-final-exam')
+          ? 'final'
+          : openExamBtn.hasAttribute('data-open-advanced-exam')
+            ? 'advanced'
+            : openExamBtn.hasAttribute('data-open-intermediate-exam')
+              ? 'intermediate'
+              : 'basic');
       examController.openExam(levelId, openExamBtn);
       return;
     }
@@ -284,13 +292,21 @@ function bindEvents() {
     }
   });
 
-  // 8. Klik na dugmad punih testova (Osnovni / Srednji nivo) u Putokazu (Faza 3)
+  // 8. Klik na dugmad punih testova (Osnovni / Srednji / Napredni / Probna mala matura) u Putokazu (Faza 3)
   document.getElementById('plan-razvoja').addEventListener('click', (event) => {
-    const openExamBtn = event.target.closest('[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam]');
+    const openExamBtn = event.target.closest(
+      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam]'
+    );
     if (openExamBtn && examController) {
       const levelId =
         openExamBtn.getAttribute('data-open-exam') ||
-        (openExamBtn.hasAttribute('data-open-intermediate-exam') ? 'intermediate' : 'basic');
+        (openExamBtn.hasAttribute('data-open-final-exam')
+          ? 'final'
+          : openExamBtn.hasAttribute('data-open-advanced-exam')
+            ? 'advanced'
+            : openExamBtn.hasAttribute('data-open-intermediate-exam')
+              ? 'intermediate'
+              : 'basic');
       examController.openExam(levelId, openExamBtn);
     }
   });
@@ -351,6 +367,8 @@ function init() {
     onAnnounce: (msg) => announce(msg)
   });
 
+  const validCurriculumLevels = new Set(['basic', 'intermediate', 'advanced']);
+
   examController = createExamController({
     getState: () => state,
     onScriptChange: (nextScript) => {
@@ -368,11 +386,12 @@ function init() {
     },
     onJumpToDomain: (domainId, levelId = null) => {
       if (!domainId || !validDomainIds.includes(domainId)) return;
+      const safeLevel = validCurriculumLevels.has(levelId) ? levelId : null;
       updateState(
         {
           viewMode: 'domains',
           activeDomain: domainId,
-          ...(levelId ? { activeLevel: levelId } : {}),
+          ...(safeLevel ? { activeLevel: safeLevel } : {}),
           showAllDomains: false,
           statusFilter: 'all',
           searchQuery: ''

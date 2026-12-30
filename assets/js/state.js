@@ -9,6 +9,7 @@ export const STATUS_ORDER = ['todo', 'practicing', 'mastered'];
 const VALID_SCRIPTS = new Set(['latn', 'cyrl']);
 const VALID_VIEW_MODES = new Set(['domains', 'levels']);
 const VALID_LEVELS = new Set(['basic', 'intermediate', 'advanced']);
+const VALID_EXAM_IDS = new Set(['basic', 'intermediate', 'advanced', 'final']);
 const VALID_FILTERS = new Set(['all', 'todo', 'practicing', 'mastered']);
 const VALID_STATUSES = new Set(STATUS_ORDER);
 
@@ -168,7 +169,7 @@ export function loadState(validDomainIds = []) {
     if (parsed.examStats && typeof parsed.examStats === 'object') {
       const cleanExamStats = {};
       for (const [levelId, entry] of Object.entries(parsed.examStats)) {
-        if (!VALID_LEVELS.has(levelId)) continue;
+        if (!VALID_EXAM_IDS.has(levelId)) continue;
         const sanitized = sanitizeExamEntry(entry);
         if (sanitized) {
           cleanExamStats[levelId] = sanitized;
@@ -278,7 +279,7 @@ export function recordPracticeResult(state, topicId, correctCount, totalCount) {
 }
 
 export function getExamStats(state, levelId) {
-  if (!VALID_LEVELS.has(levelId)) {
+  if (!VALID_EXAM_IDS.has(levelId)) {
     return createEmptyExamStats();
   }
   const entry = state?.examStats?.[levelId];
@@ -286,7 +287,7 @@ export function getExamStats(state, levelId) {
 }
 
 export function recordExamResult(state, levelId, { correct, total, scaledPoints, durationSec } = {}) {
-  if (!VALID_LEVELS.has(levelId)) {
+  if (!VALID_EXAM_IDS.has(levelId)) {
     return state;
   }
 

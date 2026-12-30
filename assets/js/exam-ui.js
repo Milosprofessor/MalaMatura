@@ -37,13 +37,19 @@ function getExamCopy(levelId = DEFAULT_EXAM_LEVEL_ID) {
 
 function getCountdownSeconds(levelId = DEFAULT_EXAM_LEVEL_ID) {
   const copy = getExamCopy(levelId);
-  const mins = Number(copy.countdownMinutes) || (levelId === 'intermediate' ? 90 : 60);
+  const fallbackMins =
+    levelId === 'advanced' || levelId === 'final'
+      ? 120
+      : levelId === 'intermediate'
+        ? 90
+        : 60;
+  const mins = Number(copy.countdownMinutes) || fallbackMins;
   return mins * 60;
 }
 
 function getLevelSteps(levelId = DEFAULT_EXAM_LEVEL_ID) {
   if (levelId === 'intermediate') return 2;
-  if (levelId === 'advanced') return 3;
+  if (levelId === 'advanced' || levelId === 'final') return 3;
   return 1;
 }
 
@@ -62,6 +68,24 @@ function getDomainFromTask(task) {
   if (!task || typeof task.topicId !== 'string') return null;
   const domainId = task.topicId.split(':')[0];
   return DOMAIN_MAP.get(domainId) || null;
+}
+
+function getTaskLevelId(task) {
+  if (!task || typeof task.topicId !== 'string') return '';
+  const parts = task.topicId.split(':');
+  return parts.length >= 2 ? parts[1] : '';
+}
+
+function buildTaskLevelBadge(levelId, script) {
+  const labels = UI_STRINGS.exam.levelCompactLabels || {};
+  const label = labels[levelId];
+  if (!label) return null;
+  const badge = h('span', 'exam-task-level-badge', { 'data-task-level': levelId });
+  badge.append(
+    createLevelStepsIcon(getLevelSteps(levelId), 'level-steps-svg'),
+    document.createTextNode(t(label, script))
+  );
+  return badge;
 }
 
 function formatClock(totalSeconds) {
@@ -315,6 +339,14 @@ export function createExamController(callbacks) {
 
   function openIntermediateExam(sourceEl = null) {
     openExam('intermediate', sourceEl);
+  }
+
+  function openAdvancedExam(sourceEl = null) {
+    openExam('advanced', sourceEl);
+  }
+
+  function openFinalExam(sourceEl = null) {
+    openExam('final', sourceEl);
   }
 
   function startActiveExam(timerModeOverride = null) {
@@ -581,7 +613,9 @@ export function createExamController(callbacks) {
     const metaWrap = h('div', 'practice-header-meta');
     const codeBadge = h('span', 'practice-code-badge');
     codeBadge.append(
-      createLevelStepsIcon(getLevelSteps(session.levelId), 'level-steps-svg'),
+      session.levelId === 'final'
+        ? createUiIcon('layers', 'level-steps-svg')
+        : createLevelStepsIcon(getLevelSteps(session.levelId), 'level-steps-svg'),
       document.createTextNode(t(levelCopy.codeBadge || UI_STRINGS.exam.codeBadge, script))
     );
 
@@ -750,7 +784,7 @@ export function createExamController(callbacks) {
     const structPill = h('div', 'exam-intro-struct-pill');
     structPill.append(
       createUiIcon('layers', 'ui-svg'),
-      document.createTextNode(t(UI_STRINGS.exam.introStructure, script))
+      document.createTextNode(t(levelCopy.introStructure || UI_STRINGS.exam.introStructure, script))
     );
     summaryStrip.appendChild(structPill);
 
@@ -902,6 +936,10 @@ export function createExamController(callbacks) {
         'data-exam-nav': String(i),
         'aria-label': getNavButtonAriaLabel(i, script)
       };
+      if (session.levelId === 'final') {
+        const navTaskLevel = getTaskLevelId(session.tasks[i]);
+        if (navTaskLevel) attrs['data-task-level'] = navTaskLevel;
+      }
       if (isCurrent) {
         attrs['aria-current'] = 'step';
       }
@@ -929,10 +967,18 @@ export function createExamController(callbacks) {
       taskHeading.textContent = `${t(UI_STRINGS.exam.taskCounterWord, script)} ${idx + 1} / ${total}`;
       taskHead.appendChild(taskHeading);
 
+      const badgesWrap = h('div', 'exam-task-badges');
+      if (session.levelId === 'final') {
+        const lvlBadge = buildTaskLevelBadge(getTaskLevelId(task), script);
+        if (lvlBadge) badgesWrap.appendChild(lvlBadge);
+      }
       if (domain) {
         const domainTag = h('span', 'exam-domain-badge');
         domainTag.textContent = `${domain.number} · ${t(domain.title, script)}`;
-        taskHead.appendChild(domainTag);
+        badgesWrap.appendChild(domainTag);
+      }
+      if (badgesWrap.childNodes.length > 0) {
+        taskHead.appendChild(badgesWrap);
       }
       taskCard.appendChild(taskHead);
 
@@ -1301,6 +1347,45 @@ export function createExamController(callbacks) {
     hero.append(stamp, copy);
     body.appendChild(hero);
 
+    // 1b. Analiza po nivoima težine (za Probnu malu maturu gde su prisutna sva 3 nivoa)
+    if (Array.isArray(graded.byLevel) && graded.byLevel.length > 1) {
+      const levelSection = h('section', 'exam-level-analysis');
+      const levelHead = h('div', 'exam-section-head');
+      const levelTitle = h('h4', 'exam-section-title');
+      levelTitle.textContent = t(UI_STRINGS.exam.levelAnalysisTitle, script);
+      levelHead.appendChild(levelTitle);
+
+      const levelCards = h('div', 'exam-level-cards');
+      const levelLabels = UI_STRINGS.exam.levelShortLabels || {};
+
+      for (const lEntry of graded.byLevel) {
+        const card = h('div', 'exam-level-card', { 'data-task-level': lEntry.levelId });
+        const cardTop = h('div', 'exam-level-card-top');
+        const nameSpan = h('span', 'exam-level-card-name');
+        nameSpan.append(
+          createLevelStepsIcon(getLevelSteps(lEntry.levelId), 'level-steps-svg'),
+          document.createTextNode(t(levelLabels[lEntry.levelId] || lEntry.levelId, script))
+        );
+        const scoreSpan = h('span', 'exam-level-card-score');
+        scoreSpan.textContent = `${lEntry.correct} / ${lEntry.total}`;
+        cardTop.append(nameSpan, scoreSpan);
+
+        const track = h('div', 'exam-level-bar-track', { 'aria-hidden': 'true' });
+        const fill = h('div', 'exam-level-bar-fill');
+        fill.style.width = `${lEntry.percent}%`;
+        track.appendChild(fill);
+
+        const pctSpan = h('span', 'exam-level-card-pct');
+        pctSpan.textContent = `${lEntry.percent}% ${t(UI_STRINGS.exam.accuracyLabel, script)}`;
+
+        card.append(cardTop, track, pctSpan);
+        levelCards.appendChild(card);
+      }
+
+      levelSection.append(levelHead, levelCards);
+      body.appendChild(levelSection);
+    }
+
     // 2. Analiza po 5 oblasti
     const domainSection = h('section', 'exam-domain-analysis');
     const domainHead = h('div', 'exam-section-head');
@@ -1323,7 +1408,8 @@ export function createExamController(callbacks) {
       );
       jumpBtn.addEventListener('click', () => {
         const targetId = graded.weakestDomainId;
-        const targetLevelId = session.levelId;
+        const targetLevelId =
+          session.levelId === 'final' ? graded.weakestLevelId || null : session.levelId;
         close({ restoreFocus: false });
         if (typeof onJumpToDomain === 'function') {
           onJumpToDomain(targetId, targetLevelId);
@@ -1516,6 +1602,11 @@ export function createExamController(callbacks) {
     const numLabel = h('span', 'exam-review-detail-num');
     numLabel.textContent = `${t(UI_STRINGS.exam.taskCounterWord, script)} ${item.index + 1} / ${total}`;
     leftMeta.appendChild(numLabel);
+
+    if (session.levelId === 'final') {
+      const lvlBadge = buildTaskLevelBadge(item.levelId || getTaskLevelId(task), script);
+      if (lvlBadge) leftMeta.appendChild(lvlBadge);
+    }
 
     if (domain) {
       const domBadge = h('span', 'exam-domain-badge');
@@ -1845,6 +1936,8 @@ export function createExamController(callbacks) {
     openExam,
     openBasicExam,
     openIntermediateExam,
+    openAdvancedExam,
+    openFinalExam,
     close,
     isOpen,
     syncScript

@@ -622,14 +622,32 @@ export function checkTaskAnswer(task, rawAnswer) {
 }
 
 const EXAM_TASKS_PER_DOMAIN = 4;
-const EXAM_MIN_NUM_TASKS = 5;
-const EXAM_MAX_NUM_TASKS = 8;
 const EXAM_MAX_BALANCE_ATTEMPTS = 15;
+
+export const EXAM_LEVEL_ORDER = Object.freeze(['basic', 'intermediate', 'advanced']);
+export const FINAL_EXAM_LEVEL_QUOTAS = Object.freeze({
+  basic: 8,
+  intermediate: 7,
+  advanced: 5
+});
+
+const EXAM_NUM_BOUNDS = Object.freeze({
+  basic: { min: 5, max: 8 },
+  intermediate: { min: 5, max: 8 },
+  advanced: { min: 6, max: 10 },
+  final: { min: 6, max: 9 }
+});
 
 function getDomainIdFromTopicId(topicId) {
   if (typeof topicId !== 'string') return '';
   const colonIdx = topicId.indexOf(':');
   return colonIdx === -1 ? topicId : topicId.slice(0, colonIdx);
+}
+
+function getLevelIdFromTopicId(topicId) {
+  if (typeof topicId !== 'string') return '';
+  const parts = topicId.split(':');
+  return parts.length >= 2 ? parts[1] : '';
 }
 
 function getTopicsForDomainLevel(domainId, levelId) {
@@ -666,7 +684,7 @@ function pickWeightedDomain(candidates, buckets) {
   return candidates[candidates.length - 1];
 }
 
-function interleaveWithoutAdjacentDomains(entries) {
+function interleaveWithoutAdjacentDomains(entries, forbiddenFirstDomainId = null) {
   const buckets = new Map();
   for (const entry of entries) {
     if (!buckets.has(entry.domainId)) {
@@ -681,7 +699,7 @@ function interleaveWithoutAdjacentDomains(entries) {
   const domainIds = Array.from(buckets.keys());
   const result = [];
   let remaining = entries.length;
-  let prevDomainId = null;
+  let prevDomainId = forbiddenFirstDomainId;
 
   while (remaining > 0) {
     const remAfter = remaining - 1;
@@ -730,27 +748,142 @@ function interleaveWithoutAdjacentDomains(entries) {
   return result;
 }
 
+function rebalanceExamEntries(entries, seenKeys, minNum, maxNum) {
+  let numCount = entries.filter((e) => e.task.kind === 'num').length;
+
+  if (numCount < minNum) {
+    const candidates = shuffleCopy(entries.filter((e) => e.task.kind !== 'num'));
+    for (const entry of candidates) {
+      if (numCount >= minNum) break;
+      const numGens = (registeredGenerators.get(entry.topicId) || []).filter(
+        (g) => g.kind === 'num'
+      );
+      if (numGens.length === 0) continue;
+      const gen = numGens[Math.floor(Math.random() * numGens.length)];
+      const replacement = generateUniqueTaskFromGenerator(gen, seenKeys);
+      if (replacement && replacement.kind === 'num') {
+        entry.task = replacement;
+        numCount += 1;
+      }
+    }
+  } else if (numCount > maxNum) {
+    const candidates = shuffleCopy(entries.filter((e) => e.task.kind === 'num'));
+    for (const entry of candidates) {
+      if (numCount <= maxNum) break;
+      const mc4Gens = (registeredGenerators.get(entry.topicId) || []).filter(
+        (g) => g.kind === 'mc4'
+      );
+      if (mc4Gens.length === 0) continue;
+      const gen = mc4Gens[Math.floor(Math.random() * mc4Gens.length)];
+      const replacement = generateUniqueTaskFromGenerator(gen, seenKeys);
+      if (replacement && replacement.kind === 'mc4') {
+        entry.task = replacement;
+        numCount -= 1;
+      }
+    }
+  }
+
+  return numCount < minNum ? minNum - numCount : numCount > maxNum ? numCount - maxNum : 0;
+}
+
+function buildFinalExamPlan() {
+  // Svaka od 5 oblasti dobija po 4 zadatka i obuhvata sva 3 nivoa:
+  // 3 nasumične oblasti dobijaju (2 osnovna, 1 srednji, 1 napredni),
+  // 2 preostale oblasti dobijaju (1 osnovni, 2 srednja, 1 napredni).
+  // Ukupno: 8 osnovnih + 7 srednjih + 5 naprednih = 20 zadataka (zvanična ZVKOV raspodela).
+  const shuffledDomains = shuffleCopy(BASIC_EXAM_DOMAIN_ORDER);
+  const plan = new Map();
+  shuffledDomains.forEach((domainId, idx) => {
+    if (idx < 3) {
+      plan.set(domainId, { basic: 2, intermediate: 1, advanced: 1 });
+    } else {
+      plan.set(domainId, { basic: 1, intermediate: 2, advanced: 1 });
+    }
+  });
+  return plan;
+}
+
+function orderFinalExamEntries(entries) {
+  const ordered = [];
+  let prevLastDomain = null;
+
+  for (const levelId of EXAM_LEVEL_ORDER) {
+    const tierEntries = entries.filter((e) => e.levelId === levelId);
+    const tierTasks = interleaveWithoutAdjacentDomains(tierEntries, prevLastDomain);
+    if (tierTasks.length > 0) {
+      ordered.push(...tierTasks);
+      prevLastDomain = getDomainIdFromTopicId(tierTasks[tierTasks.length - 1]?.topicId);
+    }
+  }
+
+  return ordered;
+}
+
 /**
- * Vraća true ako svih 5 oblasti iz BASIC_EXAM_DOMAIN_ORDER imaju bar 4 registrovane teme za dati nivo.
+ * Vraća true ako svih 5 oblasti iz BASIC_EXAM_DOMAIN_ORDER imaju bar 4 registrovane teme za dati nivo
+ * (odnosno za sva 3 nivoa kada je levelId === 'final').
  */
 export function isFullLevelExamReady(levelId = 'basic') {
   if (typeof levelId !== 'string' || !levelId) return false;
+  if (levelId === 'final') {
+    return EXAM_LEVEL_ORDER.every((lvl) => isFullLevelExamReady(lvl));
+  }
   return BASIC_EXAM_DOMAIN_ORDER.every(
     (domainId) => getTopicsForDomainLevel(domainId, levelId).length >= EXAM_TASKS_PER_DOMAIN
   );
 }
 
 /**
- * Generiše puni test za zadati nivo (za 'basic' uvek tačno 20 jedinstvenih zadataka):
- * - po 4 različite teme iz svake od 5 oblasti,
- * - balans 12–15 mc4 i 5–8 num zadataka,
- * - izmešani bez dva uzastopna zadatka iz iste oblasti.
+ * Generiše puni test od tačno 20 jedinstvenih zadataka:
+ * - za 'basic' / 'intermediate' / 'advanced': po 4 različite teme iz svake od 5 oblasti,
+ * - za 'final' (Probna mala matura): 8 osnovnih (1–8) + 7 srednjih (9–15) + 5 naprednih (16–20),
+ *   po 4 zadatka iz svake od 5 oblasti, progresivno po težini i bez dva uzastopna zadatka iz iste oblasti.
  */
 export function generateFullLevelExam(levelId = 'basic') {
   if (!isFullLevelExamReady(levelId)) return [];
 
+  const bounds = EXAM_NUM_BOUNDS[levelId] || EXAM_NUM_BOUNDS.basic;
   let bestEntries = null;
   let bestDistance = Infinity;
+
+  if (levelId === 'final') {
+    for (let attempt = 0; attempt < EXAM_MAX_BALANCE_ATTEMPTS; attempt += 1) {
+      const seenKeys = new Set();
+      const entries = [];
+      const plan = buildFinalExamPlan();
+
+      for (const domainId of BASIC_EXAM_DOMAIN_ORDER) {
+        const quotas = plan.get(domainId);
+        for (const tierLevel of EXAM_LEVEL_ORDER) {
+          const need = quotas[tierLevel] || 0;
+          if (need === 0) continue;
+          const selectedTopics = shuffleCopy(getTopicsForDomainLevel(domainId, tierLevel)).slice(
+            0,
+            need
+          );
+          for (const topicId of selectedTopics) {
+            const generators = registeredGenerators.get(topicId);
+            const gen = generators[Math.floor(Math.random() * generators.length)];
+            const task = generateUniqueTaskFromGenerator(gen, seenKeys);
+            if (task) {
+              entries.push({ domainId, levelId: tierLevel, topicId, task });
+            }
+          }
+        }
+      }
+
+      const distance = rebalanceExamEntries(entries, seenKeys, bounds.min, bounds.max);
+      if (distance === 0) {
+        return orderFinalExamEntries(entries);
+      }
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestEntries = entries;
+      }
+    }
+
+    return bestEntries ? orderFinalExamEntries(bestEntries) : [];
+  }
 
   for (let attempt = 0; attempt < EXAM_MAX_BALANCE_ATTEMPTS; attempt += 1) {
     const seenKeys = new Set();
@@ -767,52 +900,12 @@ export function generateFullLevelExam(levelId = 'basic') {
         const gen = generators[Math.floor(Math.random() * generators.length)];
         const task = generateUniqueTaskFromGenerator(gen, seenKeys);
         if (task) {
-          entries.push({ domainId, topicId, task });
+          entries.push({ domainId, levelId, topicId, task });
         }
       }
     }
 
-    let numCount = entries.filter((e) => e.task.kind === 'num').length;
-
-    if (numCount < EXAM_MIN_NUM_TASKS) {
-      const candidates = shuffleCopy(entries.filter((e) => e.task.kind !== 'num'));
-      for (const entry of candidates) {
-        if (numCount >= EXAM_MIN_NUM_TASKS) break;
-        const numGens = (registeredGenerators.get(entry.topicId) || []).filter(
-          (g) => g.kind === 'num'
-        );
-        if (numGens.length === 0) continue;
-        const gen = numGens[Math.floor(Math.random() * numGens.length)];
-        const replacement = generateUniqueTaskFromGenerator(gen, seenKeys);
-        if (replacement && replacement.kind === 'num') {
-          entry.task = replacement;
-          numCount += 1;
-        }
-      }
-    } else if (numCount > EXAM_MAX_NUM_TASKS) {
-      const candidates = shuffleCopy(entries.filter((e) => e.task.kind === 'num'));
-      for (const entry of candidates) {
-        if (numCount <= EXAM_MAX_NUM_TASKS) break;
-        const mc4Gens = (registeredGenerators.get(entry.topicId) || []).filter(
-          (g) => g.kind === 'mc4'
-        );
-        if (mc4Gens.length === 0) continue;
-        const gen = mc4Gens[Math.floor(Math.random() * mc4Gens.length)];
-        const replacement = generateUniqueTaskFromGenerator(gen, seenKeys);
-        if (replacement && replacement.kind === 'mc4') {
-          entry.task = replacement;
-          numCount -= 1;
-        }
-      }
-    }
-
-    const distance =
-      numCount < EXAM_MIN_NUM_TASKS
-        ? EXAM_MIN_NUM_TASKS - numCount
-        : numCount > EXAM_MAX_NUM_TASKS
-          ? numCount - EXAM_MAX_NUM_TASKS
-          : 0;
-
+    const distance = rebalanceExamEntries(entries, seenKeys, bounds.min, bounds.max);
     if (distance === 0) {
       return interleaveWithoutAdjacentDomains(entries);
     }
@@ -851,6 +944,11 @@ export function gradeExam(tasks, answersByIndex) {
     domainCounts.set(domainId, { correct: 0, total: 0 });
   }
 
+  const levelCounts = new Map();
+  for (const lvlId of EXAM_LEVEL_ORDER) {
+    levelCounts.set(lvlId, { correct: 0, total: 0 });
+  }
+
   const items = [];
   let correct = 0;
   let answeredCount = 0;
@@ -859,6 +957,7 @@ export function gradeExam(tasks, answersByIndex) {
   for (let i = 0; i < safeTasks.length; i += 1) {
     const task = safeTasks[i];
     const domainId = getDomainIdFromTopicId(task?.topicId);
+    const levelId = getLevelIdFromTopicId(task?.topicId);
     const rawAnswer = safeAnswers[i];
     const isEmpty = rawAnswer == null || String(rawAnswer).trim() === '';
 
@@ -896,10 +995,17 @@ export function gradeExam(tasks, answersByIndex) {
       if (isCorrect) bucket.correct += 1;
     }
 
+    if (levelCounts.has(levelId)) {
+      const lBucket = levelCounts.get(levelId);
+      lBucket.total += 1;
+      if (isCorrect) lBucket.correct += 1;
+    }
+
     items.push({
       index: i,
       task,
       domainId,
+      levelId,
       rawAnswer: rawAnswer ?? null,
       isAnswered,
       isCorrect,
@@ -938,6 +1044,17 @@ export function gradeExam(tasks, answersByIndex) {
     };
   });
 
+  const byLevel = EXAM_LEVEL_ORDER.map((lvlId) => {
+    const stats = levelCounts.get(lvlId);
+    const lPercent = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 0;
+    return {
+      levelId: lvlId,
+      correct: stats.correct,
+      total: stats.total,
+      percent: lPercent
+    };
+  }).filter((entry) => entry.total > 0);
+
   let weakestDomainId = null;
   if (total > 0 && correct < total) {
     let minCorrect = Infinity;
@@ -945,6 +1062,17 @@ export function gradeExam(tasks, answersByIndex) {
       if (d.total > 0 && d.correct < minCorrect) {
         minCorrect = d.correct;
         weakestDomainId = d.domainId;
+      }
+    }
+  }
+
+  let weakestLevelId = null;
+  if (byLevel.length > 1 && total > 0 && correct < total) {
+    let minPercent = Infinity;
+    for (const l of byLevel) {
+      if (l.total > 0 && l.percent < minPercent) {
+        minPercent = l.percent;
+        weakestLevelId = l.levelId;
       }
     }
   }
@@ -960,7 +1088,9 @@ export function gradeExam(tasks, answersByIndex) {
     maxScaledPoints,
     readinessTier,
     byDomain,
+    byLevel,
     weakestDomainId,
+    weakestLevelId,
     items
   };
 }

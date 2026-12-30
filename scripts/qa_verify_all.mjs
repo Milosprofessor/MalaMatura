@@ -306,9 +306,9 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 23 (malamatura-v23 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  'sw.js: CACHE_NAME je >= 24 (malamatura-v24 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
   Boolean(swCacheHeaderMatch) &&
-    swCacheHeaderVersion >= 23 &&
+    swCacheHeaderVersion >= 24 &&
     /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
   swCacheHeaderMatch
     ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
@@ -6126,8 +6126,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v23 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 23,
+    'sw.js: CACHE_NAME je podignut na malamatura-v24 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 24,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -6405,12 +6405,13 @@ section('12. Faza 3 — Test za osnovni nivo (20 zadataka)');
     EXPECTED_DOMAIN_IDS.every((id, idx) => BASIC_EXAM_DOMAIN_ORDER[idx] === id);
 
   check(
-    'isFullLevelExamReady: basic=true, intermediate=true, advanced=true (svih 15 modula i 3 nivoa spremni) i BASIC_EXAM_DOMAIN_ORDER prati 5 ZVKOV oblasti',
+    'isFullLevelExamReady: basic=true, intermediate=true, advanced=true, final=true (sva 4 puna testa spremna) i BASIC_EXAM_DOMAIN_ORDER prati 5 ZVKOV oblasti',
     orderMatches &&
       isFullLevelExamReady('basic') === true &&
       isFullLevelExamReady('intermediate') === true &&
-      isFullLevelExamReady('advanced') === true,
-    `order=${JSON.stringify(BASIC_EXAM_DOMAIN_ORDER)}, basic=${isFullLevelExamReady('basic')}, intermediate=${isFullLevelExamReady('intermediate')}, advanced=${isFullLevelExamReady('advanced')}`
+      isFullLevelExamReady('advanced') === true &&
+      isFullLevelExamReady('final') === true,
+    `order=${JSON.stringify(BASIC_EXAM_DOMAIN_ORDER)}, basic=${isFullLevelExamReady('basic')}, intermediate=${isFullLevelExamReady('intermediate')}, advanced=${isFullLevelExamReady('advanced')}, final=${isFullLevelExamReady('final')}`
   );
 }
 
@@ -9966,6 +9967,320 @@ section('23. Faza 2 stres-test (MA.3.5): 1 800 zadataka za obrada-advanced.js (1
     'Ćirilična transliteracija svih 1 800 obrada-advanced zadataka: 0 zaostalih [[ ]] i 0 preslovljenih rimskih odeljenja (VII/VIII-1/2)',
     cyrillicViolations.length === 0,
     cyrillicViolations.slice(0, 8).join('; ')
+  );
+}
+
+// ============================================================================
+// 24. FAZA 3 (ZAVRŠNICA) — TEST ZA NAPREDNI NIVO, PROBNA MALA MATURA I DUBINSKA REVIZIJA
+// ============================================================================
+section('24. Faza 3 (završnica) — Test za napredni nivo (20), Probna mala matura (8O+7S+5N) i dubinska revizija');
+
+// 24.1 Stres-test: 30 punih testova za NAPREDNI nivo (600 zadataka)
+{
+  const EXAM_RUNS = 30;
+  const advExamIssues = [];
+  let totalAdvExamTasks = 0;
+
+  for (let run = 0; run < EXAM_RUNS; run += 1) {
+    const examTasks = generateFullLevelExam('advanced');
+    totalAdvExamTasks += examTasks.length;
+
+    if (examTasks.length !== 20) {
+      advExamIssues.push(`Napredni test #${run + 1}: dužina=${examTasks.length} (očekivano 20)`);
+      continue;
+    }
+
+    const domainCounts = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, 0]));
+    const topicSet = new Set();
+    const sigSet = new Set();
+    let numCount = 0;
+    let mc4Count = 0;
+    let prevDomain = null;
+
+    for (let i = 0; i < examTasks.length; i += 1) {
+      const task = examTasks[i];
+      const parts = String(task.topicId || '').split(':');
+      const domainId = parts[0];
+      const levelId = parts[1];
+      if (levelId !== 'advanced') {
+        advExamIssues.push(`Napredni test #${run + 1} zadatak #${i + 1}: pogrešan nivo "${levelId}"`);
+      }
+      if (!domainCounts.has(domainId)) {
+        advExamIssues.push(`Napredni test #${run + 1} zadatak #${i + 1}: nepoznata oblast "${domainId}"`);
+      } else {
+        domainCounts.set(domainId, domainCounts.get(domainId) + 1);
+      }
+      if (prevDomain && domainId === prevDomain) {
+        advExamIssues.push(`Napredni test #${run + 1}: dva uzastopna zadatka iz iste oblasti "${domainId}"`);
+      }
+      prevDomain = domainId;
+
+      if (topicSet.has(task.topicId)) {
+        advExamIssues.push(`Napredni test #${run + 1}: ponovljena tema "${task.topicId}"`);
+      }
+      topicSet.add(task.topicId);
+
+      const sig = `${task.topicId}|${task.prompt}|${task.answer?.display || ''}`;
+      if (sigSet.has(sig)) {
+        advExamIssues.push(`Napredni test #${run + 1}: dupliran zadatak "${task.id}"`);
+      }
+      sigSet.add(sig);
+
+      if (task.kind === 'num') numCount += 1;
+      else if (task.kind === 'mc4') mc4Count += 1;
+      else advExamIssues.push(`Napredni test #${run + 1}: nepoznat kind="${task.kind}"`);
+
+      const cyrlPrompt = t(task.prompt || '', 'cyrl');
+      if (!task.prompt || cyrlPrompt.includes('[[') || cyrlPrompt.includes(']]')) {
+        advExamIssues.push(`Napredni test #${run + 1} (${task.id}): neispravan prompt/ćirilica`);
+      }
+    }
+
+    for (const [dId, count] of domainCounts.entries()) {
+      if (count !== 4) {
+        advExamIssues.push(`Napredni test #${run + 1}: oblast "${dId}" ima ${count} zadataka umesto 4`);
+      }
+    }
+
+    if (numCount < 6 || numCount > 10 || mc4Count < 10 || mc4Count > 14 || numCount + mc4Count !== 20) {
+      advExamIssues.push(`Napredni test #${run + 1}: balans num=${numCount}, mc4=${mc4Count} van opsega (6–10 num, 10–14 mc4)`);
+    }
+  }
+
+  check(
+    `Stres-test generatora testa — Napredni nivo (${EXAM_RUNS} punih testova = ${totalAdvExamTasks} zadataka): 20 jedinstvenih MA.3 zadataka, 4 po oblasti, 0 uzastopnih, 6–10 num i 10–14 mc4`,
+    totalAdvExamTasks === EXAM_RUNS * 20 && advExamIssues.length === 0,
+    advExamIssues.slice(0, 8).join('; ')
+  );
+}
+
+// 24.2 Stres-test: 30 punih simulacija PROBNE MALE MATURE (final: 600 zadataka)
+{
+  const EXAM_RUNS = 30;
+  const finalExamIssues = [];
+  let totalFinalTasks = 0;
+
+  for (let run = 0; run < EXAM_RUNS; run += 1) {
+    const examTasks = generateFullLevelExam('final');
+    totalFinalTasks += examTasks.length;
+
+    if (examTasks.length !== 20) {
+      finalExamIssues.push(`Probna matura #${run + 1}: dužina=${examTasks.length} (očekivano 20)`);
+      continue;
+    }
+
+    const domainCounts = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, 0]));
+    const domainLevels = new Map(BASIC_EXAM_DOMAIN_ORDER.map((id) => [id, new Set()]));
+    const levelCounts = { basic: 0, intermediate: 0, advanced: 0 };
+    const topicSet = new Set();
+    const sigSet = new Set();
+    let numCount = 0;
+    let mc4Count = 0;
+    let prevDomain = null;
+
+    for (let i = 0; i < examTasks.length; i += 1) {
+      const task = examTasks[i];
+      const parts = String(task.topicId || '').split(':');
+      const domainId = parts[0];
+      const levelId = parts[1];
+
+      // Progresivni redosled: 1–8 osnovni, 9–15 srednji, 16–20 napredni
+      const expectedTier = i < 8 ? 'basic' : i < 15 ? 'intermediate' : 'advanced';
+      if (levelId !== expectedTier) {
+        finalExamIssues.push(
+          `Probna matura #${run + 1} zadatak #${i + 1}: nivo="${levelId}" (očekivano "${expectedTier}")`
+        );
+      }
+
+      if (levelId in levelCounts) levelCounts[levelId] += 1;
+
+      if (!domainCounts.has(domainId)) {
+        finalExamIssues.push(`Probna matura #${run + 1} zadatak #${i + 1}: nepoznata oblast "${domainId}"`);
+      } else {
+        domainCounts.set(domainId, domainCounts.get(domainId) + 1);
+        domainLevels.get(domainId).add(levelId);
+      }
+
+      // Nijedna dva uzastopna zadatka ne smeju biti iz iste oblasti (ni na prelazima 8↔9 i 15↔16!)
+      if (prevDomain && domainId === prevDomain) {
+        finalExamIssues.push(
+          `Probna matura #${run + 1}: dva uzastopna zadatka iz iste oblasti "${domainId}" na pozicijama ${i} i ${i + 1}`
+        );
+      }
+      prevDomain = domainId;
+
+      if (topicSet.has(task.topicId)) {
+        finalExamIssues.push(`Probna matura #${run + 1}: ponovljena tema "${task.topicId}"`);
+      }
+      topicSet.add(task.topicId);
+
+      const sig = `${task.topicId}|${task.prompt}|${task.answer?.display || ''}`;
+      if (sigSet.has(sig)) {
+        finalExamIssues.push(`Probna matura #${run + 1}: dupliran zadatak "${task.id}"`);
+      }
+      sigSet.add(sig);
+
+      if (task.kind === 'num') numCount += 1;
+      else if (task.kind === 'mc4') mc4Count += 1;
+      else finalExamIssues.push(`Probna matura #${run + 1}: nepoznat kind="${task.kind}"`);
+
+      const cyrlPrompt = t(task.prompt || '', 'cyrl');
+      if (!task.prompt || cyrlPrompt.includes('[[') || cyrlPrompt.includes(']]')) {
+        finalExamIssues.push(`Probna matura #${run + 1} (${task.id}): neispravan prompt/ćirilica`);
+      }
+    }
+
+    if (levelCounts.basic !== 8 || levelCounts.intermediate !== 7 || levelCounts.advanced !== 5) {
+      finalExamIssues.push(
+        `Probna matura #${run + 1}: kvote nivoa ${JSON.stringify(levelCounts)} (očekivano 8/7/5)`
+      );
+    }
+
+    for (const [dId, count] of domainCounts.entries()) {
+      if (count !== 4) {
+        finalExamIssues.push(`Probna matura #${run + 1}: oblast "${dId}" ima ${count} zadataka umesto 4`);
+      }
+      if (domainLevels.get(dId).size !== 3) {
+        finalExamIssues.push(
+          `Probna matura #${run + 1}: oblast "${dId}" ne pokriva sva 3 nivoa (${[...domainLevels.get(dId)].join(',')})`
+        );
+      }
+    }
+
+    if (numCount < 6 || numCount > 9 || mc4Count < 11 || mc4Count > 14 || numCount + mc4Count !== 20) {
+      finalExamIssues.push(
+        `Probna matura #${run + 1}: balans num=${numCount}, mc4=${mc4Count} van opsega (6–9 num, 11–14 mc4)`
+      );
+    }
+  }
+
+  check(
+    `Stres-test Probne male mature (${EXAM_RUNS} simulacija = ${totalFinalTasks} zadataka): tačno 8O+7S+5N u progresivnom redosledu (1–8, 9–15, 16–20), 4 po oblasti (svaka oblast pokriva sva 3 nivoa), 0 uzastopnih (uklj. prelaze 8↔9 i 15↔16)`,
+    totalFinalTasks === EXAM_RUNS * 20 && finalExamIssues.length === 0,
+    finalExamIssues.slice(0, 8).join('; ')
+  );
+}
+
+// 24.3 gradeExam analiza po nivoima (byLevel, weakestLevelId) + state.js za sva 4 testa
+{
+  const finalExam = generateFullLevelExam('final');
+  const getCorrect = (task) => (task.kind === 'mc4' ? task.correctOptionId : task.answer.display);
+  const partialAnswers = {};
+  // Tačno: svih 8 osnovnih (100%), 4 od 7 srednjih (57%), 1 od 5 naprednih (20%) => 13/20, najslabiji nivo = advanced
+  let interHit = 0;
+  let advHit = 0;
+  finalExam.forEach((task, idx) => {
+    const lvl = String(task.topicId || '').split(':')[1];
+    if (lvl === 'basic') {
+      partialAnswers[idx] = getCorrect(task);
+    } else if (lvl === 'intermediate' && interHit < 4) {
+      partialAnswers[idx] = getCorrect(task);
+      interHit += 1;
+    } else if (lvl === 'advanced' && advHit < 1) {
+      partialAnswers[idx] = getCorrect(task);
+      advHit += 1;
+    }
+  });
+
+  const gradedFinal = gradeExam(finalExam, partialAnswers);
+  const byLvlMap = new Map((gradedFinal.byLevel || []).map((x) => [x.levelId, x]));
+  const byLevelOk =
+    gradedFinal.correct === 13 &&
+    gradedFinal.scaledPoints === '9,1' &&
+    gradedFinal.byLevel.length === 3 &&
+    byLvlMap.get('basic')?.correct === 8 &&
+    byLvlMap.get('basic')?.total === 8 &&
+    byLvlMap.get('basic')?.percent === 100 &&
+    byLvlMap.get('intermediate')?.correct === 4 &&
+    byLvlMap.get('intermediate')?.total === 7 &&
+    byLvlMap.get('advanced')?.correct === 1 &&
+    byLvlMap.get('advanced')?.total === 5 &&
+    byLvlMap.get('advanced')?.percent === 20 &&
+    gradedFinal.weakestLevelId === 'advanced';
+
+  let st4 = createDefaultState();
+  st4 = recordExamResult(st4, 'basic', { correct: 18, total: 20, scaledPoints: '12,6', durationSec: 1500 });
+  st4 = recordExamResult(st4, 'intermediate', { correct: 16, total: 20, scaledPoints: '11,2', durationSec: 2400 });
+  st4 = recordExamResult(st4, 'advanced', { correct: 15, total: 20, scaledPoints: '10,5', durationSec: 3600 });
+  st4 = recordExamResult(st4, 'final', { correct: 17, total: 20, scaledPoints: '11,9', durationSec: 4100 });
+  const state4Ok =
+    getExamStats(st4, 'basic').bestCorrect === 18 &&
+    getExamStats(st4, 'intermediate').bestCorrect === 16 &&
+    getExamStats(st4, 'advanced').bestCorrect === 15 &&
+    getExamStats(st4, 'final').bestCorrect === 17 &&
+    getExamStats(st4, 'final').lastScaledPoints === '11,9' &&
+    getExamStats(st4, 'unknown').attempts === 0;
+
+  // UI tekstovi za sva 4 testa + ćirilica bez grešaka
+  const uiExamKeys = ['basic', 'intermediate', 'advanced', 'final'];
+  const uiExamOk = uiExamKeys.every((k) => {
+    const c = UI_STRINGS.exam.byLevel?.[k];
+    return (
+      c &&
+      typeof c.title === 'string' &&
+      c.title.length > 3 &&
+      Number.isFinite(c.countdownMinutes) &&
+      c.countdownMinutes >= 60 &&
+      !t(c.bannerDesc || '', 'cyrl').includes('[[')
+    );
+  });
+
+  check(
+    'Probna mala matura gradeExam (byLevel 8/8, 4/7, 1/5; weakestLevelId=advanced), nezavisni examStats za sva 4 testa i UI kopije (basic/intermediate/advanced/final)',
+    byLevelOk && state4Ok && uiExamOk,
+    `byLevelOk=${byLevelOk}, state4Ok=${state4Ok}, uiExamOk=${uiExamOk}, byLevel=${JSON.stringify(gradedFinal.byLevel)}`
+  );
+}
+
+// 24.4 Dubinska revizija celog projekta: CSS var(--...) definisanost, 0 .toFixed() u generatorima, 0 console.log u produkcionom JS-u
+{
+  const cssFiles = ['assets/css/tokens.css', 'assets/css/base.css', 'assets/css/components.css'];
+  const definedVars = new Set();
+  const usedVars = new Set();
+  for (const cf of cssFiles) {
+    const text = readText(cf);
+    for (const m of text.matchAll(/(--[a-zA-Z0-9_-]+)\s*:/g)) {
+      definedVars.add(m[1]);
+    }
+    for (const m of text.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)(?:\s*,|\s*\))/g)) {
+      // Ignoriši promenljive koje imaju fallback (var(--x, fallback))
+      const full = m[0];
+      if (!full.includes(',')) {
+        usedVars.add(m[1]);
+      }
+    }
+  }
+  const undefinedCssVars = [...usedVars].filter((v) => !definedVars.has(v));
+
+  const taskJsFiles = walkFiles('assets/js/tasks', ['.js']);
+  const toFixedHits = [];
+  for (const tf of taskJsFiles) {
+    const clean = stripJsComments(readText(tf));
+    if (/\.toFixed\s*\(/.test(clean)) {
+      toFixedHits.push(tf);
+    }
+  }
+
+  const prodJsFiles = walkFiles('assets/js', ['.js']);
+  const consoleLogHits = [];
+  const unsafeDomHits = [];
+  for (const jf of prodJsFiles) {
+    const clean = stripJsComments(readText(jf));
+    if (/\bconsole\.log\s*\(/.test(clean)) {
+      consoleLogHits.push(jf);
+    }
+    if (/\b(?:innerHTML|outerHTML|insertAdjacentHTML|eval\s*\()/.test(clean)) {
+      unsafeDomHits.push(jf);
+    }
+  }
+
+  check(
+    `Dubinska revizija koda (${prodJsFiles.length} produkcionih JS fajlova, ${taskJsFiles.length} modula zadataka, ${definedVars.size} CSS tokena): 0 nedefinisanih var(--...), 0 .toFixed() u generatorima, 0 innerHTML/eval, 0 console.log`,
+    undefinedCssVars.length === 0 &&
+      toFixedHits.length === 0 &&
+      unsafeDomHits.length === 0 &&
+      consoleLogHits.length === 0,
+    `undefCss=${JSON.stringify(undefinedCssVars)}, toFixed=${JSON.stringify(toFixedHits)}, unsafeDom=${JSON.stringify(unsafeDomHits)}, consoleLog=${JSON.stringify(consoleLogHits)}`
   );
 }
 

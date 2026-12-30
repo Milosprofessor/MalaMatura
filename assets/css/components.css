@@ -3062,10 +3062,10 @@ body.practice-modal-open {
 
 /* ---------- 9b. Test za osnovni nivo (Faza 3 — Ispitni list i modal) ---------- */
 
-/* Kompaktna ispitni-list kartica (i mreža za više testova) na vrhu scene kurikuluma */
+/* Kompaktna ispitni-list kartica (i mreža za sva 4 testa) na vrhu scene kurikuluma */
 .exam-banners-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 1rem;
   margin-bottom: 1.25rem;
 }
@@ -3078,6 +3078,15 @@ body.practice-modal-open {
   justify-content: space-between;
 }
 
+.exam-banners-grid .exam-banner-card--featured {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, var(--paper-card) 0%, var(--paper) 100%);
+  border-top: 6px solid var(--ink);
+}
+
 .exam-banners-grid .exam-banner-copy {
   flex: 1 1 auto;
 }
@@ -3085,6 +3094,10 @@ body.practice-modal-open {
 .exam-banners-grid .exam-banner-cta {
   justify-content: flex-start;
   padding-top: 0.25rem;
+}
+
+.exam-banners-grid .exam-banner-card--featured .exam-banner-cta {
+  padding-top: 0;
 }
 
 .exam-banner-card {
@@ -3104,6 +3117,14 @@ body.practice-modal-open {
 
 .exam-banner-card[data-level="intermediate"] {
   border-top-color: var(--lvl-inter-border);
+}
+
+.exam-banner-card[data-level="advanced"] {
+  border-top-color: var(--lvl-adv-border);
+}
+
+.exam-banner-card[data-level="final"] {
+  border-top-color: var(--ink);
 }
 
 .exam-banner-copy {
@@ -3139,6 +3160,18 @@ body.practice-modal-open {
   background: var(--lvl-inter-bg);
   border-color: var(--lvl-inter-border);
   color: var(--lvl-inter-text);
+}
+
+.exam-banner-card[data-level="advanced"] .exam-banner-code {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+}
+
+.exam-banner-card[data-level="final"] .exam-banner-code {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-card);
 }
 
 .exam-banner-code .level-steps-svg {
@@ -3211,6 +3244,26 @@ body.practice-modal-open {
   background: var(--lvl-inter-bg);
   border-color: var(--lvl-inter-border);
   color: var(--lvl-inter-text);
+}
+
+.exam-sheet[data-level="advanced"] {
+  border-top-color: var(--lvl-adv-border);
+}
+
+.exam-sheet[data-level="advanced"] .practice-code-badge {
+  background: var(--lvl-adv-bg);
+  border-color: var(--lvl-adv-border);
+  color: var(--lvl-adv-text);
+}
+
+.exam-sheet[data-level="final"] {
+  border-top-color: var(--ink);
+}
+
+.exam-sheet[data-level="final"] .practice-code-badge {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-card);
 }
 
 .phase-exam-stamp {
@@ -3728,6 +3781,44 @@ body.practice-modal-open {
   outline: none;
 }
 
+.exam-task-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.exam-task-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.34rem;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  border-radius: 4px;
+  padding: 0.16rem 0.5rem;
+  border: 1.5px solid var(--lvl-basic-border);
+  background: var(--lvl-basic-bg);
+  color: var(--lvl-basic-text);
+}
+
+.exam-task-level-badge .level-steps-svg {
+  width: 15px;
+  height: 12px;
+}
+
+.exam-task-level-badge[data-task-level="intermediate"] {
+  border-color: var(--lvl-inter-border);
+  background: var(--lvl-inter-bg);
+  color: var(--lvl-inter-text);
+}
+
+.exam-task-level-badge[data-task-level="advanced"] {
+  border-color: var(--lvl-adv-border);
+  background: var(--lvl-adv-bg);
+  color: var(--lvl-adv-text);
+}
+
 .exam-domain-badge {
   display: inline-flex;
   align-items: center;
@@ -3953,6 +4044,105 @@ body.practice-modal-open {
   height: 100%;
   background: var(--domain-accent);
   transition: width 240ms ease;
+}
+
+/* Analiza po nivoima težine (Probna mala matura) */
+.exam-level-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.exam-level-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: 0.7rem;
+}
+
+.exam-level-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.78rem 0.9rem;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-top: 4px solid var(--lvl-basic-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.exam-level-card[data-task-level="intermediate"] {
+  border-top-color: var(--lvl-inter-border);
+}
+
+.exam-level-card[data-task-level="advanced"] {
+  border-top-color: var(--lvl-adv-border);
+}
+
+.exam-level-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.exam-level-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.exam-level-card-name .level-steps-svg {
+  width: 15px;
+  height: 12px;
+}
+
+.exam-level-card-score {
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--lvl-basic-text);
+}
+
+.exam-level-card[data-task-level="intermediate"] .exam-level-card-score {
+  color: var(--lvl-inter-text);
+}
+
+.exam-level-card[data-task-level="advanced"] .exam-level-card-score {
+  color: var(--lvl-adv-text);
+}
+
+.exam-level-bar-track {
+  width: 100%;
+  height: 9px;
+  background: var(--paper);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.exam-level-bar-fill {
+  height: 100%;
+  background: var(--lvl-basic-border);
+  transition: width 240ms ease;
+}
+
+.exam-level-card[data-task-level="intermediate"] .exam-level-bar-fill {
+  background: var(--lvl-inter-border);
+}
+
+.exam-level-card[data-task-level="advanced"] .exam-level-bar-fill {
+  background: var(--lvl-adv-border);
+}
+
+.exam-level-card-pct {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 /* Pregled svih 20 zadataka */

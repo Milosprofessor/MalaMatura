@@ -211,6 +211,17 @@ export const UI_STRINGS = {
       needs_work: 'Dobar početak da tačno vidiš gde trenutno stojiš. Kreni od najslabije oblasti i pažljivo prođi postupke korak po korak.'
     },
     domainAnalysisTitle: 'Analiza po 5 oblasti',
+    levelAnalysisTitle: 'Analiza po nivoima težine',
+    levelShortLabels: {
+      basic: 'Osnovni nivo',
+      intermediate: 'Srednji nivo',
+      advanced: 'Napredni nivo'
+    },
+    levelCompactLabels: {
+      basic: 'Osnovni',
+      intermediate: 'Srednji',
+      advanced: 'Napredni'
+    },
     practiceWeakestBtn: 'Vežbaj najslabiju oblast',
     reviewTitle: 'Pregled svih 20 zadataka',
     filterAllLabel: 'Svi',
@@ -253,7 +264,7 @@ export const UI_STRINGS = {
         codeBadge: 'MA.2 · Test za srednji nivo',
         title: 'Test za srednji nivo',
         closeAria: 'Zatvori test za srednji nivo',
-        bannerNewStamp: 'Novo · 5 oblasti × 4 zadatka · 90 min',
+        bannerNewStamp: '5 oblasti × 4 zadatka · 90 min',
         bannerTitle: 'Test za srednji nivo (20 zadataka)',
         bannerDesc: 'Kompletna provera svih 5 oblasti srednjeg nivoa (po 4 zadatka iz MA.2.1–MA.2.5) sa SVG skicama, graficima i tabelama. Rešavaj slobodnim redosledom, obeleži zadatke i proveri bodove.',
         roadmapCta: 'Test za srednji nivo (20)',
@@ -270,6 +281,53 @@ export const UI_STRINGS = {
           partial: 'Dobar napredak na srednjem nivou! Obrati pažnju na najslabiju oblast ispod i provežbaj je kroz pojedinačne teme.',
           needs_work: 'Srednji nivo donosi zahtevnije zadatke — kreni od najslabije oblasti ispod i pažljivo prođi postupke korak po korak.'
         }
+      },
+      advanced: {
+        dialogLabel: 'Test za napredni nivo (20 zadataka)',
+        codeBadge: 'MA.3 · Test za napredni nivo',
+        title: 'Test za napredni nivo',
+        closeAria: 'Zatvori test za napredni nivo',
+        bannerNewStamp: '5 oblasti × 4 zadatka · 120 min',
+        bannerTitle: 'Test za napredni nivo (20 zadataka)',
+        bannerDesc: 'Najzahtevnija provera svih 5 oblasti naprednog nivoa (po 4 zadatka iz MA.3.1–MA.3.5): algebarski izrazi, 3D preseci, obrtna tela, pomerene sredine i složeni dijagrami.',
+        roadmapCta: 'Test za napredni nivo (20)',
+        countdownMinutes: 120,
+        timerTitle: '120 min',
+        timerDesc: 'Preporučeno vreme za napredni nivo (6 min po zadatku).',
+        timeUpNotice: 'Vreme od 120 minuta je isteklo. Dosadašnji odgovori su sačuvani — možeš da ih pregledaš ili predaš test.',
+        submitConfirmTitle: 'Predaješ test za napredni nivo?',
+        resultsTitle: 'Rezultat testa za napredni nivo',
+        scalingNote: 'Orijentacioni preračun za napredni nivo; na pravom završnom ispitu napredni zadaci čine poslednjih 4–5 zadataka.',
+        readinessMessages: {
+          mastered: 'Izvanredno! Napredni nivo rešavaš sa potpunom sigurnošću — spreman si za sam vrh rezultata na maloj maturi.',
+          good: 'Sjajan rezultat na najtežem nivou! Prođi detaljno zadatke u kojima je došlo do greške i bićeš potpuno siguran.',
+          partial: 'Vrlo dobar rad na naprednim zadacima! Fokusiraj se na najslabiju oblast ispod i provežbaj ključne strategije.',
+          needs_work: 'Napredni zadaci traže više koraka i povezivanje oblasti — pažljivo prođi postupke rešenja i ponovi najslabiju oblast.'
+        }
+      },
+      final: {
+        dialogLabel: 'Probna mala matura — simulacija završnog ispita (20 zadataka)',
+        codeBadge: 'ZAVRŠNI ISPIT · Probna mala matura',
+        title: 'Probna mala matura',
+        closeAria: 'Zatvori probnu malu maturu',
+        introStructure: '20 zadataka · 8 osnovnih + 7 srednjih + 5 naprednih · svih 5 oblasti · 120 min',
+        bannerNewStamp: 'Zvanični format · 8 osnovnih + 7 srednjih + 5 naprednih · 120 min',
+        bannerTitle: 'Probna mala matura — simulacija završnog ispita (20 zadataka)',
+        bannerDesc: 'Verodostojna simulacija završnog ispita po ZVKOV rasporedu: zadaci 1–8 osnovni, 9–15 srednji i 16–20 napredni nivo, tačno po 4 zadatka iz svake od 5 oblasti, uz skalu do 14 bodova (×0,7) i analizu po nivoima i oblastima.',
+        roadmapCta: 'Probna mala matura (20)',
+        countdownMinutes: 120,
+        timerTitle: '120 min (zvanično vreme)',
+        timerDesc: 'Tačno trajanje završnog ispita iz matematike u junu (2 sata za 20 zadataka).',
+        timeUpNotice: 'Zvanično vreme od 120 minuta je isteklo. Svi tvoji odgovori su sačuvani — pregledaj ih ili predaj test.',
+        submitConfirmTitle: 'Predaješ probnu malu maturu?',
+        resultsTitle: 'Rezultat probne male mature',
+        scalingNote: 'Zvanični preračun bodova za završni ispit iz matematike: svaki tačan zadatak nosi 0,7 boda (maksimalno 14 bodova).',
+        readinessMessages: {
+          mastered: 'Fantastično! Tvoj rezultat odgovara samom vrhu na završnom ispitu — stabilno rešavaš i osnovne, i srednje, i napredne zadatke.',
+          good: 'Odlična spremnost za malu maturu! Proveri analizu po nivoima i oblastima ispod da izbrusiš poslednje detalje.',
+          partial: 'Solidan rezultat na probnom ispitu! Pogledaj gde gubiš najviše poena po nivoima i oblastima i usmeri vežbanje baš tamo.',
+          needs_work: 'Probni test je najbolja dijagnostika pre juna — prvo učvrsti osnovni nivo i najslabiju oblast, pa ponovi simulaciju.'
+        }
       }
     }
   },
@@ -277,12 +335,12 @@ export const UI_STRINGS = {
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Aktivni su SVI nivoi i SVE oblasti — ceo Osnovni (MA.1.1–MA.1.5 + Test), ceo Srednji (MA.2.1–MA.2.5 + Test) i ceo Napredni nivo (MA.3.1–MA.3.5): ukupno 75/75 aktivnih tema i 270 tipova dinamičkih zadataka!',
+    intro: 'Aplikacija je kompletna! Aktivni su SVI nivoi, SVE oblasti (75/75 tema, 270 tipova zadataka) i SVA 4 puna testa od po 20 zadataka — Osnovni, Srednji, Napredni i Probna mala matura.',
     phases: [
       {
         code: 'FAZA 1',
         state: 'active',
-        badge: 'Aktivno',
+        badge: 'Završeno',
         title: 'Mapa oblasti, nivoa i lična ček-lista',
         text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške i praćenje lične spremnosti.'
       },
@@ -296,9 +354,9 @@ export const UI_STRINGS = {
       {
         code: 'FAZA 3',
         state: 'active',
-        badge: 'Aktivno (Osnovni + Srednji)',
+        badge: 'Završeno (4 testa)',
         title: 'Simulacija završnog ispita',
-        text: 'Aktivni su puni testovi od 20 zadataka (po 4 iz svake od 5 oblasti) i za Osnovni nivo (60 min) i za Srednji nivo (90 min), sa tajmerom, obeležavanjem za proveru, analizom po oblastima i pregledom postupka za svaki zadatak.'
+        text: 'Aktivna su sva 4 puna testa od po 20 zadataka: Osnovni (60 min), Srednji (90 min), Napredni (120 min) i prava Probna mala matura (8 osnovnih + 7 srednjih + 5 naprednih, 120 min) sa skalom do 14 bodova, analizom po nivoima i oblastima i koracima rešenja.'
       }
     ]
   },

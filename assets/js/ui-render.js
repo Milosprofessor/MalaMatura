@@ -476,9 +476,10 @@ function buildLevelExamBanner(state, levelId = 'basic') {
   const copy = UI_STRINGS.exam.byLevel?.[levelId] || UI_STRINGS.exam;
   const examStats = getExamStats(state, levelId);
   const hasAttempts = examStats.attempts > 0;
+  const isFinal = levelId === 'final';
   const levelSteps = levelId === 'intermediate' ? 2 : levelId === 'advanced' ? 3 : 1;
 
-  const card = h('aside', 'exam-banner-card', {
+  const card = h('aside', `exam-banner-card${isFinal ? ' exam-banner-card--featured' : ''}`, {
     'data-level': levelId,
     'aria-label': t(copy.bannerTitle || UI_STRINGS.exam.bannerTitle, script)
   });
@@ -488,7 +489,9 @@ function buildLevelExamBanner(state, levelId = 'basic') {
   const topMeta = h('div', 'exam-banner-meta');
   const codeBadge = h('span', 'exam-banner-code');
   codeBadge.append(
-    createLevelStepsIcon(levelSteps, 'level-steps-svg'),
+    isFinal
+      ? createUiIcon('layers', 'level-steps-svg')
+      : createLevelStepsIcon(levelSteps, 'level-steps-svg'),
     document.createTextNode(t(copy.codeBadge || UI_STRINGS.exam.codeBadge, script))
   );
 
@@ -521,8 +524,16 @@ function buildLevelExamBanner(state, levelId = 'basic') {
     btnAttrs['data-open-basic-exam'] = 'true';
   } else if (levelId === 'intermediate') {
     btnAttrs['data-open-intermediate-exam'] = 'true';
+  } else if (levelId === 'advanced') {
+    btnAttrs['data-open-advanced-exam'] = 'true';
+  } else if (levelId === 'final') {
+    btnAttrs['data-open-final-exam'] = 'true';
   }
-  const openBtn = h('button', 'btn btn-primary exam-banner-btn', btnAttrs);
+  const openBtn = h(
+    'button',
+    `btn ${isFinal ? 'btn-primary exam-banner-btn--featured' : 'btn-primary'} exam-banner-btn`,
+    btnAttrs
+  );
   openBtn.append(
     createUiIcon('play', 'ui-svg'),
     document.createTextNode(
@@ -536,7 +547,9 @@ function buildLevelExamBanner(state, levelId = 'basic') {
 }
 
 function buildExamBannersSection(state) {
-  const readyLevels = ['basic', 'intermediate'].filter((lvl) => isFullLevelExamReady(lvl));
+  const readyLevels = ['final', 'basic', 'intermediate', 'advanced'].filter((lvl) =>
+    isFullLevelExamReady(lvl)
+  );
   if (readyLevels.length === 0) return null;
   if (readyLevels.length === 1) {
     return buildLevelExamBanner(state, readyLevels[0]);
@@ -888,7 +901,9 @@ export function renderRoadmapSection(state) {
   const intro = h('p', 'roadmap-intro');
   intro.textContent = t(UI_STRINGS.roadmap.intro, script);
 
-  const readyExamLevels = ['basic', 'intermediate'].filter((lvl) => isFullLevelExamReady(lvl));
+  const readyExamLevels = ['final', 'basic', 'intermediate', 'advanced'].filter((lvl) =>
+    isFullLevelExamReady(lvl)
+  );
 
   const grid = h('div', 'roadmap-grid');
   for (const phase of UI_STRINGS.roadmap.phases) {
@@ -918,7 +933,14 @@ export function renderRoadmapSection(state) {
             'span',
             `phase-exam-stamp${isPassed ? ' phase-exam-stamp--passed' : ''}`
           );
-          const lvlTag = lvlId === 'intermediate' ? 'MA.2' : 'MA.1';
+          const lvlTag =
+            lvlId === 'final'
+              ? t('MATURA', script)
+              : lvlId === 'advanced'
+                ? t('MA.3', script)
+                : lvlId === 'intermediate'
+                  ? t('MA.2', script)
+                  : t('MA.1', script);
           const prefix = isPassed
             ? UI_STRINGS.exam.roadmapPassedPrefix
             : UI_STRINGS.exam.roadmapBestPrefix;
@@ -936,9 +958,11 @@ export function renderRoadmapSection(state) {
         };
         if (lvlId === 'basic') btnAttrs['data-open-basic-exam'] = 'true';
         if (lvlId === 'intermediate') btnAttrs['data-open-intermediate-exam'] = 'true';
+        if (lvlId === 'advanced') btnAttrs['data-open-advanced-exam'] = 'true';
+        if (lvlId === 'final') btnAttrs['data-open-final-exam'] = 'true';
         const examBtn = h(
           'button',
-          `btn ${lvlId === 'intermediate' ? 'btn-primary' : 'btn-secondary'} phase-exam-btn`,
+          `btn ${lvlId === 'final' ? 'btn-primary' : 'btn-secondary'} phase-exam-btn`,
           btnAttrs
         );
         examBtn.append(
