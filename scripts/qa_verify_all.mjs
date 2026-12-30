@@ -8360,8 +8360,27 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       const denTxt = node.children[2]?.textContent?.trim();
       if (!numTxt || !denTxt) errs.push(`prazan razlomak (${numTxt || ''}/${denTxt || ''})`);
     }
+    if (node.className && node.className.split(/\s+/).includes('math-sqrt-radicand')) {
+      if (!node.textContent || !node.textContent.trim()) errs.push('prazna potkorena veličina');
+    }
     for (const c of node.children || []) errs.push(...collectEmptyFracs(c));
     return errs;
+  }
+
+  function collectVisibleRawSqrts(node, inMathToken = false) {
+    if (!node) return [];
+    if (node.nodeType === 3) {
+      if (!inMathToken) return [];
+      return node.textContent.includes('√') ? [node.textContent] : [];
+    }
+    if (node.className === 'sr-only') return [];
+    const nextInMath = inMathToken || (node.className && node.className.includes('math-token'));
+    const out = [];
+    if (nextInMath && node.children.length === 0 && node._text && node._text.includes('√')) {
+      out.push(node._text);
+    }
+    for (const c of node.children || []) out.push(...collectVisibleRawSqrts(c, nextInMath));
+    return out;
   }
 
   const prevDoc = globalThis.document;
@@ -8372,7 +8391,7 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
   };
 
   try {
-    // 18a. Kanonski slučajevi
+    // 18a. Kanonski slučajevi (razlomci + prave potkorene veličine)
     const canonicalCases = [
       { input: '[[3/4]]', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: false },
       { input: '[[3/4 + 1/2]]', minFracs: 2, minSqrts: 0, minTallParens: 0, autoWrap: false },
@@ -8385,7 +8404,13 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       { input: '[[V = (4/3)r³π]]', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: false },
       { input: '[[60 km/h]]', minFracs: 0, minSqrts: 0, minTallParens: 0, autoWrap: false },
       { input: '2/3', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: true },
-      { input: 'y = −1/2·x + 2', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: true }
+      { input: 'y = −1/2·x + 2', minFracs: 1, minSqrts: 0, minTallParens: 0, autoWrap: true },
+      { input: '[[√(a · b) = √a · √b]]', minFracs: 0, minSqrts: 3, minTallParens: 0, autoWrap: false },
+      { input: '[[√(a²) = |a|]]', minFracs: 0, minSqrts: 1, minTallParens: 0, autoWrap: false },
+      { input: '[[P = a²√3]]', minFracs: 0, minSqrts: 1, minTallParens: 0, autoWrap: false },
+      { input: '[[V = (a³√2)/12]]', minFracs: 1, minSqrts: 1, minTallParens: 0, autoWrap: false },
+      { input: '[[√0,25 + √(3² + 4²)]]', minFracs: 0, minSqrts: 2, minTallParens: 0, autoWrap: false },
+      { input: '√17', minFracs: 0, minSqrts: 1, minTallParens: 0, autoWrap: true }
     ];
 
     const canonicalErrors = [];
@@ -8396,6 +8421,7 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       const sqrts = countClass(box, 'math-sqrt');
       const tallP = countClass(box, 'math-paren-group');
       const slashes = collectVisibleMathSlashes(box);
+      const rawSqrts = collectVisibleRawSqrts(box);
       const empties = collectEmptyFracs(box);
       if (fracs < tc.minFracs || (tc.minFracs === 0 && fracs !== 0)) {
         canonicalErrors.push(`${tc.input}: očekivano fracs=${tc.minFracs}, dobijeno ${fracs}`);
@@ -8403,11 +8429,12 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
       if (sqrts < tc.minSqrts) canonicalErrors.push(`${tc.input}: očekivano sqrts>=${tc.minSqrts}, dobijeno ${sqrts}`);
       if (tallP < tc.minTallParens) canonicalErrors.push(`${tc.input}: očekivano tallParens>=${tc.minTallParens}, dobijeno ${tallP}`);
       if (slashes.length > 0) canonicalErrors.push(`${tc.input}: zaostala vidljiva kosa crta ${JSON.stringify(slashes)}`);
+      if (rawSqrts.length > 0) canonicalErrors.push(`${tc.input}: zaostao neformatiran √ ${JSON.stringify(rawSqrts)}`);
       if (empties.length > 0) canonicalErrors.push(`${tc.input}: ${empties.join(', ')}`);
     }
 
     check(
-      'renderPracticeRichText: svih 12 kanonskih primera (razlomci u izrazima, pod korenom, u jednačinama, (a/2)², autoWrapMath i čuvanje km/h)',
+      'renderPracticeRichText: svih 18 kanonskih primera (razlomci, prave potkorene veličine √(a · b) / √(a²) / a²√3 / √0,25, (a/2)², autoWrapMath i čuvanje km/h)',
       canonicalErrors.length === 0,
       canonicalErrors.slice(0, 6).join('; ')
     );
@@ -8432,8 +8459,10 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
     ];
 
     const sweepSlashLeaks = [];
+    const sweepSqrtLeaks = [];
     const sweepEmptyFracs = [];
     let renderedFracsTotal = 0;
+    let renderedSqrtsTotal = 0;
 
     for (const gen of ALL_270_GENS) {
       for (let i = 0; i < 20; i += 1) {
@@ -8450,14 +8479,19 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
         ];
 
         for (const [fname, val, autoWrap] of fields) {
-          if (typeof val !== 'string' || !val.includes('/')) continue;
+          if (typeof val !== 'string' || (!val.includes('/') && !val.includes('√'))) continue;
           const box = makeRichMockNode('div');
           renderPracticeRichText(box, val, 'latn', { autoWrapMath: autoWrap });
           renderedFracsTotal += countClass(box, 'math-frac');
+          renderedSqrtsTotal += countClass(box, 'math-sqrt');
           const leaks = collectVisibleMathSlashes(box);
+          const sqrtLeaks = collectVisibleRawSqrts(box);
           const empties = collectEmptyFracs(box);
           if (leaks.length > 0) {
             sweepSlashLeaks.push(`${task.archetype}.${fname}: ${JSON.stringify(leaks)} (iz ${JSON.stringify(val)})`);
+          }
+          if (sqrtLeaks.length > 0) {
+            sweepSqrtLeaks.push(`${task.archetype}.${fname}: ${JSON.stringify(sqrtLeaks)} (iz ${JSON.stringify(val)})`);
           }
           if (empties.length > 0) {
             sweepEmptyFracs.push(`${task.archetype}.${fname}: ${empties.join(', ')}`);
@@ -8467,9 +8501,9 @@ section('18. Štampani vertikalni razlomci (renderPracticeRichText) kroz svih 18
     }
 
     check(
-      `Štampani razlomci kroz svih 270 arhetipova (${renderedFracsTotal} renderovanih .math-frac čvorova): 0 zaostalih vidljivih "/" u matematičkim izrazima i 0 praznih razlomaka`,
-      sweepSlashLeaks.length === 0 && sweepEmptyFracs.length === 0 && renderedFracsTotal >= 2000,
-      [...sweepSlashLeaks, ...sweepEmptyFracs].slice(0, 6).join('; ')
+      `Štampani razlomci i koreni kroz svih 270 arhetipova (${renderedFracsTotal} .math-frac i ${renderedSqrtsTotal} .math-sqrt čvorova): 0 zaostalih "/" ili neformatiranih "√" i 0 praznih izraza`,
+      sweepSlashLeaks.length === 0 && sweepSqrtLeaks.length === 0 && sweepEmptyFracs.length === 0 && renderedFracsTotal >= 2000 && renderedSqrtsTotal >= 1000,
+      [...sweepSlashLeaks, ...sweepSqrtLeaks, ...sweepEmptyFracs].slice(0, 6).join('; ')
     );
   } finally {
     globalThis.document = prevDoc;

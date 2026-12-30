@@ -54,7 +54,7 @@ const MC_LETTERS_CYRL = ['А', 'Б', 'В', 'Г'];
 const PURE_FRACTION_REGEX = /^(−|-)?(\d+)\/(\d+)$/;
 const UNIT_RATE_SLASH_REGEX = /^(?:km\/h|m\/s|cm\/s|m\/min|l\/min|km\/min|din\/kg|din\/l|din\/kom)(?![A-Za-zÀ-žА-я])/i;
 const SUPERSCRIPT_CHAR_REGEX = /^[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]$/;
-const MATH_ATOM_CHAR_REGEX = /^[0-9A-Za-zα-ωΑ-Ωπ√°%₀₁₂₃₄₅₆₇₈₉ₙ⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]$/;
+const MATH_ATOM_CHAR_REGEX = /^[0-9A-Za-zα-ωΑ-Ωπ°%₀₁₂₃₄₅₆₇₈₉ₙ⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]$/;
 
 function h(tag, className = '', attrs = {}) {
   const node = document.createElement(tag);
@@ -102,6 +102,15 @@ function astHasFraction(nodes) {
   return false;
 }
 
+function astHasSqrt(nodes) {
+  for (const node of nodes) {
+    if (node.type === 'sqrt') return true;
+    if (node.type === 'paren' && astHasSqrt(node.children)) return true;
+    if (node.type === 'frac' && (astHasSqrt(node.num) || astHasSqrt(node.den))) return true;
+  }
+  return false;
+}
+
 function trimAstSpaces(nodes) {
   let start = 0;
   let end = nodes.length;
@@ -129,7 +138,8 @@ function unwrapOperandForFraction(node) {
 
 /**
  * Parsira matematički izraz iz [[...]] u lagani AST sa štampanim razlomcima,
- * korenom nad razlomkom i visokim zagradama (čuva jedinice brzine poput km/h).
+ * pravim kvadratnim korenima sa nadvučenom potkorenom veličinom i visokim zagradama
+ * (čuva jedinice brzine poput km/h).
  */
 function parseMathAst(src) {
   const raw = [];
@@ -149,13 +159,30 @@ function parseMathAst(src) {
       }
     }
 
-    // Kvadratni koren sa zagradom: √(...)
+    // Kvadratni koren sa zagradom: √(...) — crta korena obuhvata celu potkorenu veličinu bez suvišnih zagrada
     if (src[i] === '√' && src[i + 1] === '(') {
       const closeIdx = findMatchingParen(src, i + 1);
       if (closeIdx !== -1) {
         const inner = parseMathAst(src.slice(i + 2, closeIdx));
-        raw.push({ type: 'sqrt', children: inner });
+        raw.push({ type: 'sqrt', children: inner, atomic: false });
         i = closeIdx + 1;
+        continue;
+      }
+    }
+
+    // Atomski kvadratni koren: √64, √0,25, √3, √a, √b, √N, √x₁, √a²
+    if (src[i] === '√') {
+      const rest = src.slice(i + 1);
+      const numM = /^[0-9]+(?:,[0-9]+)?[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]*/.exec(rest);
+      if (numM) {
+        raw.push({ type: 'sqrt', children: [{ type: 'atom', value: numM[0] }], atomic: true });
+        i += 1 + numM[0].length;
+        continue;
+      }
+      const varM = /^[A-Za-zα-ωΑ-Ωπ][₀₁₂₃₄₅₆₇₈₉ₙ]*[⁰¹²³⁴⁵⁶⁷⁸⁹ⁿ]*/.exec(rest);
+      if (varM) {
+        raw.push({ type: 'sqrt', children: [{ type: 'atom', value: varM[0] }], atomic: true });
+        i += 1 + varM[0].length;
         continue;
       }
     }
@@ -197,12 +224,11 @@ function parseMathAst(src) {
       continue;
     }
 
-    // Kompaktan matematički atom (broj, promenljiva, √64, a²√3, d₁, 360°, 0,8)
+    // Kompaktan matematički atom (broj, promenljiva, a², d₁, 360°, 0,8)
     if (MATH_ATOM_CHAR_REGEX.test(src[i])) {
       let j = i;
       while (j < src.length) {
         const ch = src[j];
-        if (ch === '√' && src[j + 1] === '(') break;
         if (MATH_ATOM_CHAR_REGEX.test(ch)) {
           j += 1;
           continue;
@@ -265,10 +291,10 @@ function parseMathAst(src) {
       if (skippedLeftSpace) collapsed.pop();
       collapsed.pop(); // ukloni leftNode
 
-      // Poseban slučaj implicitnog množenja neposredno ispred zagrade: n(n − 3)/2
+      // Poseban slučaj implicitnog množenja neposredno ispred zagrade ili korena: n(n − 3)/2, a√3/2
       let numNodes;
       if (
-        leftNode.type === 'paren' &&
+        (leftNode.type === 'paren' || leftNode.type === 'sqrt') &&
         collapsed.length > 0 &&
         collapsed[collapsed.length - 1].type === 'atom'
       ) {
@@ -307,9 +333,86 @@ function parseMathAst(src) {
   return cleaned;
 }
 
+function buildMathSqrtEl(node) {
+  const isTall = astHasFraction(node.children);
+  const wrap = h('span', isTall ? 'math-sqrt math-sqrt--tall' : 'math-sqrt');
+  const radicalSvg = svgEl('svg', {
+    class: 'math-sqrt-svg',
+    viewBox: isTall ? '0 0 14 36' : '0 0 13 24',
+    preserveAspectRatio: 'none',
+    'aria-hidden': 'true',
+    focusable: 'false'
+  });
+  radicalSvg.appendChild(
+    svgEl('polyline', {
+      points: isTall
+        ? '0.7,21.5 3.4,19.8 6.8,34.4 13.3,0.75 14.5,0.75'
+        : '0.6,13.5 3.1,12.0 6.2,22.5 12.2,0.9 13.5,0.9',
+      fill: 'none',
+      stroke: 'currentColor',
+      'stroke-width': '1.65',
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round',
+      'vector-effect': 'non-scaling-stroke'
+    })
+  );
+
+  const srOpen = h('span', 'sr-only');
+  srOpen.textContent = node.atomic ? '√' : '√(';
+  const rad = h('span', 'math-sqrt-radicand');
+  appendMathAstNodes(rad, node.children);
+
+  if (node.atomic) {
+    wrap.append(radicalSvg, srOpen, rad);
+  } else {
+    const srClose = h('span', 'sr-only');
+    srClose.textContent = ')';
+    wrap.append(radicalSvg, srOpen, rad, srClose);
+  }
+  return wrap;
+}
+
 function appendMathAstNodes(parent, nodes) {
   for (let i = 0; i < nodes.length; i += 1) {
     const node = nodes[i];
+    const prev = i > 0 ? nodes[i - 1] : null;
+    const isUnaryMinus =
+      node.type === 'op' &&
+      (node.value === '−' || node.value === '-') &&
+      (!prev || prev.type === 'space' || prev.type === 'op');
+
+    // Priveži unarni minus i/ili koeficijent neposredno uz koren (npr. −√7, −2√3, a²√3)
+    if (isUnaryMinus && nodes[i + 1] && nodes[i + 1].type === 'sqrt') {
+      const term = h('span', 'math-sqrt-term');
+      term.append(document.createTextNode(node.value), buildMathSqrtEl(nodes[i + 1]));
+      parent.appendChild(term);
+      i += 1;
+      continue;
+    }
+    if (
+      isUnaryMinus &&
+      nodes[i + 1] &&
+      nodes[i + 1].type === 'atom' &&
+      nodes[i + 2] &&
+      nodes[i + 2].type === 'sqrt'
+    ) {
+      const term = h('span', 'math-sqrt-term');
+      term.append(
+        document.createTextNode(`${node.value}${nodes[i + 1].value}`),
+        buildMathSqrtEl(nodes[i + 2])
+      );
+      parent.appendChild(term);
+      i += 2;
+      continue;
+    }
+    if (node.type === 'atom' && nodes[i + 1] && nodes[i + 1].type === 'sqrt') {
+      const term = h('span', 'math-sqrt-term');
+      term.append(document.createTextNode(node.value), buildMathSqrtEl(nodes[i + 1]));
+      parent.appendChild(term);
+      i += 1;
+      continue;
+    }
+
     if (node.type === 'frac') {
       const frac = h('span', 'math-frac');
       const num = h('span', 'math-frac-num');
@@ -321,39 +424,7 @@ function appendMathAstNodes(parent, nodes) {
       frac.append(num, srSlash, den);
       parent.appendChild(frac);
     } else if (node.type === 'sqrt') {
-      if (astHasFraction(node.children)) {
-        const wrap = h('span', 'math-sqrt');
-        const radicalSvg = svgEl('svg', {
-          class: 'math-sqrt-svg',
-          viewBox: '0 0 14 32',
-          preserveAspectRatio: 'none',
-          'aria-hidden': 'true',
-          focusable: 'false'
-        });
-        radicalSvg.appendChild(
-          svgEl('polyline', {
-            points: '0.8,19 3.6,17.5 6.8,30.2 13.4,1 14,1',
-            fill: 'none',
-            stroke: 'currentColor',
-            'stroke-width': '1.8',
-            'stroke-linecap': 'round',
-            'stroke-linejoin': 'round',
-            'vector-effect': 'non-scaling-stroke'
-          })
-        );
-        const srOpen = h('span', 'sr-only');
-        srOpen.textContent = '√(';
-        const rad = h('span', 'math-sqrt-radicand');
-        appendMathAstNodes(rad, node.children);
-        const srClose = h('span', 'sr-only');
-        srClose.textContent = ')';
-        wrap.append(radicalSvg, srOpen, rad, srClose);
-        parent.appendChild(wrap);
-      } else {
-        parent.appendChild(document.createTextNode('√('));
-        appendMathAstNodes(parent, node.children);
-        parent.appendChild(document.createTextNode(')'));
-      }
+      parent.appendChild(buildMathSqrtEl(node));
     } else if (node.type === 'paren') {
       if (astHasFraction(node.children)) {
         const group = h('span', 'math-paren-group');
@@ -388,19 +459,20 @@ function appendMathAstNodes(parent, nodes) {
 /**
  * Renderuje bogat tekst sa [[...]] matematičkim tokenima.
  * Sve razlomke (samostalne, u složenim izrazima, jednačinama, formulama i pod korenom)
- * prikazuje kao prave vertikalne školske razlomke uz pristupačnu `/` oznaku za čitače ekrana.
+ * prikazuje kao prave vertikalne školske razlomke, a sve kvadratne korene sa pravom
+ * koren-crtom iznad cele potkorene veličine.
  */
 export function renderPracticeRichText(container, text, script = 'latn', options = {}) {
   container.replaceChildren();
   let source = typeof text === 'string' ? text : '';
 
-  // Za prikaz tačnog/korisničkog odgovora bez [[...]] (npr. "2/3", "y = −1/2·x + 2")
+  // Za prikaz tačnog/korisničkog odgovora bez [[...]] (npr. "2/3", "y = −1/2·x + 2", "√17")
   if (
     options &&
     options.autoWrapMath &&
     source &&
     !source.includes('[[') &&
-    /\d\s*\/\s*\d/.test(source) &&
+    (/\d\s*\/\s*\d/.test(source) || source.includes('√')) &&
     !UNIT_RATE_SLASH_REGEX.test(source.trim())
   ) {
     source = `[[${source}]]`;
@@ -430,9 +502,9 @@ export function renderPracticeRichText(container, text, script = 'latn', options
         frac.append(num, srSlash, den);
         wrapper.appendChild(frac);
         container.appendChild(wrapper);
-      } else if (seg.value.includes('/')) {
+      } else if (seg.value.includes('/') || seg.value.includes('√')) {
         const ast = parseMathAst(seg.value);
-        if (astHasFraction(ast)) {
+        if (astHasFraction(ast) || astHasSqrt(ast)) {
           const exprSpan = h('span', 'math-token math-token--expr', { translate: 'no' });
           appendMathAstNodes(exprSpan, ast);
           container.appendChild(exprSpan);

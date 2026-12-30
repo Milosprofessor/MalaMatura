@@ -1776,7 +1776,7 @@ body.practice-modal-open {
   flex-wrap: wrap;
   align-items: center;
   row-gap: 0.28em;
-  column-gap: 0.14em;
+  column-gap: 0.22em;
   vertical-align: middle;
   max-width: 100%;
   padding: 0.24em 0.44em;
@@ -1846,12 +1846,22 @@ body.practice-modal-open {
   display: inline-flex;
   align-items: stretch;
   vertical-align: middle;
-  margin-inline: 0.08em;
+  margin-inline: 0.04em;
   white-space: nowrap;
 }
 
+.math-sqrt-term {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.math-sqrt-term > .math-sqrt {
+  margin-left: 0.03em;
+}
+
 .math-sqrt-svg {
-  width: 0.82em;
+  width: 0.68em;
   height: auto;
   align-self: stretch;
   flex-shrink: 0;
@@ -1859,13 +1869,26 @@ body.practice-modal-open {
   overflow: visible;
 }
 
+.math-sqrt--tall .math-sqrt-svg {
+  width: 0.84em;
+}
+
 .math-sqrt-radicand {
   display: inline-flex;
   align-items: center;
-  gap: 0.12em;
-  border-top: 1.7px solid currentColor;
-  padding: 0.14em 0.22em 0.04em 0.14em;
+  gap: 0.1em;
+  border-top: 1.65px solid currentColor;
+  padding: 0.14em 0.18em 0.02em 0.08em;
   line-height: 1.08;
+}
+
+.math-sqrt--tall .math-sqrt-radicand {
+  padding: 0.16em 0.22em 0.05em 0.14em;
+}
+
+.math-frac .math-sqrt-radicand {
+  border-top-width: 1.45px;
+  padding: 0.12em 0.14em 0.02em 0.06em;
 }
 
 .practice-backdrop {
@@ -4951,6 +4974,7 @@ body.formulas-modal-open {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+  min-width: 0;
   padding: 1rem 1.1rem;
   background: var(--paper-card);
   border: var(--border-ink);
@@ -4995,6 +5019,10 @@ body.formulas-modal-open {
   background: var(--paper);
   border: 1.5px solid var(--paper-line);
   border-radius: var(--radius-sm);
+}
+
+.formula-item-row > * {
+  min-width: 0;
 }
 
 .formula-item-label {
