@@ -299,6 +299,64 @@ export function createUiIcon(name, className = 'ui-svg') {
         el('rect', { x: 10.3, y: 3.5, width: 3.2, height: 11, rx: 1, fill: 'currentColor' })
       ]);
 
+    case 'calendar':
+      return makeSvg('0 0 20 20', className, [
+        el('rect', { x: 2.5, y: 4.5, width: 15, height: 13, rx: 2, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linejoin': 'round' }),
+        el('line', { x1: 2.5, y1: 8.5, x2: 17.5, y2: 8.5, stroke: 'currentColor', 'stroke-width': 1.8 }),
+        el('line', { x1: 6.5, y1: 2.5, x2: 6.5, y2: 6, stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        el('line', { x1: 13.5, y1: 2.5, x2: 13.5, y2: 6, stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round' }),
+        el('circle', { cx: 7, cy: 12, r: 1.15, fill: 'currentColor' }),
+        el('circle', { cx: 10, cy: 12, r: 1.15, fill: 'currentColor' }),
+        el('circle', { cx: 13, cy: 12, r: 1.15, fill: 'currentColor' }),
+        el('circle', { cx: 7, cy: 15, r: 1.15, fill: 'currentColor' }),
+        el('circle', { cx: 10, cy: 15, r: 1.15, fill: 'currentColor' })
+      ]);
+
+    case 'flame':
+      return makeSvg('0 0 20 20', className, [
+        el('path', {
+          d: 'M10.5 2.5 C12.5 5.3 15.2 7.2 15.2 11.2 A5.2 5.2 0 1 1 4.8 11.2 C4.8 8.9 6 7.3 7.3 6.2 C7.3 7.8 8.2 8.7 9 9.1 C8.8 6.4 9.6 4.4 10.5 2.5 Z',
+          fill: 'none',
+          stroke: 'currentColor',
+          'stroke-width': 1.85,
+          'stroke-linejoin': 'round'
+        }),
+        el('path', {
+          d: 'M10 11.2 C11.1 12.4 11.8 13.3 11.8 14.5 A1.8 1.8 0 0 1 8.2 14.5 C8.2 13.3 9 12.3 10 11.2 Z',
+          fill: 'currentColor'
+        })
+      ]);
+
+    case 'star':
+      return makeSvg('0 0 20 20', className, [
+        el('polygon', {
+          points: '10,2.4 12.3,7.1 17.5,7.8 13.7,11.4 14.6,16.6 10,14.1 5.4,16.6 6.3,11.4 2.5,7.8 7.7,7.1',
+          fill: 'currentColor',
+          stroke: 'currentColor',
+          'stroke-width': 1.2,
+          'stroke-linejoin': 'round'
+        })
+      ]);
+
+    case 'trophy':
+      return makeSvg('0 0 20 20', className, [
+        el('path', { d: 'M6 3.5 H14 V8.2 A4 4 0 0 1 6 8.2 Z', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.85, 'stroke-linejoin': 'round' }),
+        el('path', { d: 'M6 5 H3.6 A1.8 1.8 0 0 0 5.4 8.6 H6', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round' }),
+        el('path', { d: 'M14 5 H16.4 A1.8 1.8 0 0 1 14.6 8.6 H14', fill: 'none', stroke: 'currentColor', 'stroke-width': 1.7, 'stroke-linecap': 'round' }),
+        el('line', { x1: 10, y1: 12.2, x2: 10, y2: 16, stroke: 'currentColor', 'stroke-width': 1.9, 'stroke-linecap': 'round' }),
+        el('line', { x1: 6.5, y1: 16.5, x2: 13.5, y2: 16.5, stroke: 'currentColor', 'stroke-width': 2.1, 'stroke-linecap': 'round' })
+      ]);
+
+    case 'chevron-left':
+      return makeSvg('0 0 18 18', className, [
+        el('polyline', { points: '11.5,4.2 6.5,9 11.5,13.8', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      ]);
+
+    case 'chevron-right':
+      return makeSvg('0 0 18 18', className, [
+        el('polyline', { points: '6.5,4.2 11.5,9 6.5,13.8', fill: 'none', stroke: 'currentColor', 'stroke-width': 2.2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })
+      ]);
+
     case 'compass':
     default:
       return makeSvg('0 0 20 20', className, [

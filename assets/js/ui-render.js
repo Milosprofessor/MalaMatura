@@ -6,7 +6,13 @@
 import { DOMAINS, LEVELS, EXAM_INFO } from '../../data/curriculum.js';
 import { UI_STRINGS } from '../../data/ui-strings.js';
 import { t, renderRichText, normalizeForSearch } from './transliterate.js';
-import { getTopicStatus, getTopicPracticeStats, getExamStats } from './state.js';
+import {
+  getTopicStatus,
+  getTopicPracticeStats,
+  getExamStats,
+  computeActivitySummary,
+  formatDurationShort
+} from './state.js';
 import {
   createDomainIllustration,
   createLevelStepsIcon,
@@ -90,6 +96,7 @@ function pickReadinessNote(overall) {
  */
 export function renderChromeAndHero(state, stats) {
   const script = state.script;
+  const activity = computeActivitySummary(state);
 
   document.documentElement.lang = script === 'cyrl' ? 'sr-Cyrl' : 'sr-Latn';
   document.documentElement.dataset.script = script;
@@ -110,6 +117,31 @@ export function renderChromeAndHero(state, stats) {
     portalIconSlot.appendChild(createUiIcon('arrow-left', 'ui-svg'));
   }
   document.getElementById('portal-back-text').textContent = t(UI_STRINGS.portalLink, script);
+
+  const calendarBtn = document.getElementById('btn-open-calendar');
+  if (calendarBtn) {
+    calendarBtn.setAttribute('aria-label', t(UI_STRINGS.calendar.topbarAria, script));
+    const cIcon = document.getElementById('topbar-calendar-icon');
+    if (cIcon && !cIcon.hasChildNodes()) {
+      cIcon.appendChild(createUiIcon('calendar', 'ui-svg'));
+    }
+    const cTxt = document.getElementById('topbar-calendar-text');
+    if (cTxt) cTxt.textContent = t(UI_STRINGS.calendar.topbarBtn, script);
+
+    const streakPill = document.getElementById('topbar-streak-pill');
+    if (streakPill) {
+      if (activity.currentStreak > 0) {
+        streakPill.hidden = false;
+        streakPill.replaceChildren(
+          createUiIcon('flame', 'topbar-streak-svg'),
+          document.createTextNode(String(activity.currentStreak))
+        );
+      } else {
+        streakPill.hidden = true;
+        streakPill.replaceChildren();
+      }
+    }
+  }
 
   const formulasBtn = document.getElementById('btn-open-formulas');
   if (formulasBtn) {
@@ -176,10 +208,10 @@ export function renderChromeAndHero(state, stats) {
   );
 
   // Desna Hero „Kartica tvoje spremnosti“
-  renderReadinessCard(state, stats);
+  renderReadinessCard(state, stats, activity);
 }
 
-function renderReadinessCard(state, stats) {
+function renderReadinessCard(state, stats, activity = computeActivitySummary(state)) {
   const script = state.script;
   const card = document.getElementById('readiness-card');
   card.replaceChildren();
@@ -239,10 +271,39 @@ function renderReadinessCard(state, stats) {
   const note = h('p', 'readiness-note');
   note.textContent = t(pickReadinessNote(stats.overall), script);
 
+  // Dnevni ritam i prečica ka Kalendaru vežbanja
+  const dailyStrip = h('div', 'readiness-daily-strip');
+  const dailyInfo = h('div', 'readiness-daily-info');
+  const dayMetric = h('span', 'readiness-daily-metric');
+  dayMetric.append(
+    createUiIcon(activity.today.goalMet ? 'star' : 'clock', 'ui-svg'),
+    document.createTextNode(
+      `${t(UI_STRINGS.calendar.readinessTodayPrefix, script)} ${activity.today.tasks}/${activity.dailyGoal} ${t('zad.', script)} · ${formatDurationShort(activity.today.seconds)}`
+    )
+  );
+  const streakMetric = h('span', 'readiness-daily-streak');
+  const streakWord = activity.currentStreak % 10 === 1 && activity.currentStreak % 100 !== 11 ? 'dan' : 'dana';
+  streakMetric.append(
+    createUiIcon('flame', 'ui-svg'),
+    document.createTextNode(`${t(UI_STRINGS.calendar.readinessStreakPrefix, script)} ${activity.currentStreak} ${t(streakWord, script)}`)
+  );
+  dailyInfo.append(dayMetric, streakMetric);
+
+  const calOpenBtn = h('button', 'readiness-calendar-btn', {
+    type: 'button',
+    'data-open-calendar': 'true'
+  });
+  calOpenBtn.append(
+    createUiIcon('calendar', 'ui-svg'),
+    document.createTextNode(t(UI_STRINGS.calendar.readinessOpenBtn, script)),
+    createUiIcon('arrow-right', 'ui-svg')
+  );
+  dailyStrip.append(dailyInfo, calOpenBtn);
+
   const hint = h('p', 'readiness-hint');
   hint.textContent = t(UI_STRINGS.readiness.clickHint, script);
 
-  card.append(handTag, head, pills, bars, note, hint);
+  card.append(handTag, head, pills, bars, note, dailyStrip, hint);
 }
 
 /**

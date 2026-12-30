@@ -12,6 +12,50 @@ const VALID_LEVELS = new Set(['basic', 'intermediate', 'advanced']);
 const VALID_EXAM_IDS = new Set(['basic', 'intermediate', 'advanced', 'final', 'mini']);
 const VALID_FILTERS = new Set(['all', 'todo', 'practicing', 'mastered']);
 const VALID_STATUSES = new Set(STATUS_ORDER);
+export const DAILY_GOAL_OPTIONS = [5, 10, 20];
+const VALID_DAILY_GOALS = new Set(DAILY_GOAL_OPTIONS);
+const DATE_KEY_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function createEmptyDailyActivityEntry() {
+  return {
+    tasks: 0,
+    correct: 0,
+    seconds: 0,
+    sessions: 0,
+    exams: 0,
+    domains: {}
+  };
+}
+
+export function getLocalDateKey(date = new Date()) {
+  const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function parseDateKey(dateKey) {
+  if (typeof dateKey !== 'string' || !DATE_KEY_REGEX.test(dateKey)) return null;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const dt = new Date(y, m - 1, d, 12, 0, 0);
+  if (
+    Number.isNaN(dt.getTime()) ||
+    dt.getFullYear() !== y ||
+    dt.getMonth() !== m - 1 ||
+    dt.getDate() !== d
+  ) {
+    return null;
+  }
+  return dt;
+}
+
+export function addDaysToDateKey(dateKey, deltaDays) {
+  const dt = parseDateKey(dateKey);
+  if (!dt) return getLocalDateKey();
+  dt.setDate(dt.getDate() + deltaDays);
+  return getLocalDateKey(dt);
+}
 
 function createEmptyPracticeStats() {
   return {
@@ -59,6 +103,37 @@ function sanitizeNonNegInt(value) {
   const num = Number(value);
   if (!Number.isFinite(num) || num < 0) return 0;
   return Math.floor(num);
+}
+
+function sanitizeDailyActivityEntry(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const tasks = sanitizeNonNegInt(entry.tasks);
+  const correct = Math.min(tasks, sanitizeNonNegInt(entry.correct));
+  // Cap single-day active time at 16h (57 600 s) to guard against malformed storage
+  const seconds = Math.min(57600, sanitizeNonNegInt(entry.seconds));
+  const sessions = sanitizeNonNegInt(entry.sessions);
+  const exams = sanitizeNonNegInt(entry.exams);
+
+  const domains = {};
+  if (entry.domains && typeof entry.domains === 'object') {
+    for (const [domId, count] of Object.entries(entry.domains)) {
+      const safeCount = sanitizeNonNegInt(count);
+      if (typeof domId === 'string' && domId && safeCount > 0) {
+        domains[domId] = safeCount;
+      }
+    }
+  }
+
+  if (tasks === 0 && seconds === 0 && sessions === 0 && exams === 0) return null;
+
+  return {
+    tasks,
+    correct,
+    seconds,
+    sessions,
+    exams,
+    domains
+  };
 }
 
 function sanitizePracticeEntry(entry) {
@@ -120,7 +195,9 @@ export function createDefaultState() {
     searchQuery: '',
     progress: {},
     taskStats: {},
-    examStats: {}
+    examStats: {},
+    dailyGoal: 10,
+    dailyActivity: {}
   };
 }
 
@@ -144,6 +221,9 @@ export function loadState(validDomainIds = []) {
     if (VALID_LEVELS.has(parsed.activeLevel)) next.activeLevel = parsed.activeLevel;
     if (VALID_LEVELS.has(parsed.mobileLevelTab)) next.mobileLevelTab = parsed.mobileLevelTab;
     if (VALID_FILTERS.has(parsed.statusFilter)) next.statusFilter = parsed.statusFilter;
+    if (VALID_DAILY_GOALS.has(Number(parsed.dailyGoal))) {
+      next.dailyGoal = Number(parsed.dailyGoal);
+    }
 
     if (parsed.progress && typeof parsed.progress === 'object') {
       const cleanProgress = {};
@@ -178,6 +258,18 @@ export function loadState(validDomainIds = []) {
       next.examStats = cleanExamStats;
     }
 
+    if (parsed.dailyActivity && typeof parsed.dailyActivity === 'object') {
+      const cleanDaily = {};
+      for (const [dateKey, entry] of Object.entries(parsed.dailyActivity)) {
+        if (!parseDateKey(dateKey)) continue;
+        const sanitized = sanitizeDailyActivityEntry(entry);
+        if (sanitized) {
+          cleanDaily[dateKey] = sanitized;
+        }
+      }
+      next.dailyActivity = cleanDaily;
+    }
+
     return next;
   } catch {
     return fallback;
@@ -197,7 +289,9 @@ export function saveState(state) {
       statusFilter: state.statusFilter,
       progress: state.progress,
       taskStats: state.taskStats || {},
-      examStats: state.examStats || {}
+      examStats: state.examStats || {},
+      dailyGoal: VALID_DAILY_GOALS.has(Number(state.dailyGoal)) ? Number(state.dailyGoal) : 10,
+      dailyActivity: state.dailyActivity || {}
     };
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -323,12 +417,226 @@ export function recordExamResult(state, levelId, { correct, total, scaledPoints,
   };
 }
 
+export function getDayActivity(state, dateKey) {
+  const entry = state?.dailyActivity?.[dateKey];
+  if (!entry) return createEmptyDailyActivityEntry();
+  return {
+    ...createEmptyDailyActivityEntry(),
+    ...entry,
+    domains: { ...(entry.domains || {}) }
+  };
+}
+
+export function isDayActive(entry) {
+  if (!entry) return false;
+  return entry.tasks > 0 || entry.seconds >= 60 || entry.sessions > 0 || entry.exams > 0;
+}
+
+export function recordDailyActivity(
+  state,
+  dateKey,
+  { tasks = 0, correct = 0, seconds = 0, sessions = 0, exams = 0, domainId = null, domainCounts = null } = {}
+) {
+  const safeKey = parseDateKey(dateKey) ? dateKey : getLocalDateKey();
+  const addTasks = sanitizeNonNegInt(tasks);
+  const addCorrect = Math.min(addTasks, sanitizeNonNegInt(correct));
+  const addSeconds = sanitizeNonNegInt(seconds);
+  const addSessions = sanitizeNonNegInt(sessions);
+  const addExams = sanitizeNonNegInt(exams);
+
+  const hasDomainMap = domainCounts && typeof domainCounts === 'object' && Object.keys(domainCounts).length > 0;
+  if (
+    addTasks === 0 &&
+    addSeconds === 0 &&
+    addSessions === 0 &&
+    addExams === 0 &&
+    !domainId &&
+    !hasDomainMap
+  ) {
+    return state;
+  }
+
+  const prev = getDayActivity(state, safeKey);
+  const nextDomains = { ...(prev.domains || {}) };
+  if (typeof domainId === 'string' && domainId && addTasks > 0) {
+    nextDomains[domainId] = (nextDomains[domainId] || 0) + addTasks;
+  }
+  if (hasDomainMap) {
+    for (const [domKey, cnt] of Object.entries(domainCounts)) {
+      const safeCnt = sanitizeNonNegInt(cnt);
+      if (typeof domKey === 'string' && domKey && safeCnt > 0) {
+        nextDomains[domKey] = (nextDomains[domKey] || 0) + safeCnt;
+      }
+    }
+  }
+
+  const nextEntry = sanitizeDailyActivityEntry({
+    tasks: prev.tasks + addTasks,
+    correct: prev.correct + addCorrect,
+    seconds: prev.seconds + addSeconds,
+    sessions: prev.sessions + addSessions,
+    exams: prev.exams + addExams,
+    domains: nextDomains
+  });
+
+  if (!nextEntry) return state;
+
+  return {
+    ...state,
+    dailyActivity: {
+      ...(state.dailyActivity || {}),
+      [safeKey]: nextEntry
+    }
+  };
+}
+
+export function setDailyGoal(state, goal) {
+  const numeric = Number(goal);
+  if (!VALID_DAILY_GOALS.has(numeric)) return state;
+  return {
+    ...state,
+    dailyGoal: numeric
+  };
+}
+
+export function formatDurationShort(totalSeconds) {
+  const sec = sanitizeNonNegInt(totalSeconds);
+  if (sec === 0) return '0 min';
+  if (sec < 60) return '< 1 min';
+  const totalMin = Math.floor(sec / 60);
+  const hours = Math.floor(totalMin / 60);
+  const mins = totalMin % 60;
+  if (hours === 0) return `${mins} min`;
+  if (mins === 0) return `${hours} h`;
+  return `${hours} h ${mins} min`;
+}
+
+export function computeActivitySummary(state, todayDate = new Date()) {
+  const goal = VALID_DAILY_GOALS.has(Number(state?.dailyGoal)) ? Number(state.dailyGoal) : 10;
+  const activity = state?.dailyActivity || {};
+  const todayKey = getLocalDateKey(todayDate);
+  const todayEntry = getDayActivity(state, todayKey);
+
+  const activeKeys = [];
+  let totalTasks = 0;
+  let totalCorrect = 0;
+  let totalSeconds = 0;
+  let totalSessions = 0;
+  let totalExams = 0;
+  let goalDaysCount = 0;
+
+  for (const [key, entry] of Object.entries(activity)) {
+    if (!parseDateKey(key) || !entry) continue;
+    const tTasks = sanitizeNonNegInt(entry.tasks);
+    const tCorrect = Math.min(tTasks, sanitizeNonNegInt(entry.correct));
+    const tSec = sanitizeNonNegInt(entry.seconds);
+    const tSess = sanitizeNonNegInt(entry.sessions);
+    const tExams = sanitizeNonNegInt(entry.exams);
+
+    totalTasks += tTasks;
+    totalCorrect += tCorrect;
+    totalSeconds += tSec;
+    totalSessions += tSess;
+    totalExams += tExams;
+    if (tTasks >= goal) goalDaysCount += 1;
+    if (isDayActive({ tasks: tTasks, seconds: tSec, sessions: tSess, exams: tExams })) {
+      activeKeys.push(key);
+    }
+  }
+
+  activeKeys.sort();
+  const activeSet = new Set(activeKeys);
+
+  // Najduža serija ikada
+  let bestStreak = 0;
+  let run = 0;
+  let prevKey = null;
+  for (const key of activeKeys) {
+    if (prevKey && addDaysToDateKey(prevKey, 1) === key) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    if (run > bestStreak) bestStreak = run;
+    prevKey = key;
+  }
+
+  // Trenutna aktivna serija (uključuje danas, ili do juče ako danas još nije počeo)
+  let currentStreak = 0;
+  const yesterdayKey = addDaysToDateKey(todayKey, -1);
+  let cursor = activeSet.has(todayKey) ? todayKey : activeSet.has(yesterdayKey) ? yesterdayKey : null;
+  while (cursor && activeSet.has(cursor)) {
+    currentStreak += 1;
+    cursor = addDaysToDateKey(cursor, -1);
+  }
+
+  // Poslednjih 7 dana (od najstarijeg ka današnjem)
+  const last7Days = [];
+  let weekTasks = 0;
+  let weekSeconds = 0;
+  let weekActiveDays = 0;
+  for (let offset = -6; offset <= 0; offset += 1) {
+    const k = addDaysToDateKey(todayKey, offset);
+    const e = getDayActivity(state, k);
+    const active = isDayActive(e);
+    weekTasks += e.tasks;
+    weekSeconds += e.seconds;
+    if (active) weekActiveDays += 1;
+    last7Days.push({
+      dateKey: k,
+      date: parseDateKey(k),
+      tasks: e.tasks,
+      correct: e.correct,
+      seconds: e.seconds,
+      active,
+      goalMet: e.tasks >= goal
+    });
+  }
+
+  const accuracyPercent = totalTasks > 0 ? Math.round((totalCorrect / totalTasks) * 100) : 0;
+
+  // Bedževi motivacije
+  const unlockedBadgeIds = [];
+  if (totalTasks >= 1) unlockedBadgeIds.push('first-task');
+  if (goalDaysCount >= 1) unlockedBadgeIds.push('goal-day');
+  if (bestStreak >= 3) unlockedBadgeIds.push('streak-3');
+  if (bestStreak >= 7) unlockedBadgeIds.push('streak-7');
+  if (totalTasks >= 100) unlockedBadgeIds.push('tasks-100');
+  if (totalExams >= 1) unlockedBadgeIds.push('first-exam');
+
+  return {
+    todayKey,
+    dailyGoal: goal,
+    today: {
+      ...todayEntry,
+      goalMet: todayEntry.tasks >= goal,
+      goalPercent: Math.min(100, Math.round((todayEntry.tasks / goal) * 100))
+    },
+    currentStreak,
+    bestStreak,
+    activeDaysTotal: activeKeys.length,
+    goalDaysCount,
+    totalTasks,
+    totalCorrect,
+    accuracyPercent,
+    totalSeconds,
+    totalSessions,
+    totalExams,
+    weekTasks,
+    weekSeconds,
+    weekActiveDays,
+    last7Days,
+    unlockedBadgeIds
+  };
+}
+
 export function resetProgress(state) {
   return {
     ...state,
     progress: {},
     taskStats: {},
-    examStats: {}
+    examStats: {},
+    dailyActivity: {}
   };
 }
 

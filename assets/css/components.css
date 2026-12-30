@@ -93,13 +93,16 @@
 
 .topbar-right {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.65rem;
+  max-width: 100%;
 }
 
 .topbar-progress {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
   gap: 0.5rem;
   padding: 0.35rem 0.7rem;
   min-height: 44px;
@@ -5084,6 +5087,824 @@ body.formulas-modal-open {
   }
 }
 
+/* ---------- 10c. Kalendar vežbanja („Dnevnik vežbanja“) ---------- */
+
+.topbar-calendar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  min-height: 38px;
+  padding: 0.36rem 0.72rem;
+  background: var(--d3-soft);
+  color: var(--ink);
+  border: var(--border-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-sm);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press);
+}
+
+.topbar-calendar-btn:hover {
+  background: var(--paper-card);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.topbar-calendar-btn .ui-svg {
+  width: 17px;
+  height: 17px;
+  color: var(--d3-text);
+  flex-shrink: 0;
+}
+
+.topbar-streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.16rem;
+  padding: 0.08rem 0.38rem;
+  background: var(--d2-soft);
+  color: var(--d2-text);
+  border: 1.5px solid var(--d2-accent);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.topbar-streak-pill[hidden] {
+  display: none;
+}
+
+.topbar-streak-svg {
+  width: 12px;
+  height: 12px;
+  flex-shrink: 0;
+}
+
+/* Dnevni ritam i prečica ka kalendaru unutar Hero kartice spremnosti */
+.readiness-daily-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem 0.75rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--paper);
+  border: 1.6px dashed var(--d3-accent);
+  border-radius: var(--radius-sm);
+}
+
+.readiness-daily-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.readiness-daily-metric,
+.readiness-daily-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+}
+
+.readiness-daily-metric .ui-svg {
+  width: 15px;
+  height: 15px;
+  color: var(--d3-accent);
+  flex-shrink: 0;
+}
+
+.readiness-daily-streak .ui-svg {
+  width: 15px;
+  height: 15px;
+  color: var(--d2-accent);
+  flex-shrink: 0;
+}
+
+.readiness-calendar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  min-height: 34px;
+  padding: 0.3rem 0.68rem;
+  background: var(--d3-soft);
+  color: var(--d3-text);
+  border: 1.8px solid var(--ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform var(--ease-press), box-shadow var(--ease-press), background-color var(--ease-press);
+}
+
+.readiness-calendar-btn:hover {
+  background: var(--paper-card);
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+
+.readiness-calendar-btn .ui-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* Modal: Kalendar vežbanja */
+html.calendar-modal-open,
+body.calendar-modal-open {
+  overflow: hidden;
+}
+
+.calendar-backdrop {
+  z-index: 1210;
+}
+
+.calendar-sheet {
+  max-width: 940px;
+  border-top: 6px solid var(--d3-accent);
+}
+
+.calendar-code-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  background: var(--d3-soft);
+  border-color: var(--d3-accent);
+  color: var(--d3-text);
+}
+
+.calendar-code-badge .ui-svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.calendar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.05rem;
+}
+
+/* 4 taktilne kartice statistike na vrhu kalendara */
+.calendar-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.calendar-stat-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-top-width: 4px;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.calendar-stat-card--today {
+  border-top-color: var(--d4-accent);
+  background: var(--paper-card);
+}
+
+.calendar-stat-card--today.is-goal-met {
+  border-top-color: var(--d3-accent);
+  background: var(--d3-soft);
+}
+
+.calendar-stat-card--streak {
+  border-top-color: var(--d2-accent);
+}
+
+.calendar-stat-card--tasks {
+  border-top-color: var(--d1-accent);
+}
+
+.calendar-stat-card--time {
+  border-top-color: var(--d5-accent);
+}
+
+.calendar-stat-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--ink-muted);
+}
+
+.calendar-stat-head .ui-svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  color: var(--ink);
+}
+
+.calendar-stat-card--today .calendar-stat-head .ui-svg {
+  color: var(--d4-accent);
+}
+
+.calendar-stat-card--streak .calendar-stat-head .ui-svg {
+  color: var(--d2-accent);
+}
+
+.calendar-stat-card--tasks .calendar-stat-head .ui-svg {
+  color: var(--d1-accent);
+}
+
+.calendar-stat-card--time .calendar-stat-head .ui-svg {
+  color: var(--d5-accent);
+}
+
+.calendar-stat-val {
+  font-family: var(--font-display);
+  font-size: 1.38rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.calendar-stat-sub {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.calendar-goal-track {
+  width: 100%;
+  height: 7px;
+  background: var(--paper-tint);
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-block: 0.1rem;
+}
+
+.calendar-goal-fill {
+  height: 100%;
+  background: var(--d3-accent);
+  transition: width 220ms ease;
+}
+
+/* Izbor dnevnog cilja */
+.calendar-goal-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.62rem 0.85rem;
+  background: var(--paper);
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--radius-md);
+}
+
+.calendar-goal-label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.calendar-goal-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.calendar-goal-btn {
+  min-height: 34px;
+  padding: 0.28rem 0.66rem;
+  background: var(--paper-card);
+  color: var(--ink);
+  border: 1.6px solid var(--ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--ease-press), color var(--ease-press);
+}
+
+.calendar-goal-btn:hover {
+  background: var(--paper-tint);
+}
+
+.calendar-goal-btn.is-active {
+  background: var(--ink);
+  color: var(--paper-card);
+}
+
+/* Glavna 2-kolonska zona: Kalendar + Detalj izabranog dana */
+.calendar-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.calendar-month-panel,
+.calendar-detail-panel,
+.calendar-week-section,
+.calendar-badges-section {
+  background: var(--paper-card);
+  border: var(--border-ink);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.calendar-month-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.calendar-month-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.calendar-month-nav-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.calendar-nav-btn,
+.calendar-today-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 0.25rem 0.5rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.6px solid var(--ink);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.calendar-nav-btn:hover,
+.calendar-today-btn:hover {
+  background: var(--paper-tint);
+}
+
+.calendar-nav-btn .ui-svg {
+  width: 16px;
+  height: 16px;
+}
+
+.calendar-dow-row {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.32rem;
+  margin-bottom: 0.32rem;
+}
+
+.calendar-dow-cell {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.calendar-days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.34rem;
+}
+
+.calendar-day-blank {
+  min-height: 52px;
+}
+
+.calendar-day-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  min-height: 52px;
+  padding: 0.25rem 0.15rem;
+  border: 1.5px solid var(--paper-line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  cursor: pointer;
+  transition: transform var(--ease-press), border-color var(--ease-press);
+}
+
+.calendar-day-btn:hover {
+  border-color: var(--ink);
+  transform: translateY(-1px);
+}
+
+.calendar-day-btn.is-future {
+  opacity: 0.58;
+}
+
+.calendar-heat-0 {
+  background: var(--paper);
+}
+
+.calendar-heat-1 {
+  background: #EDF7F2;
+  border-color: #9ED3BE;
+}
+
+.calendar-heat-2 {
+  background: #C9ECD9;
+  border-color: #48A883;
+}
+
+.calendar-heat-3 {
+  background: #1A7557;
+  border-color: #182026;
+  color: #FFFDF8;
+}
+
+.calendar-day-btn.is-today {
+  border-style: dashed;
+  border-width: 2px;
+  border-color: var(--d2-accent);
+}
+
+.calendar-day-btn.is-selected {
+  border-style: solid;
+  border-width: 2.2px;
+  border-color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.calendar-day-num {
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.calendar-day-meta {
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.05;
+  opacity: 0.9;
+}
+
+.calendar-day-star {
+  position: absolute;
+  top: 2px;
+  right: 3px;
+  display: inline-flex;
+  color: #FFD166;
+}
+
+.calendar-star-svg {
+  width: 11px;
+  height: 11px;
+}
+
+.calendar-legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  margin-top: 0.72rem;
+  padding-top: 0.6rem;
+  border-top: 1.5px dashed var(--paper-line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.calendar-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.calendar-legend-swatch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 3px;
+  border: 1.4px solid var(--paper-line);
+}
+
+.calendar-legend-swatch.calendar-heat-3 {
+  border-color: var(--ink);
+  color: #FFD166;
+}
+
+.calendar-legend-star {
+  width: 10px;
+  height: 10px;
+}
+
+.calendar-month-summary {
+  margin: 0.55rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Detalj izabranog dana */
+.calendar-detail-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding-bottom: 0.6rem;
+  margin-bottom: 0.7rem;
+  border-bottom: 1.5px dashed var(--paper-line);
+}
+
+.calendar-detail-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.calendar-detail-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.calendar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1.5px solid var(--ink);
+}
+
+.calendar-pill .ui-svg {
+  width: 12px;
+  height: 12px;
+}
+
+.calendar-pill--today {
+  background: var(--d2-soft);
+  color: var(--d2-text);
+  border-color: var(--d2-accent);
+}
+
+.calendar-pill--goal {
+  background: var(--d4-soft);
+  color: var(--d4-text);
+  border-color: var(--d4-accent);
+}
+
+.calendar-detail-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.48rem;
+  margin-bottom: 0.8rem;
+}
+
+.calendar-detail-mini {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.5rem 0.6rem;
+  background: var(--paper);
+  border: 1.4px solid var(--paper-line);
+  border-radius: var(--radius-sm);
+}
+
+.calendar-detail-mini-lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.calendar-detail-mini-val {
+  font-family: var(--font-mono);
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.calendar-detail-subhead {
+  margin: 0 0 0.48rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.calendar-detail-domains {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.calendar-dom-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.calendar-dom-label-line {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.calendar-dom-cnt {
+  font-family: var(--font-mono);
+  color: var(--domain-text, var(--ink));
+}
+
+.calendar-dom-track {
+  height: 7px;
+  background: var(--paper-tint);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.calendar-dom-fill {
+  height: 100%;
+  background: var(--domain-accent, var(--ink));
+  border-radius: 999px;
+}
+
+.calendar-detail-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  background: var(--paper);
+  border: 1.5px dashed var(--paper-line);
+  border-radius: var(--radius-sm);
+}
+
+.calendar-detail-empty-text {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  color: var(--ink-muted);
+}
+
+.calendar-start-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.calendar-start-btn .ui-svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* 7-dnevni grafik i polica sa pečatima */
+.calendar-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.calendar-section-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.calendar-section-meta {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.calendar-week-svg {
+  width: 100%;
+  max-width: 560px;
+  height: auto;
+  display: block;
+  margin-inline: auto;
+}
+
+.calendar-badges-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.calendar-badge-card {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.68rem;
+  background: var(--paper);
+  border: 1.6px dashed var(--paper-line);
+  border-radius: var(--radius-sm);
+  opacity: 0.62;
+}
+
+.calendar-badge-card.is-unlocked {
+  opacity: 1;
+  background: var(--domain-soft, var(--d4-soft));
+  border: 1.8px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.calendar-badge-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--paper-card);
+  border: 1.8px solid var(--ink);
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.calendar-badge-card.is-unlocked .calendar-badge-stamp {
+  color: var(--domain-accent, var(--d4-accent));
+}
+
+.calendar-badge-stamp .ui-svg {
+  width: 18px;
+  height: 18px;
+}
+
+.calendar-badge-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.calendar-badge-title {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.calendar-badge-desc {
+  font-size: 0.74rem;
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+.calendar-privacy-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
 /* Skriveni A4 radni list testa van štampe */
 .exam-print-sheet {
   display: none;
@@ -5098,16 +5919,54 @@ body.formulas-modal-open {
     grid-template-columns: 1fr;
     gap: 0.25rem;
   }
+
+  .calendar-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .calendar-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .calendar-badges-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 520px) {
-  .topbar-formulas-btn {
-    padding: 0.34rem 0.56rem;
+  .topbar-right {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.45rem;
+  }
+
+  .topbar-progress {
+    min-height: 38px;
+    padding: 0.28rem 0.52rem;
+    font-size: 0.78rem;
+  }
+
+  .topbar-formulas-btn,
+  .topbar-calendar-btn {
+    padding: 0.3rem 0.54rem;
     font-size: 0.8rem;
   }
 
   .exam-nav-grid--10 {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .calendar-day-btn,
+  .calendar-day-blank {
+    min-height: 44px;
+  }
+
+  .calendar-day-meta {
+    font-size: 0.56rem;
+  }
+
+  .calendar-badges-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -5134,7 +5993,8 @@ body.formulas-modal-open {
   .skip-link,
   #practice-modal-root,
   #exam-modal-root,
-  #formulas-modal-root {
+  #formulas-modal-root,
+  #calendar-modal-root {
     display: none !important;
   }
 

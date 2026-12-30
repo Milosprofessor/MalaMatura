@@ -12,6 +12,9 @@ import {
   cycleTopicStatus,
   recordPracticeResult,
   recordExamResult,
+  recordDailyActivity,
+  setDailyGoal,
+  getLocalDateKey,
   resetProgress,
   computeStats,
   getTopicStatus
@@ -35,6 +38,7 @@ import { registerObradaAdvancedTasks } from './tasks/obrada-advanced.js';
 import { createPracticeController } from './practice-ui.js';
 import { createExamController } from './exam-ui.js';
 import { createFormulasController } from './formulas-ui.js';
+import { createCalendarController } from './calendar-ui.js';
 import { normalizeExamSeed } from './tasks/registry.js';
 import {
   renderChromeAndHero,
@@ -53,6 +57,7 @@ let resetConfirmOpen = false;
 let practiceController = null;
 let examController = null;
 let formulasController = null;
+let calendarController = null;
 
 function announce(message) {
   const live = document.getElementById('a11y-live');
@@ -87,8 +92,25 @@ function updateState(patch, { persist = true, skipStaticSections = false } = {})
   renderAll({ skipStaticSections });
 }
 
+function syncAllModalsScript() {
+  if (practiceController) practiceController.syncScript();
+  if (examController) examController.syncScript();
+  if (formulasController) formulasController.syncScript();
+  if (calendarController) calendarController.syncScript();
+}
+
 function bindEvents() {
-  // 0. Dugme „Formule“ u gornjoj traci
+  // 0a. Dugme „Kalendar“ u gornjoj traci
+  const topCalendarBtn = document.getElementById('btn-open-calendar');
+  if (topCalendarBtn) {
+    topCalendarBtn.addEventListener('click', () => {
+      if (calendarController) {
+        calendarController.openCalendar(topCalendarBtn);
+      }
+    });
+  }
+
+  // 0b. Dugme „Formule“ u gornjoj traci
   const topFormulasBtn = document.getElementById('btn-open-formulas');
   if (topFormulasBtn) {
     topFormulasBtn.addEventListener('click', () => {
@@ -105,20 +127,18 @@ function bindEvents() {
     const nextScript = btn.getAttribute('data-script-target');
     if (nextScript === state.script) return;
     updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
-    if (practiceController) {
-      practiceController.syncScript();
-    }
-    if (examController) {
-      examController.syncScript();
-    }
-    if (formulasController) {
-      formulasController.syncScript();
-    }
+    syncAllModalsScript();
     announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
   });
 
-  // 2. Klik na oblast iz Hero „Kartice tvoje spremnosti“
+  // 2. Klik na oblast ili Kalendar iz Hero „Kartice tvoje spremnosti“
   document.getElementById('readiness-card').addEventListener('click', (event) => {
+    const calBtn = event.target.closest('[data-open-calendar]');
+    if (calBtn && calendarController) {
+      calendarController.openCalendar(calBtn);
+      return;
+    }
+
     const btn = event.target.closest('[data-jump-domain]');
     if (!btn) return;
     const domainId = btn.getAttribute('data-jump-domain');
@@ -356,6 +376,74 @@ function openSharedExamFromUrl() {
   }
 }
 
+function startActiveTimeTracker() {
+  const FLUSH_INTERVAL_MS = 15000;
+  const IDLE_CUTOFF_MS = 90000;
+  let lastInteractionAt = Date.now();
+  let lastTickAt = Date.now();
+  let pendingSec = 0;
+
+  const markActivity = () => {
+    lastInteractionAt = Date.now();
+  };
+
+  for (const evt of ['pointerdown', 'keydown', 'scroll', 'touchstart']) {
+    window.addEventListener(evt, markActivity, { passive: true });
+  }
+
+  function isModalActive() {
+    return (
+      document.documentElement.classList.contains('practice-modal-open') ||
+      document.documentElement.classList.contains('exam-modal-open') ||
+      document.documentElement.classList.contains('formulas-modal-open') ||
+      document.documentElement.classList.contains('calendar-modal-open')
+    );
+  }
+
+  function collectElapsed(now) {
+    const dtSec = Math.floor((now - lastTickAt) / 1000);
+    lastTickAt = now;
+    if (dtSec <= 0 || dtSec > 120) return;
+    if (document.visibilityState !== 'visible') return;
+    const isRecentlyActive = now - lastInteractionAt <= IDLE_CUTOFF_MS || isModalActive();
+    if (!isRecentlyActive) return;
+    pendingSec += dtSec;
+  }
+
+  function flushTime({ refreshUi = true } = {}) {
+    collectElapsed(Date.now());
+    if (pendingSec <= 0) return;
+    const toRecord = pendingSec;
+    pendingSec = 0;
+    state = recordDailyActivity(state, getLocalDateKey(), { seconds: toRecord });
+    saveState(state);
+    if (refreshUi) {
+      const stats = computeStats(state, DOMAINS, LEVELS);
+      renderChromeAndHero(state, stats);
+      if (calendarController && calendarController.isOpen()) {
+        calendarController.refreshIfOpen();
+      }
+    }
+  }
+
+  window.setInterval(() => {
+    flushTime({ refreshUi: true });
+  }, FLUSH_INTERVAL_MS);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushTime({ refreshUi: false });
+    } else {
+      lastTickAt = Date.now();
+      lastInteractionAt = Date.now();
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    flushTime({ refreshUi: false });
+  });
+}
+
 function init() {
   registerBrojeviBasicTasks();
   registerAlgebraBasicTasks();
@@ -373,37 +461,56 @@ function init() {
   registerMerenjeAdvancedTasks();
   registerObradaAdvancedTasks();
 
+  const handleModalScriptChange = (nextScript) => {
+    if (nextScript === state.script) return;
+    updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+    syncAllModalsScript();
+    announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+  };
+
   formulasController = createFormulasController({
     getState: () => state,
-    onScriptChange: (nextScript) => {
-      if (nextScript === state.script) return;
-      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
-      if (practiceController) practiceController.syncScript();
-      if (examController) examController.syncScript();
-      if (formulasController) formulasController.syncScript();
-      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+    onScriptChange: handleModalScriptChange,
+    onAnnounce: (msg) => announce(msg)
+  });
+
+  calendarController = createCalendarController({
+    getState: () => state,
+    onScriptChange: handleModalScriptChange,
+    onSetDailyGoal: (goalVal) => {
+      state = setDailyGoal(state, goalVal);
+      saveState(state);
+      const stats = computeStats(state, DOMAINS, LEVELS);
+      renderChromeAndHero(state, stats);
+    },
+    onStartPractice: () => {
+      const explorer = document.getElementById('oblasti');
+      if (explorer) {
+        explorer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     },
     onAnnounce: (msg) => announce(msg)
   });
 
   practiceController = createPracticeController({
     getState: () => state,
-    onScriptChange: (nextScript) => {
-      if (nextScript === state.script) return;
-      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
-      if (examController) {
-        examController.syncScript();
-      }
-      if (formulasController) {
-        formulasController.syncScript();
-      }
-      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+    onScriptChange: handleModalScriptChange,
+    onRecordTaskAttempt: ({ domainId, isCorrect }) => {
+      state = recordDailyActivity(state, getLocalDateKey(), {
+        tasks: 1,
+        correct: isCorrect ? 1 : 0,
+        domainId
+      });
+      saveState(state);
+      const stats = computeStats(state, DOMAINS, LEVELS);
+      renderChromeAndHero(state, stats);
     },
     onRecordPractice: (entries) => {
       let nextState = state;
       for (const entry of entries) {
         nextState = recordPracticeResult(nextState, entry.topicId, entry.correct, entry.total);
       }
+      nextState = recordDailyActivity(nextState, getLocalDateKey(), { sessions: 1 });
       state = nextState;
       saveState(state);
       renderAll({ skipStaticSections: true });
@@ -426,19 +533,16 @@ function init() {
 
   examController = createExamController({
     getState: () => state,
-    onScriptChange: (nextScript) => {
-      if (nextScript === state.script) return;
-      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
-      if (practiceController) {
-        practiceController.syncScript();
-      }
-      if (formulasController) {
-        formulasController.syncScript();
-      }
-      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
-    },
-    onRecordExam: ({ levelId, correct, total, scaledPoints, durationSec }) => {
+    onScriptChange: handleModalScriptChange,
+    onRecordExam: ({ levelId, correct, total, answeredCount, domainCounts, scaledPoints, durationSec }) => {
       state = recordExamResult(state, levelId, { correct, total, scaledPoints, durationSec });
+      const trackedTasks = typeof answeredCount === 'number' ? answeredCount : total;
+      state = recordDailyActivity(state, getLocalDateKey(), {
+        tasks: trackedTasks,
+        correct,
+        exams: 1,
+        domainCounts
+      });
       saveState(state);
       renderAll({ skipStaticSections: false });
     },
@@ -467,6 +571,7 @@ function init() {
   bindEvents();
   renderAll({ skipStaticSections: false });
   openSharedExamFromUrl();
+  startActiveTimeTracker();
   registerServiceWorker();
 }
 

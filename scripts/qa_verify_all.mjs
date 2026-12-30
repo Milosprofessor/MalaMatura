@@ -115,6 +115,7 @@ const REQUIRED_FILES = [
   'assets/js/app.js',
   'assets/js/geometry-svg.js',
   'assets/js/measurement-svg.js',
+  'assets/js/calendar-ui.js',
   'assets/js/data-visuals.js',
   'assets/js/exam-ui.js',
   'assets/js/formulas-ui.js',
@@ -10536,6 +10537,251 @@ section('25. P0 + P1 paket — Odeljenski kod (seed), Mini-test (10), Podsetnik 
     'A4 štampa testa + ključ za nastavnika i a11y (uklonjen skriveni h1 iz print bloka, dodati #exam-print-sheet i #formulas-modal-root)',
     printAndA11yOk,
     `printAndA11yOk=${printAndA11yOk}`
+  );
+}
+
+// ============================================================================
+// 26. KALENDAR VEŽBANJA (DNEVNIK RADA): AKTIVNOST, SERIJE, CILJEVI, BEDŽEVI I 7-DNEVNI SVG GRAFIK
+// ============================================================================
+section('26. Kalendar vežbanja (dailyActivity, serije, ciljevi, bedževi i 7-dnevni SVG grafik)');
+
+// 26.1 recordDailyActivity, setDailyGoal, formatDurationShort i resetProgress
+{
+  const {
+    DAILY_GOAL_OPTIONS,
+    recordDailyActivity,
+    getDayActivity,
+    setDailyGoal,
+    formatDurationShort,
+    resetProgress: resetStateProgress
+  } = stateMod;
+
+  let st = createDefaultState();
+  const baseRef = st;
+  // Nula delte ne sme menjati referencu stanja
+  st = recordDailyActivity(st, '2026-12-30', { tasks: 0, correct: 0, seconds: 0 });
+  const noopOk = st === baseRef;
+
+  st = recordDailyActivity(st, '2026-12-30', {
+    tasks: 3,
+    correct: 5, // mora se ograničiti na <= tasks (3)
+    seconds: 420,
+    domainId: 'brojevi'
+  });
+  st = recordDailyActivity(st, '2026-12-30', {
+    tasks: 4,
+    correct: 3,
+    seconds: 180,
+    sessions: 1,
+    domainId: 'geometrija'
+  });
+  st = recordDailyActivity(st, '2026-12-30', {
+    tasks: 10,
+    correct: 8,
+    seconds: 70000, // gornja granica mora biti 57 600 s (16h)
+    exams: 1,
+    domainCounts: { brojevi: 2, algebra: 3, merenje: 5 }
+  });
+
+  const day = getDayActivity(st, '2026-12-30');
+  const accumOk =
+    day.tasks === 17 &&
+    day.correct === 14 &&
+    day.seconds === 57600 &&
+    day.sessions === 1 &&
+    day.exams === 1 &&
+    day.domains.brojevi === 5 &&
+    day.domains.geometrija === 4 &&
+    day.domains.algebra === 3 &&
+    day.domains.merenje === 5;
+
+  let stGoal = setDailyGoal(st, 20);
+  const validGoalOk = stGoal.dailyGoal === 20;
+  stGoal = setDailyGoal(stGoal, 7); // nevažeći cilj mora biti ignorisan
+  const invalidGoalIgnoredOk = stGoal.dailyGoal === 20;
+
+  const stReset = resetStateProgress(stGoal);
+  const resetOk =
+    Object.keys(stReset.dailyActivity || {}).length === 0 &&
+    stReset.dailyGoal === 20;
+
+  const durationFmtOk =
+    formatDurationShort(0) === '0 min' &&
+    formatDurationShort(30) === '< 1 min' &&
+    formatDurationShort(60) === '1 min' &&
+    formatDurationShort(1500) === '25 min' &&
+    formatDurationShort(3600) === '1 h' &&
+    formatDurationShort(5400) === '1 h 30 min';
+
+  check(
+    'state.js Kalendar: recordDailyActivity (akumulacija, cap 57 600 s, oblasti), setDailyGoal (5/10/20), formatDurationShort i resetProgress',
+    Array.isArray(DAILY_GOAL_OPTIONS) &&
+      DAILY_GOAL_OPTIONS.join(',') === '5,10,20' &&
+      noopOk &&
+      accumOk &&
+      validGoalOk &&
+      invalidGoalIgnoredOk &&
+      resetOk &&
+      durationFmtOk,
+    `noop=${noopOk}, accum=${accumOk}, goal=${validGoalOk}/${invalidGoalIgnoredOk}, reset=${resetOk}, fmt=${durationFmtOk}`
+  );
+}
+
+// 26.2 computeActivitySummary: aktivna serija (danas / juče / prekinuta), najduža serija, 7 dana i svih 6 bedževa
+{
+  const { recordDailyActivity, computeActivitySummary, setDailyGoal } = stateMod;
+  const fixedToday = new Date(2026, 11, 30, 12, 0, 0); // 2026-12-30
+
+  // Slučaj A: aktivnost zaključno sa juče (26, 27, 28, 29) -> trenutna serija 4 se čuva i ujutru 30.
+  let stA = createDefaultState();
+  for (const d of ['2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29']) {
+    stA = recordDailyActivity(stA, d, { tasks: 5, correct: 4, seconds: 300, domainId: 'algebra' });
+  }
+  const sumA = computeActivitySummary(stA, fixedToday);
+  const caseAOk = sumA.currentStreak === 4 && sumA.bestStreak === 4 && sumA.today.tasks === 0;
+
+  // Slučaj B: prekinuta serija (samo 2026-12-20..2026-12-22) -> currentStreak === 0, bestStreak === 3
+  let stB = createDefaultState();
+  for (const d of ['2026-12-20', '2026-12-21', '2026-12-22']) {
+    stB = recordDailyActivity(stB, d, { tasks: 4, correct: 4, seconds: 180, domainId: 'brojevi' });
+  }
+  const sumB = computeActivitySummary(stB, fixedToday);
+  const caseBOk = sumB.currentStreak === 0 && sumB.bestStreak === 3;
+
+  // Slučaj C: 7 dana uzastopno do danas (24..30), ukupno 105 zadataka, 1 završen test -> svih 6 bedževa otključano
+  let stC = setDailyGoal(createDefaultState(), 10);
+  const sevenDays = [
+    '2026-12-24',
+    '2026-12-25',
+    '2026-12-26',
+    '2026-12-27',
+    '2026-12-28',
+    '2026-12-29',
+    '2026-12-30'
+  ];
+  sevenDays.forEach((d, idx) => {
+    stC = recordDailyActivity(stC, d, {
+      tasks: 15,
+      correct: 12,
+      seconds: 900,
+      sessions: 1,
+      exams: idx === 6 ? 1 : 0,
+      domainId: 'geometrija'
+    });
+  });
+  const sumC = computeActivitySummary(stC, fixedToday);
+  const expectedBadges = ['first-task', 'goal-day', 'streak-3', 'streak-7', 'tasks-100', 'first-exam'];
+  const allBadgesOk = expectedBadges.every((id) => sumC.unlockedBadgeIds.includes(id));
+  const last7AscOk =
+    sumC.last7Days.length === 7 &&
+    sumC.last7Days[0].dateKey === '2026-12-24' &&
+    sumC.last7Days[6].dateKey === '2026-12-30';
+  const caseCOk =
+    sumC.currentStreak === 7 &&
+    sumC.bestStreak === 7 &&
+    sumC.goalDaysCount === 7 &&
+    sumC.totalTasks === 105 &&
+    sumC.accuracyPercent === 80 &&
+    sumC.totalSeconds === 6300 &&
+    last7AscOk &&
+    allBadgesOk;
+
+  check(
+    'computeActivitySummary: serije (danas, juče sačuvano, prekinuta=0), najduža serija, 7-dnevni niz i svih 6 bedževa',
+    caseAOk && caseBOk && caseCOk,
+    `caseA=${caseAOk} (cur=${sumA.currentStreak}), caseB=${caseBOk} (cur=${sumB.currentStreak}/best=${sumB.bestStreak}), caseC=${caseCOk} (badges=${sumC.unlockedBadgeIds.join(',')})`
+  );
+}
+
+// 26.3 calendar-ui.js: 7-dnevni SVG grafikon smoke-test (Lat + Ћир, prazan i popunjen)
+{
+  const calendarMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/calendar-ui.js')).href);
+  const { recordDailyActivity, computeActivitySummary } = stateMod;
+  const fixedToday = new Date(2026, 11, 30, 12, 0, 0);
+
+  let stPop = createDefaultState();
+  stPop = recordDailyActivity(stPop, '2026-12-28', { tasks: 6, correct: 5, seconds: 420, domainId: 'brojevi' });
+  stPop = recordDailyActivity(stPop, '2026-12-30', { tasks: 12, correct: 11, seconds: 780, domainId: 'geometrija' });
+
+  const summaries = [
+    { name: 'empty', sum: computeActivitySummary(createDefaultState(), fixedToday) },
+    { name: 'populated', sum: computeActivitySummary(stPop, fixedToday) }
+  ];
+
+  const prevDoc = globalThis.document;
+  const makeMockEl = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    attrs: new Map(),
+    children: [],
+    textContent: '',
+    setAttribute(k, v) {
+      this.attrs.set(k, String(v));
+    },
+    getAttribute(k) {
+      return this.attrs.get(k) || null;
+    },
+    appendChild(ch) {
+      this.children.push(ch);
+      return ch;
+    }
+  });
+  globalThis.document = {
+    createElement: makeMockEl,
+    createElementNS: (_ns, tag) => makeMockEl(tag),
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt ?? '') })
+  };
+
+  let renderedCount = 0;
+  const svgIssues = [];
+  try {
+    for (const item of summaries) {
+      for (const sc of ['latn', 'cyrl']) {
+        const svg = calendarMod.buildWeeklyActivityChartSvg(item.sum, sc);
+        renderedCount += 1;
+        const dump = JSON.stringify(svg, (_k, v) => (v instanceof Map ? Object.fromEntries(v) : v));
+        if (dump.includes('NaN') || dump.includes('undefined') || dump.includes('[[')) {
+          svgIssues.push(`${item.name}/${sc}: neispravan SVG sadržaj`);
+        }
+        if (sc === 'latn' && !dump.includes('Dnevni cilj:')) {
+          svgIssues.push(`${item.name}/latn: nedostaje oznaka Dnevni cilj:`);
+        }
+        if (sc === 'cyrl' && !dump.includes('Дневни циљ:')) {
+          svgIssues.push(`${item.name}/cyrl: nedostaje ćirilična oznaka Дневни циљ:`);
+        }
+      }
+    }
+  } finally {
+    globalThis.document = prevDoc;
+  }
+
+  check(
+    `calendar-ui.js 7-dnevni SVG grafikon (${renderedCount} rendera Lat+Ћир, prazan i popunjen): 0 NaN/undefined/[[ i tačne oznake cilja`,
+    renderedCount === 4 && svgIssues.length === 0,
+    svgIssues.join('; ')
+  );
+}
+
+// 26.4 HTML/SW/CSS integracija Kalendara vežbanja (v28)
+{
+  const htmlText = readText('index.html');
+  const swText = readText('sw.js');
+  const cssText = readText('assets/css/components.css');
+  const swMatch = swText.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
+  const swVer = swMatch ? Number(swMatch[1]) : 0;
+
+  const wiringOk =
+    htmlText.includes('id="btn-open-calendar"') &&
+    htmlText.includes('id="topbar-streak-pill"') &&
+    htmlText.includes('id="calendar-modal-root"') &&
+    swText.includes("'./assets/js/calendar-ui.js'") &&
+    swVer >= 28 &&
+    cssText.includes('#calendar-modal-root') &&
+    cssText.includes('.calendar-days-grid');
+
+  check(
+    'Integracija Kalendara vežbanja: #btn-open-calendar, #topbar-streak-pill, #calendar-modal-root, sw.js precache (malamatura-v28+) i skrivanje pri štampi',
+    wiringOk,
+    `swVer=${swVer}, wiringOk=${wiringOk}`
   );
 }
 

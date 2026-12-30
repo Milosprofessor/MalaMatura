@@ -2037,6 +2037,7 @@ export function createPracticeController(callbacks) {
     getState,
     onScriptChange,
     onRecordPractice,
+    onRecordTaskAttempt,
     onSetTopicStatus,
     onOpenFormulas,
     onAnnounce
@@ -2224,6 +2225,14 @@ export function createPracticeController(callbacks) {
       isCorrect: result.isCorrect
     });
 
+    if (typeof onRecordTaskAttempt === 'function') {
+      onRecordTaskAttempt({
+        topicId: task.topicId,
+        domainId: task.domainId || (session.domain ? session.domain.id : null),
+        isCorrect: Boolean(result.isCorrect)
+      });
+    }
+
     render({ focusTarget: 'feedback', preserveScroll: true });
 
     const script = getState().script;
@@ -2326,7 +2335,12 @@ export function createPracticeController(callbacks) {
 
   function handleKeydown(event) {
     if (!session) return;
-    if (document.documentElement.classList.contains('formulas-modal-open')) return;
+    if (
+      document.documentElement.classList.contains('formulas-modal-open') ||
+      document.documentElement.classList.contains('calendar-modal-open')
+    ) {
+      return;
+    }
 
     const root = getRoot();
     const dialog = root?.querySelector('.practice-sheet');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'malamatura-v27';
+const CACHE_NAME = 'malamatura-v28';
 
 const APP_SHELL_ASSETS = [
   './',
@@ -35,6 +35,7 @@ const APP_SHELL_ASSETS = [
   './assets/js/practice-ui.js',
   './assets/js/exam-ui.js',
   './assets/js/formulas-ui.js',
+  './assets/js/calendar-ui.js',
   './assets/js/ui-render.js',
   './assets/js/app.js'
 ];

@@ -690,10 +690,19 @@ export function createExamController(callbacks) {
     if (!session.recorded) {
       session.recorded = true;
       if (typeof onRecordExam === 'function') {
+        const answeredItems = graded.items.filter((it) => it.answered);
+        const domainCounts = {};
+        for (const it of answeredItems) {
+          if (it.domainId) {
+            domainCounts[it.domainId] = (domainCounts[it.domainId] || 0) + 1;
+          }
+        }
         onRecordExam({
           levelId: session.levelId,
           correct: graded.correct,
           total: graded.total,
+          answeredCount: answeredItems.length,
+          domainCounts,
           scaledPoints: graded.scaledPoints,
           durationSec: session.elapsedSec
         });
