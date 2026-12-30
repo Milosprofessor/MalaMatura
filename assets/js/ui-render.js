@@ -813,8 +813,8 @@ function renderByLevels(stage, state, stats) {
   banner.append(bannerCopy, bStat);
   stage.appendChild(banner);
 
-  // Ispitni-list kartica iznad oblasti kada je izabrani nivo spreman za pun test (basic / intermediate)
-  if (isFullLevelExamReady(activeLevelObj.id)) {
+  // Ispitni-list kartica iznad oblasti kada je izabrani nivo spreman i konfigurisan za pun test
+  if (UI_STRINGS.exam.byLevel?.[activeLevelObj.id] && isFullLevelExamReady(activeLevelObj.id)) {
     const examBanner = buildLevelExamBanner(state, activeLevelObj.id);
     if (examBanner) {
       stage.appendChild(examBanner);

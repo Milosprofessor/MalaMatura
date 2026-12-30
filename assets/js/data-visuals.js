@@ -1183,6 +1183,22 @@ function buildDataPieVisual(visual, script, showSolution) {
   layout.appendChild(legend);
 
   wrap.appendChild(layout);
+
+  // Prateća tabela (MA.3.5 kombinovani prikaz kružnog dijagrama i tabele)
+  if (visual.companionTable && typeof visual.companionTable === 'object') {
+    wrap.appendChild(
+      buildTableBlock(
+        {
+          variant: 'standard',
+          ...visual.companionTable
+        },
+        script,
+        showSolution,
+        { isCompanion: true }
+      )
+    );
+  }
+
   return wrap;
 }
 

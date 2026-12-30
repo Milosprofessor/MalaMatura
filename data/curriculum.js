@@ -644,31 +644,31 @@ export const DOMAINS = [
             id: 'obrada-podataka:advanced:1',
             title: 'Kombinovano tumačenje više izvora podataka (tabela, dijagram i tekstualni uslovi)',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:advanced:2',
             title: 'Promena aritmetičke sredine, medijane i moda pri dodavanju ili uklanjanju podataka',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:advanced:3',
             title: 'Primena procenata, razmera i jednačina u zadacima sa statističkim podacima i kružnim dijagramima',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:advanced:4',
             title: 'Kritička analiza grafikona, uočavanje trendova, procena verovatnoće iz podataka i provera tvrdnji',
             grade: '7–8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           },
           {
             id: 'obrada-podataka:advanced:5',
             title: 'Rešavanje složenijih problema sa grupisanim podacima i nepoznatim učestalostima',
             grade: '8. razred',
-            taskStatus: 'coming_soon'
+            taskStatus: 'ready'
           }
         ]
       }
