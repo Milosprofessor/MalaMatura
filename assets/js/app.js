@@ -34,6 +34,8 @@ import { registerMerenjeAdvancedTasks } from './tasks/merenje-advanced.js';
 import { registerObradaAdvancedTasks } from './tasks/obrada-advanced.js';
 import { createPracticeController } from './practice-ui.js';
 import { createExamController } from './exam-ui.js';
+import { createFormulasController } from './formulas-ui.js';
+import { normalizeExamSeed } from './tasks/registry.js';
 import {
   renderChromeAndHero,
   renderExplorerControls,
@@ -50,6 +52,7 @@ let state = loadState(validDomainIds);
 let resetConfirmOpen = false;
 let practiceController = null;
 let examController = null;
+let formulasController = null;
 
 function announce(message) {
   const live = document.getElementById('a11y-live');
@@ -85,6 +88,16 @@ function updateState(patch, { persist = true, skipStaticSections = false } = {})
 }
 
 function bindEvents() {
+  // 0. Dugme „Formule“ u gornjoj traci
+  const topFormulasBtn = document.getElementById('btn-open-formulas');
+  if (topFormulasBtn) {
+    topFormulasBtn.addEventListener('click', () => {
+      if (formulasController) {
+        formulasController.openFormulas(null, topFormulasBtn);
+      }
+    });
+  }
+
   // 1. Prekidač pisma Lat | Ћир
   document.getElementById('script-switch').addEventListener('click', (event) => {
     const btn = event.target.closest('[data-script-target]');
@@ -97,6 +110,9 @@ function bindEvents() {
     }
     if (examController) {
       examController.syncScript();
+    }
+    if (formulasController) {
+      formulasController.syncScript();
     }
     announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
   });
@@ -157,20 +173,22 @@ function bindEvents() {
 
   // 6. Delegirani klikovi unutar #curriculum-stage
   document.getElementById('curriculum-stage').addEventListener('click', (event) => {
-    // 6-0. Otvaranje punog testa (Osnovni / Srednji / Napredni / Probna mala matura — 20 zadataka)
+    // 6-0. Otvaranje punog testa (Probna mala matura / Mini-test / Osnovni / Srednji / Napredni)
     const openExamBtn = event.target.closest(
-      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam]'
+      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam], [data-open-mini-exam]'
     );
     if (openExamBtn && examController) {
       const levelId =
         openExamBtn.getAttribute('data-open-exam') ||
         (openExamBtn.hasAttribute('data-open-final-exam')
           ? 'final'
-          : openExamBtn.hasAttribute('data-open-advanced-exam')
-            ? 'advanced'
-            : openExamBtn.hasAttribute('data-open-intermediate-exam')
-              ? 'intermediate'
-              : 'basic');
+          : openExamBtn.hasAttribute('data-open-mini-exam')
+            ? 'mini'
+            : openExamBtn.hasAttribute('data-open-advanced-exam')
+              ? 'advanced'
+              : openExamBtn.hasAttribute('data-open-intermediate-exam')
+                ? 'intermediate'
+                : 'basic');
       examController.openExam(levelId, openExamBtn);
       return;
     }
@@ -292,21 +310,23 @@ function bindEvents() {
     }
   });
 
-  // 8. Klik na dugmad punih testova (Osnovni / Srednji / Napredni / Probna mala matura) u Putokazu (Faza 3)
+  // 8. Klik na dugmad testova u Putokazu (Faza 3)
   document.getElementById('plan-razvoja').addEventListener('click', (event) => {
     const openExamBtn = event.target.closest(
-      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam]'
+      '[data-open-exam], [data-open-basic-exam], [data-open-intermediate-exam], [data-open-advanced-exam], [data-open-final-exam], [data-open-mini-exam]'
     );
     if (openExamBtn && examController) {
       const levelId =
         openExamBtn.getAttribute('data-open-exam') ||
         (openExamBtn.hasAttribute('data-open-final-exam')
           ? 'final'
-          : openExamBtn.hasAttribute('data-open-advanced-exam')
-            ? 'advanced'
-            : openExamBtn.hasAttribute('data-open-intermediate-exam')
-              ? 'intermediate'
-              : 'basic');
+          : openExamBtn.hasAttribute('data-open-mini-exam')
+            ? 'mini'
+            : openExamBtn.hasAttribute('data-open-advanced-exam')
+              ? 'advanced'
+              : openExamBtn.hasAttribute('data-open-intermediate-exam')
+                ? 'intermediate'
+                : 'basic');
       examController.openExam(levelId, openExamBtn);
     }
   });
@@ -319,6 +339,20 @@ function registerServiceWorker() {
         // Tiho ignoriši ako okruženje ne dozvoljava SW
       });
     });
+  }
+}
+
+function openSharedExamFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const rawTest = (params.get('test') || params.get('exam') || '').trim().toLowerCase();
+    const rawSeed = normalizeExamSeed(params.get('kod') || params.get('seed') || '');
+    const validExams = new Set(['basic', 'intermediate', 'advanced', 'final', 'mini']);
+    if (rawTest && validExams.has(rawTest) && examController) {
+      examController.openExam(rawTest, null, rawSeed ? { seed: rawSeed } : {});
+    }
+  } catch {
+    // Tiho ignoriši ako URL parametri nisu dostupni
   }
 }
 
@@ -339,6 +373,19 @@ function init() {
   registerMerenjeAdvancedTasks();
   registerObradaAdvancedTasks();
 
+  formulasController = createFormulasController({
+    getState: () => state,
+    onScriptChange: (nextScript) => {
+      if (nextScript === state.script) return;
+      updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
+      if (practiceController) practiceController.syncScript();
+      if (examController) examController.syncScript();
+      if (formulasController) formulasController.syncScript();
+      announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
+    },
+    onAnnounce: (msg) => announce(msg)
+  });
+
   practiceController = createPracticeController({
     getState: () => state,
     onScriptChange: (nextScript) => {
@@ -346,6 +393,9 @@ function init() {
       updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
       if (examController) {
         examController.syncScript();
+      }
+      if (formulasController) {
+        formulasController.syncScript();
       }
       announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
     },
@@ -364,6 +414,11 @@ function init() {
       renderAll({ skipStaticSections: true });
       announce(`${t(UI_STRINGS.status[status], state.script)}`);
     },
+    onOpenFormulas: (defaultTab, sourceEl) => {
+      if (formulasController) {
+        formulasController.openFormulas(defaultTab, sourceEl);
+      }
+    },
     onAnnounce: (msg) => announce(msg)
   });
 
@@ -376,6 +431,9 @@ function init() {
       updateState({ script: nextScript }, { persist: true, skipStaticSections: false });
       if (practiceController) {
         practiceController.syncScript();
+      }
+      if (formulasController) {
+        formulasController.syncScript();
       }
       announce(nextScript === 'cyrl' ? 'Писмо промењено на ћирилицу.' : 'Pismo promenjeno na latinicu.');
     },
@@ -408,6 +466,7 @@ function init() {
 
   bindEvents();
   renderAll({ skipStaticSections: false });
+  openSharedExamFromUrl();
   registerServiceWorker();
 }
 

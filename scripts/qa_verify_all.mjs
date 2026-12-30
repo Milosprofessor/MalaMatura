@@ -117,6 +117,7 @@ const REQUIRED_FILES = [
   'assets/js/measurement-svg.js',
   'assets/js/data-visuals.js',
   'assets/js/exam-ui.js',
+  'assets/js/formulas-ui.js',
   'assets/js/icons.js',
   'assets/js/practice-ui.js',
   'assets/js/state.js',
@@ -306,9 +307,9 @@ if (cacheArrayMatch) {
 const swCacheHeaderMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
 const swCacheHeaderVersion = swCacheHeaderMatch ? Number(swCacheHeaderMatch[1]) : 0;
 check(
-  'sw.js: CACHE_NAME je >= 24 (malamatura-v24 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
+  'sw.js: CACHE_NAME je >= 26 (malamatura-v26 ili novija verzija) i koristi network-first strategiju sa keš fallback-om',
   Boolean(swCacheHeaderMatch) &&
-    swCacheHeaderVersion >= 24 &&
+    swCacheHeaderVersion >= 26 &&
     /event\.respondWith\(\s*fetch\(request\)/.test(swContent),
   swCacheHeaderMatch
     ? `Verzija: malamatura-v${swCacheHeaderVersion}, network-first=${/event\.respondWith\(\s*fetch\(request\)/.test(swContent)}`
@@ -6126,8 +6127,8 @@ section('11. Regresione provere (mobilni unos, invalidFormat, placeholderi, 2C, 
   const swCacheMatch = swContent.match(/const\s+CACHE_NAME\s*=\s*['"]malamatura-v(\d+)['"]/);
   const swCacheVersion = swCacheMatch ? Number(swCacheMatch[1]) : 0;
   check(
-    'sw.js: CACHE_NAME je podignut na malamatura-v24 ili noviju verziju',
-    Boolean(swCacheMatch) && swCacheVersion >= 24,
+    'sw.js: CACHE_NAME je podignut na malamatura-v26 ili noviju verziju',
+    Boolean(swCacheMatch) && swCacheVersion >= 26,
     swCacheMatch ? `Pronađeno: malamatura-v${swCacheVersion}` : 'CACHE_NAME nije pronađen u očekivanom formatu'
   );
 }
@@ -10313,6 +10314,194 @@ section('24. Faza 3 (završnica) — Test za napredni nivo (20), Probna mala mat
     'Napredni parser odgovora (nalazi simulacije 1 000 učenika): mešoviti brojevi (5 1/2, −2 3/4), prefiks promenljive (x = 19, α = 45°) i srpska tačka za hiljade (20.071, 1.200.000, 1.250,5) bez kvarenja 1.125',
     parserFixOk,
     `parserFixOk=${parserFixOk}`
+  );
+}
+
+// ============================================================================
+// 25. P0 + P1 PAKET — ODELJENSKI KOD (SEED), MINI-TEST (10), PODSETNIK FORMULA I A4 ŠTAMPA
+// ============================================================================
+section('25. P0 + P1 paket — Odeljenski kod (seed), Mini-test (10), Podsetnik formula (Pitagora) i A4 štampa');
+
+// 25.1 Determinističko generisanje po odeljenskom kodu (seed) za svih 5 testova
+{
+  const seedLevels = ['basic', 'intermediate', 'advanced', 'final', 'mini'];
+  const seedIssues = [];
+  for (const lvl of seedLevels) {
+    const runA = generateFullLevelExam(lvl, { seed: '8A-JUN' });
+    const runB = generateFullLevelExam(lvl, { seed: '  8a-jun  ' });
+    const runDiff = generateFullLevelExam(lvl, { seed: '8B-JUN' });
+    const sigA = runA.map((x) => `${x.topicId}|${x.prompt}|${x.answer?.display || ''}`).join('||');
+    const sigB = runB.map((x) => `${x.topicId}|${x.prompt}|${x.answer?.display || ''}`).join('||');
+    const sigDiff = runDiff.map((x) => `${x.topicId}|${x.prompt}|${x.answer?.display || ''}`).join('||');
+    if (sigA !== sigB) {
+      seedIssues.push(`${lvl}: isti seed nije vratio identične zadatke`);
+    }
+    if (sigA === sigDiff) {
+      seedIssues.push(`${lvl}: različiti seed-ovi vratili su isti test`);
+    }
+  }
+  const codeNormOk =
+    registryMod.normalizeExamSeed('  8a-jun!@#  ') === '8A-JUN' &&
+    /^MM-[2-9A-HJ-NP-Z]{4}$/.test(registryMod.generateFriendlyExamCode());
+
+  check(
+    'Deterministički odeljenski kod (seed): isti kod vraća 100% identične zadatke na svih 5 testova, različit kod vraća drugačiji test',
+    seedIssues.length === 0 && codeNormOk,
+    seedIssues.slice(0, 6).join('; ') || `codeNormOk=${codeNormOk}`
+  );
+}
+
+// 25.2 Stres-test: 30 brzih MINI-TESTOVA (10 zadataka = 300 zadataka)
+{
+  const MINI_RUNS = 30;
+  const miniIssues = [];
+  let totalMiniTasks = 0;
+
+  for (let run = 0; run < MINI_RUNS; run += 1) {
+    const tasks = generateFullLevelExam('mini');
+    totalMiniTasks += tasks.length;
+    if (tasks.length !== 10) {
+      miniIssues.push(`Mini #${run + 1}: dužina=${tasks.length} (očekivano 10)`);
+      continue;
+    }
+
+    const domCounts = new Map(BASIC_EXAM_DOMAIN_ORDER.map((d) => [d, 0]));
+    const lvlCounts = { basic: 0, intermediate: 0, advanced: 0 };
+    const topicSet = new Set();
+    let numCount = 0;
+    let prevDom = null;
+
+    for (let i = 0; i < tasks.length; i += 1) {
+      const task = tasks[i];
+      const [dId, lId] = String(task.topicId || '').split(':');
+      const expectedTier = i < 4 ? 'basic' : i < 8 ? 'intermediate' : 'advanced';
+      if (lId !== expectedTier) {
+        miniIssues.push(`Mini #${run + 1} #${i + 1}: nivo="${lId}" (očekivano "${expectedTier}")`);
+      }
+      if (lId in lvlCounts) lvlCounts[lId] += 1;
+      if (domCounts.has(dId)) domCounts.set(dId, domCounts.get(dId) + 1);
+      if (prevDom && dId === prevDom) {
+        miniIssues.push(`Mini #${run + 1}: dva uzastopna iz iste oblasti "${dId}" na ${i}/${i + 1}`);
+      }
+      prevDom = dId;
+      if (topicSet.has(task.topicId)) miniIssues.push(`Mini #${run + 1}: ponovljena tema ${task.topicId}`);
+      topicSet.add(task.topicId);
+      if (task.kind === 'num') numCount += 1;
+    }
+
+    if (lvlCounts.basic !== 4 || lvlCounts.intermediate !== 4 || lvlCounts.advanced !== 2) {
+      miniIssues.push(`Mini #${run + 1}: kvote ${JSON.stringify(lvlCounts)} (očekivano 4/4/2)`);
+    }
+    for (const [dId, cnt] of domCounts.entries()) {
+      if (cnt !== 2) miniIssues.push(`Mini #${run + 1}: oblast ${dId} ima ${cnt} umesto 2`);
+    }
+    if (numCount < 3 || numCount > 5) {
+      miniIssues.push(`Mini #${run + 1}: numCount=${numCount} van 3..5`);
+    }
+  }
+
+  let stMini = createDefaultState();
+  stMini = recordExamResult(stMini, 'mini', { correct: 9, total: 10, scaledPoints: '6,3', durationSec: 1200 });
+  const miniStateOk =
+    isFullLevelExamReady('mini') === true &&
+    getExamStats(stMini, 'mini').bestCorrect === 9 &&
+    getExamStats(stMini, 'mini').bestTotal === 10;
+
+  check(
+    `Stres-test Brzog mini-testa (${MINI_RUNS} testova = ${totalMiniTasks} zadataka): 4O+4S+2N progresivno, po 2 iz svake oblasti, 0 uzastopnih, 3–5 num i čuvanje u state.js`,
+    totalMiniTasks === MINI_RUNS * 10 && miniIssues.length === 0 && miniStateOk,
+    miniIssues.slice(0, 6).join('; ') || `miniStateOk=${miniStateOk}`
+  );
+}
+
+// 25.3 Podsetnik formula (formulas-ui.js): P/V preko B i M za prizmu i piramidu, konačne za kocku/kvadar/tetraedar, Pitagorine teoreme i SVG smoke-test
+{
+  const formulasMod = await import(pathToFileURL(path.join(ROOT, 'assets/js/formulas-ui.js')).href);
+  const tabs = formulasMod.FORMULA_TABS || [];
+  const allFormulaText = tabs
+    .flatMap((tb) => tb.cards)
+    .flatMap((c) => [c.title, ...c.items.map((it) => `${it.formula} ${it.note}`)])
+    .join(' | ');
+
+  const hasPrismBM = allFormulaText.includes('P = 2B + M') && allFormulaText.includes('V = B · H');
+  const hasPrismPyth = allFormulaText.includes('D² = d² + H²') && allFormulaText.includes('d₁² = a² + H²');
+  const hasCubeFinal = allFormulaText.includes('P = 6a²') && allFormulaText.includes('V = a³');
+  const hasCuboidFinal = allFormulaText.includes('P = 2(ab + ac + bc)') && allFormulaText.includes('V = a · b · c');
+  const hasPyramidBM = allFormulaText.includes('P = B + M') && allFormulaText.includes('V = (B · H)/3');
+  const hasPyramid3Pyth =
+    allFormulaText.includes('h² = H² + r²') &&
+    allFormulaText.includes('s² = H² + R²') &&
+    allFormulaText.includes('s² = h² + (a/2)²');
+  const hasTetraFinal = allFormulaText.includes('P = a²√3') && allFormulaText.includes('V = (a³√2)/12');
+
+  let svgBuilt = 0;
+  const svgIssues = [];
+  const prevDoc = globalThis.document;
+  const makeMockEl = (tag) => ({
+    tagName: String(tag).toUpperCase(),
+    attrs: new Map(),
+    children: [],
+    setAttribute(k, v) { this.attrs.set(k, String(v)); },
+    getAttribute(k) { return this.attrs.get(k) || null; },
+    appendChild(ch) { this.children.push(ch); return ch; }
+  });
+  globalThis.document = {
+    createElement: makeMockEl,
+    createElementNS: (_ns, tag) => makeMockEl(tag),
+    createTextNode: (txt) => ({ nodeType: 3, textContent: String(txt ?? '') })
+  };
+  try {
+    for (const tb of tabs) {
+      for (const card of tb.cards) {
+        if (typeof card.svgBuilder === 'function') {
+          for (const sc of ['latn', 'cyrl']) {
+            const svg = card.svgBuilder(sc);
+            svgBuilt += 1;
+            const dump = JSON.stringify(svg, (_k, v) => (v instanceof Map ? Object.fromEntries(v) : v));
+            if (dump.includes('NaN') || dump.includes('undefined') || dump.includes('[[')) {
+              svgIssues.push(`${tb.id}/${sc}: neispravan SVG sadržaj`);
+            }
+          }
+        }
+      }
+    }
+  } finally {
+    globalThis.document = prevDoc;
+  }
+
+  check(
+    `Podsetnik formula (${tabs.length} tabova, ${svgBuilt} SVG rendera Lat+Ћир): Prizma/Piramida preko B i M + sve Pitagorine teoreme; Kocka/Kvadar/Tetraedar konačne formule; 0 NaN/[[`,
+    tabs.length === 5 &&
+      hasPrismBM &&
+      hasPrismPyth &&
+      hasCubeFinal &&
+      hasCuboidFinal &&
+      hasPyramidBM &&
+      hasPyramid3Pyth &&
+      hasTetraFinal &&
+      svgBuilt === 10 &&
+      svgIssues.length === 0,
+    `prism=${hasPrismBM}/${hasPrismPyth}, cube=${hasCubeFinal}, cuboid=${hasCuboidFinal}, pyr=${hasPyramidBM}/${hasPyramid3Pyth}, tetra=${hasTetraFinal}, svgs=${svgBuilt}, issues=${svgIssues.join('; ')}`
+  );
+}
+
+// 25.4 A4 štampa testa + ključ za nastavnika + a11y (tačno jedan h1 u DOM-u)
+{
+  const htmlText = readText('index.html');
+  const uiRenderText = readText('assets/js/ui-render.js');
+  const cssText = readText('assets/css/components.css');
+  const printAndA11yOk =
+    htmlText.includes('id="exam-print-sheet"') &&
+    htmlText.includes('id="formulas-modal-root"') &&
+    htmlText.includes('id="btn-open-formulas"') &&
+    !uiRenderText.includes("h('h1', 'print-title')") &&
+    cssText.includes('body.exam-print-mode .exam-print-sheet') &&
+    cssText.includes('page-break-before: always');
+
+  check(
+    'A4 štampa testa + ključ za nastavnika i a11y (uklonjen skriveni h1 iz print bloka, dodati #exam-print-sheet i #formulas-modal-root)',
+    printAndA11yOk,
+    `printAndA11yOk=${printAndA11yOk}`
   );
 }
 

@@ -686,13 +686,73 @@ export const FINAL_EXAM_LEVEL_QUOTAS = Object.freeze({
   intermediate: 7,
   advanced: 5
 });
+export const MINI_EXAM_LEVEL_QUOTAS = Object.freeze({
+  basic: 4,
+  intermediate: 4,
+  advanced: 2
+});
 
 const EXAM_NUM_BOUNDS = Object.freeze({
   basic: { min: 5, max: 8 },
   intermediate: { min: 5, max: 8 },
   advanced: { min: 6, max: 10 },
-  final: { min: 6, max: 9 }
+  final: { min: 6, max: 9 },
+  mini: { min: 3, max: 5 }
 });
+
+/**
+ * Normalizuje odeljenski kod testa (seed) za determinističko generisanje istog testa celom odeljenju.
+ */
+export function normalizeExamSeed(rawSeed) {
+  if (typeof rawSeed !== 'string' && typeof rawSeed !== 'number') return '';
+  return String(rawSeed)
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9_-]/g, '')
+    .slice(0, 24);
+}
+
+/**
+ * Generiše kratak, čitljiv odeljenski kod (bez dvosmislenih znakova 0/O/1/I).
+ */
+export function generateFriendlyExamCode() {
+  const alphabet = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  let suffix = '';
+  for (let i = 0; i < 4; i += 1) {
+    suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return `MM-${suffix}`;
+}
+
+function hashSeedString(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function createMulberry32(seedUint32) {
+  let a = seedUint32 >>> 0;
+  return function seededRandom() {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let r = Math.imul(a ^ (a >>> 15), 1 | a);
+    r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+    return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function withSeededMathRandom(seedKey, fn) {
+  const origRandom = Math.random;
+  Math.random = createMulberry32(hashSeedString(seedKey));
+  try {
+    return fn();
+  } finally {
+    Math.random = origRandom;
+  }
+}
 
 function getDomainIdFromTopicId(topicId) {
   if (typeof topicId !== 'string') return '';
@@ -859,7 +919,25 @@ function buildFinalExamPlan() {
   return plan;
 }
 
-function orderFinalExamEntries(entries) {
+function buildMiniExamPlan() {
+  // Svaka od 5 oblasti dobija tačno po 2 zadatka (ukupno 10 zadataka):
+  // 2 oblasti: (1 osnovni, 1 napredni), 2 oblasti: (1 osnovni, 1 srednji), 1 oblast: (2 srednja).
+  // Ukupno: 4 osnovna (1–4) + 4 srednja (5–8) + 2 napredna (9–10) = 10 zadataka.
+  const shuffledDomains = shuffleCopy(BASIC_EXAM_DOMAIN_ORDER);
+  const plan = new Map();
+  shuffledDomains.forEach((domainId, idx) => {
+    if (idx < 2) {
+      plan.set(domainId, { basic: 1, intermediate: 0, advanced: 1 });
+    } else if (idx < 4) {
+      plan.set(domainId, { basic: 1, intermediate: 1, advanced: 0 });
+    } else {
+      plan.set(domainId, { basic: 0, intermediate: 2, advanced: 0 });
+    }
+  });
+  return plan;
+}
+
+function orderMultiLevelExamEntries(entries) {
   const ordered = [];
   let prevLastDomain = null;
 
@@ -877,11 +955,11 @@ function orderFinalExamEntries(entries) {
 
 /**
  * Vraća true ako svih 5 oblasti iz BASIC_EXAM_DOMAIN_ORDER imaju bar 4 registrovane teme za dati nivo
- * (odnosno za sva 3 nivoa kada je levelId === 'final').
+ * (odnosno za sva 3 nivoa kada je levelId === 'final' ili 'mini').
  */
 export function isFullLevelExamReady(levelId = 'basic') {
   if (typeof levelId !== 'string' || !levelId) return false;
-  if (levelId === 'final') {
+  if (levelId === 'final' || levelId === 'mini') {
     return EXAM_LEVEL_ORDER.every((lvl) => isFullLevelExamReady(lvl));
   }
   return BASIC_EXAM_DOMAIN_ORDER.every(
@@ -889,24 +967,16 @@ export function isFullLevelExamReady(levelId = 'basic') {
   );
 }
 
-/**
- * Generiše puni test od tačno 20 jedinstvenih zadataka:
- * - za 'basic' / 'intermediate' / 'advanced': po 4 različite teme iz svake od 5 oblasti,
- * - za 'final' (Probna mala matura): 8 osnovnih (1–8) + 7 srednjih (9–15) + 5 naprednih (16–20),
- *   po 4 zadatka iz svake od 5 oblasti, progresivno po težini i bez dva uzastopna zadatka iz iste oblasti.
- */
-export function generateFullLevelExam(levelId = 'basic') {
-  if (!isFullLevelExamReady(levelId)) return [];
-
+function generateExamInternal(levelId) {
   const bounds = EXAM_NUM_BOUNDS[levelId] || EXAM_NUM_BOUNDS.basic;
   let bestEntries = null;
   let bestDistance = Infinity;
 
-  if (levelId === 'final') {
+  if (levelId === 'final' || levelId === 'mini') {
     for (let attempt = 0; attempt < EXAM_MAX_BALANCE_ATTEMPTS; attempt += 1) {
       const seenKeys = new Set();
       const entries = [];
-      const plan = buildFinalExamPlan();
+      const plan = levelId === 'mini' ? buildMiniExamPlan() : buildFinalExamPlan();
 
       for (const domainId of BASIC_EXAM_DOMAIN_ORDER) {
         const quotas = plan.get(domainId);
@@ -930,7 +1000,7 @@ export function generateFullLevelExam(levelId = 'basic') {
 
       const distance = rebalanceExamEntries(entries, seenKeys, bounds.min, bounds.max);
       if (distance === 0) {
-        return orderFinalExamEntries(entries);
+        return orderMultiLevelExamEntries(entries);
       }
       if (distance < bestDistance) {
         bestDistance = distance;
@@ -938,7 +1008,7 @@ export function generateFullLevelExam(levelId = 'basic') {
       }
     }
 
-    return bestEntries ? orderFinalExamEntries(bestEntries) : [];
+    return bestEntries ? orderMultiLevelExamEntries(bestEntries) : [];
   }
 
   for (let attempt = 0; attempt < EXAM_MAX_BALANCE_ATTEMPTS; attempt += 1) {
@@ -973,6 +1043,21 @@ export function generateFullLevelExam(levelId = 'basic') {
   }
 
   return bestEntries ? interleaveWithoutAdjacentDomains(bestEntries) : [];
+}
+
+/**
+ * Generiše puni test (20 zadataka za basic/intermediate/advanced/final, 10 zadataka za mini).
+ * Ako se prosledi `options.seed`, generisanje je 100% determinističko za ceo razred (odeljenski kod).
+ */
+export function generateFullLevelExam(levelId = 'basic', options = {}) {
+  if (!isFullLevelExamReady(levelId)) return [];
+  const normalizedSeed = normalizeExamSeed(options?.seed || '');
+  if (normalizedSeed) {
+    return withSeededMathRandom(`malamatura:${levelId}:${normalizedSeed}`, () =>
+      generateExamInternal(levelId)
+    );
+  }
+  return generateExamInternal(levelId);
 }
 
 /**
@@ -1079,11 +1164,11 @@ export function gradeExam(tasks, answersByIndex) {
   const maxScaledPoints = total > 0 ? formatScaledExamPoints(total) : '14';
 
   let readinessTier;
-  if (correct >= 18) {
+  if (percent >= 90) {
     readinessTier = 'mastered';
-  } else if (correct >= 15) {
+  } else if (percent >= 75) {
     readinessTier = 'good';
-  } else if (correct >= 11) {
+  } else if (percent >= 55) {
     readinessTier = 'partial';
   } else {
     readinessTier = 'needs_work';

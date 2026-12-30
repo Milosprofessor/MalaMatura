@@ -9,7 +9,7 @@ export const STATUS_ORDER = ['todo', 'practicing', 'mastered'];
 const VALID_SCRIPTS = new Set(['latn', 'cyrl']);
 const VALID_VIEW_MODES = new Set(['domains', 'levels']);
 const VALID_LEVELS = new Set(['basic', 'intermediate', 'advanced']);
-const VALID_EXAM_IDS = new Set(['basic', 'intermediate', 'advanced', 'final']);
+const VALID_EXAM_IDS = new Set(['basic', 'intermediate', 'advanced', 'final', 'mini']);
 const VALID_FILTERS = new Set(['all', 'todo', 'practicing', 'mastered']);
 const VALID_STATUSES = new Set(STATUS_ORDER);
 

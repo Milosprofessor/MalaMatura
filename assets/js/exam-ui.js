@@ -14,7 +14,9 @@ import {
   gradeExam,
   checkTaskAnswer,
   formatScaledExamPoints,
-  isFullLevelExamReady
+  isFullLevelExamReady,
+  normalizeExamSeed,
+  generateFriendlyExamCode
 } from './tasks/registry.js';
 import {
   SI_AND_SYMBOL_UNITS,
@@ -31,6 +33,10 @@ const MC_LETTERS_CYRL = ['А', 'Б', 'В', 'Г'];
 
 const DOMAIN_MAP = new Map(DOMAINS.map((d) => [d.id, d]));
 
+function isMultiLevelExam(levelId) {
+  return levelId === 'final' || levelId === 'mini';
+}
+
 function getExamCopy(levelId = DEFAULT_EXAM_LEVEL_ID) {
   return UI_STRINGS.exam.byLevel?.[levelId] || UI_STRINGS.exam.byLevel?.basic || UI_STRINGS.exam;
 }
@@ -38,18 +44,20 @@ function getExamCopy(levelId = DEFAULT_EXAM_LEVEL_ID) {
 function getCountdownSeconds(levelId = DEFAULT_EXAM_LEVEL_ID) {
   const copy = getExamCopy(levelId);
   const fallbackMins =
-    levelId === 'advanced' || levelId === 'final'
-      ? 120
-      : levelId === 'intermediate'
-        ? 90
-        : 60;
+    levelId === 'mini'
+      ? 30
+      : levelId === 'advanced' || levelId === 'final'
+        ? 120
+        : levelId === 'intermediate'
+          ? 90
+          : 60;
   const mins = Number(copy.countdownMinutes) || fallbackMins;
   return mins * 60;
 }
 
 function getLevelSteps(levelId = DEFAULT_EXAM_LEVEL_ID) {
   if (levelId === 'intermediate') return 2;
-  if (levelId === 'advanced' || levelId === 'final') return 3;
+  if (levelId === 'advanced' || levelId === 'final' || levelId === 'mini') return 3;
   return 1;
 }
 
@@ -291,7 +299,279 @@ export function createExamController(callbacks) {
     }
   }
 
-  function openExam(levelId = DEFAULT_EXAM_LEVEL_ID, sourceEl = null) {
+  function buildShareUrl(levelId, seedCode) {
+    const cleanSeed = normalizeExamSeed(seedCode);
+    const base = `${window.location.origin}${window.location.pathname}`;
+    const params = new URLSearchParams();
+    params.set('test', levelId);
+    if (cleanSeed) params.set('kod', cleanSeed);
+    return `${base}?${params.toString()}`;
+  }
+
+  function copyShareLink() {
+    if (!session) return;
+    let code = normalizeExamSeed(session.seed);
+    if (!code) {
+      code = generateFriendlyExamCode();
+      session.seed = code;
+    }
+    const url = buildShareUrl(session.levelId, code);
+    const finishCopy = () => {
+      session.seedCopied = true;
+      render({ preserveScroll: true });
+      const script = getState().script;
+      onAnnounce(t(UI_STRINGS.exam.seedCopiedMsg, script));
+    };
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(url).then(finishCopy).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.setAttribute('readonly', 'true');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+        } catch {
+          // Tiho ignoriši
+        }
+        ta.remove();
+        finishCopy();
+      });
+    } else {
+      finishCopy();
+    }
+  }
+
+  function buildPrintableExamSheet(tasks, levelId, seedCode, includeKey, script) {
+    const printRoot = document.getElementById('exam-print-sheet');
+    if (!printRoot || !Array.isArray(tasks) || tasks.length === 0) return false;
+
+    const levelCopy = getExamCopy(levelId);
+    const letters = script === 'cyrl' ? MC_LETTERS_CYRL : MC_LETTERS_LATN;
+    const maxPts = formatScaledExamPoints(tasks.length);
+    const cleanSeed = normalizeExamSeed(seedCode);
+
+    printRoot.replaceChildren();
+
+    // 1. Zaglavlje A4 radnog lista
+    const header = h('header', 'exam-print-header');
+    const titleRow = h('div', 'exam-print-title-row');
+    const brandP = h('p', 'exam-print-brand');
+    brandP.textContent = `${t(UI_STRINGS.brandName, script)} · ${t(UI_STRINGS.exam.printSheetSubtitle, script)}`;
+    const mainTitle = h('p', 'exam-print-title');
+    mainTitle.textContent = t(levelCopy.title || UI_STRINGS.exam.title, script);
+    titleRow.append(brandP, mainTitle);
+
+    const metaRow = h('div', 'exam-print-meta-row');
+    const countSpan = h('span', 'exam-print-meta-pill');
+    countSpan.textContent = `${tasks.length} ${t('zadataka', script)} · ${levelCopy.countdownMinutes || 60} ${t('min', script)}`;
+    metaRow.appendChild(countSpan);
+    if (cleanSeed) {
+      const codeSpan = h('span', 'exam-print-meta-pill exam-print-meta-pill--code');
+      codeSpan.textContent = `${t(UI_STRINGS.exam.seedActiveBadge, script)} ${cleanSeed}`;
+      metaRow.appendChild(codeSpan);
+    }
+
+    const fieldsGrid = h('div', 'exam-print-student-fields');
+    const fieldSpecs = [
+      UI_STRINGS.exam.printStudentName,
+      UI_STRINGS.exam.printStudentClass,
+      UI_STRINGS.exam.printStudentDate,
+      `${UI_STRINGS.exam.printStudentScore} _____ / ${maxPts}`
+    ];
+    fieldSpecs.forEach((lbl, fIdx) => {
+      const fBox = h('div', 'exam-print-field');
+      fBox.textContent = fIdx < 3 ? `${t(lbl, script)} _____________________` : t(lbl, script);
+      fieldsGrid.appendChild(fBox);
+    });
+
+    header.append(titleRow, metaRow, fieldsGrid);
+    printRoot.appendChild(header);
+
+    // 2. Lista svih zadataka (sa SVG skicama, tabelama i vertikalnim razlomcima)
+    const tasksList = h('ol', 'exam-print-tasks');
+    tasks.forEach((task, idx) => {
+      const li = h('li', 'exam-print-task');
+      const domain = getDomainFromTask(task);
+      const taskLvl = getTaskLevelId(task);
+
+      const tHead = h('div', 'exam-print-task-head');
+      const numEl = h('span', 'exam-print-task-num');
+      numEl.textContent = `${idx + 1}.`;
+      tHead.appendChild(numEl);
+
+      const metaParts = [];
+      if (isMultiLevelExam(levelId) && UI_STRINGS.exam.levelCompactLabels?.[taskLvl]) {
+        metaParts.push(t(UI_STRINGS.exam.levelCompactLabels[taskLvl], script));
+      }
+      if (domain) {
+        metaParts.push(t(domain.shortTitle, script));
+      }
+      if (metaParts.length > 0) {
+        const metaTag = h('span', 'exam-print-task-meta');
+        metaTag.textContent = metaParts.join(' · ');
+        tHead.appendChild(metaTag);
+      }
+      li.appendChild(tHead);
+
+      const promptP = h('p', 'exam-print-task-prompt');
+      renderPracticeRichText(promptP, task.prompt, script);
+      li.appendChild(promptP);
+
+      if (task.visual) {
+        const visualNode = buildTaskVisualNode(task, script, false);
+        if (visualNode) {
+          const vWrap = h('div', 'exam-print-task-visual');
+          vWrap.appendChild(visualNode);
+          li.appendChild(vWrap);
+        }
+      }
+
+      if (task.kind === 'mc4' && Array.isArray(task.options)) {
+        const optsGrid = h('div', 'exam-print-mc-grid');
+        task.options.forEach((opt, optIdx) => {
+          const optBox = h('div', 'exam-print-mc-item');
+          const circle = h('span', 'exam-print-mc-letter');
+          circle.textContent = letters[optIdx] || String(optIdx + 1);
+          const lbl = h('span', 'exam-print-mc-text');
+          renderPracticeRichText(lbl, opt.label, script);
+          optBox.append(circle, lbl);
+          optsGrid.appendChild(optBox);
+        });
+        li.appendChild(optsGrid);
+      } else {
+        const ansLine = h('div', 'exam-print-answer-line');
+        const ansLbl = h('span', 'exam-print-answer-label');
+        ansLbl.textContent = `${t(UI_STRINGS.exam.printAnswerLineLabel, script)} ______________________`;
+        ansLine.appendChild(ansLbl);
+        if (task.answer?.unit) {
+          appendProtectedUnit(ansLine, task.answer.unit, script);
+        }
+        li.appendChild(ansLine);
+      }
+
+      tasksList.appendChild(li);
+    });
+    printRoot.appendChild(tasksList);
+
+    // 3. Opcioni poseban list: Ključ rešenja za nastavnika
+    if (includeKey) {
+      const keySec = h('section', 'exam-print-key');
+      const keyHead = h('div', 'exam-print-key-head');
+      const keyTitle = h('p', 'exam-print-key-title');
+      keyTitle.textContent = `${t(UI_STRINGS.exam.printKeyHeading, script)} — ${t(levelCopy.title || UI_STRINGS.exam.title, script)}`;
+      keyHead.appendChild(keyTitle);
+      if (cleanSeed) {
+        const keySeed = h('span', 'exam-print-meta-pill exam-print-meta-pill--code');
+        keySeed.textContent = `${t(UI_STRINGS.exam.seedActiveBadge, script)} ${cleanSeed}`;
+        keyHead.appendChild(keySeed);
+      }
+      keySec.appendChild(keyHead);
+
+      const keyTable = h('table', 'exam-print-key-table');
+      const thead = h('thead');
+      const hRow = h('tr');
+      [
+        UI_STRINGS.exam.printKeyColTask,
+        UI_STRINGS.exam.printKeyColMeta,
+        UI_STRINGS.exam.printKeyColAnswer,
+        UI_STRINGS.exam.printKeyColSteps
+      ].forEach((colLabel) => {
+        const th = h('th');
+        th.textContent = t(colLabel, script);
+        hRow.appendChild(th);
+      });
+      thead.appendChild(hRow);
+
+      const tbody = h('tbody');
+      tasks.forEach((task, idx) => {
+        const tr = h('tr');
+        const tdNum = h('td', 'exam-print-key-num');
+        tdNum.textContent = `${idx + 1}.`;
+
+        const domain = getDomainFromTask(task);
+        const taskLvl = getTaskLevelId(task);
+        const tdMeta = h('td', 'exam-print-key-meta');
+        const lvlTxt = UI_STRINGS.exam.levelCompactLabels?.[taskLvl]
+          ? t(UI_STRINGS.exam.levelCompactLabels[taskLvl], script)
+          : '';
+        tdMeta.textContent = [domain ? t(domain.shortTitle, script) : '', lvlTxt].filter(Boolean).join(' · ');
+
+        const tdAns = h('td', 'exam-print-key-ans');
+        if (task.kind === 'mc4') {
+          const optIdx = (task.options || []).findIndex((o) => o.id === task.correctOptionId);
+          const corrOpt = optIdx >= 0 ? task.options[optIdx] : null;
+          if (optIdx >= 0 && letters[optIdx]) {
+            const bLetter = h('strong');
+            bLetter.textContent = `${letters[optIdx]}) `;
+            tdAns.appendChild(bLetter);
+          }
+          const ansSpan = h('span');
+          renderPracticeRichText(ansSpan, corrOpt?.label || task.answer?.display || '', script, { autoWrapMath: true });
+          tdAns.appendChild(ansSpan);
+        } else {
+          const disp = task.answer?.display || '';
+          const ansSpan = h('span');
+          renderPracticeRichText(ansSpan, disp, script, { autoWrapMath: true });
+          tdAns.appendChild(ansSpan);
+          if (task.answer?.unit && shouldAppendUnit(disp, task.answer.unit)) {
+            appendProtectedUnit(tdAns, task.answer.unit, script);
+          }
+        }
+
+        const tdSteps = h('td', 'exam-print-key-steps');
+        const stepsArr = Array.isArray(task.steps) ? task.steps : [];
+        stepsArr.forEach((stepTxt, sIdx) => {
+          const p = h('div', 'exam-print-key-step');
+          renderPracticeRichText(p, `${sIdx + 1}) ${stepTxt}`, script);
+          tdSteps.appendChild(p);
+        });
+
+        tr.append(tdNum, tdMeta, tdAns, tdSteps);
+        tbody.appendChild(tr);
+      });
+      keyTable.append(thead, tbody);
+      keySec.appendChild(keyTable);
+      printRoot.appendChild(keySec);
+    }
+
+    return true;
+  }
+
+  function printCurrentExam({ includeKey = false } = {}) {
+    if (!session) return;
+    const script = getState().script;
+    let tasksToPrint = session.tasks;
+
+    // Ako se štampa sa start ekrana, osiguraj deterministički kod tako da
+    // "Štampaj test" i "Štampaj + ključ" uvek izbace IDENTIČAN test!
+    if (!Array.isArray(tasksToPrint) || tasksToPrint.length === 0) {
+      let code = normalizeExamSeed(session.seed);
+      if (!code) {
+        code = generateFriendlyExamCode();
+        session.seed = code;
+        render({ preserveScroll: true });
+      }
+      tasksToPrint = generateFullLevelExam(session.levelId, { seed: code });
+    }
+
+    const ok = buildPrintableExamSheet(tasksToPrint, session.levelId, session.seed, includeKey, script);
+    if (!ok) return;
+
+    const cleanup = () => {
+      document.body.classList.remove('exam-print-mode');
+      window.removeEventListener('afterprint', cleanup);
+    };
+    document.body.classList.add('exam-print-mode');
+    window.addEventListener('afterprint', cleanup);
+    window.print();
+    window.setTimeout(cleanup, 1500);
+  }
+
+  function openExam(levelId = DEFAULT_EXAM_LEVEL_ID, sourceEl = null, options = {}) {
     const targetLevel = typeof levelId === 'string' && levelId ? levelId : DEFAULT_EXAM_LEVEL_ID;
     if (!isFullLevelExamReady(targetLevel)) return;
 
@@ -304,6 +584,8 @@ export function createExamController(callbacks) {
       levelId: targetLevel,
       phase: 'intro',
       timerMode: 'countdown',
+      seed: normalizeExamSeed(options?.seed || ''),
+      seedCopied: false,
       tasks: [],
       answers: {},
       flagged: new Set(),
@@ -333,25 +615,35 @@ export function createExamController(callbacks) {
     onAnnounce(t(levelCopy.dialogLabel || UI_STRINGS.exam.dialogLabel, getState().script));
   }
 
-  function openBasicExam(sourceEl = null) {
-    openExam('basic', sourceEl);
+  function openBasicExam(sourceEl = null, options = {}) {
+    openExam('basic', sourceEl, options);
   }
 
-  function openIntermediateExam(sourceEl = null) {
-    openExam('intermediate', sourceEl);
+  function openIntermediateExam(sourceEl = null, options = {}) {
+    openExam('intermediate', sourceEl, options);
   }
 
-  function openAdvancedExam(sourceEl = null) {
-    openExam('advanced', sourceEl);
+  function openAdvancedExam(sourceEl = null, options = {}) {
+    openExam('advanced', sourceEl, options);
   }
 
-  function openFinalExam(sourceEl = null) {
-    openExam('final', sourceEl);
+  function openFinalExam(sourceEl = null, options = {}) {
+    openExam('final', sourceEl, options);
   }
 
-  function startActiveExam(timerModeOverride = null) {
+  function openMiniExam(sourceEl = null, options = {}) {
+    openExam('mini', sourceEl, options);
+  }
+
+  function startActiveExam(timerModeOverride = null, { clearSeed = false } = {}) {
     if (!session) return;
-    const tasks = generateFullLevelExam(session.levelId);
+    if (clearSeed) {
+      session.seed = '';
+      session.seedCopied = false;
+    }
+    const cleanSeed = normalizeExamSeed(session.seed);
+    session.seed = cleanSeed;
+    const tasks = generateFullLevelExam(session.levelId, cleanSeed ? { seed: cleanSeed } : {});
     if (!tasks || tasks.length === 0) return;
 
     stopTimer();
@@ -613,7 +905,7 @@ export function createExamController(callbacks) {
     const metaWrap = h('div', 'practice-header-meta');
     const codeBadge = h('span', 'practice-code-badge');
     codeBadge.append(
-      session.levelId === 'final'
+      isMultiLevelExam(session.levelId)
         ? createUiIcon('layers', 'level-steps-svg')
         : createLevelStepsIcon(getLevelSteps(session.levelId), 'level-steps-svg'),
       document.createTextNode(t(levelCopy.codeBadge || UI_STRINGS.exam.codeBadge, script))
@@ -622,6 +914,11 @@ export function createExamController(callbacks) {
     const title = h('h2', 'practice-title', { id: 'exam-dialog-title' });
     title.textContent = t(levelCopy.title || UI_STRINGS.exam.title, script);
     metaWrap.append(codeBadge, title);
+    if (session.seed && session.phase !== 'intro') {
+      const seedPill = h('span', 'exam-header-seed-pill');
+      seedPill.textContent = `${t(UI_STRINGS.exam.seedActiveBadge, script)} ${session.seed}`;
+      metaWrap.appendChild(seedPill);
+    }
 
     const rightControls = h('div', 'practice-header-controls exam-header-controls');
 
@@ -792,7 +1089,8 @@ export function createExamController(callbacks) {
       const bestBox = h('div', 'exam-intro-best');
       const bestMain = h('span', 'exam-intro-best-main');
       const bestPts = formatScaledExamPoints(examStats.bestCorrect);
-      bestMain.textContent = `${t(UI_STRINGS.exam.introBestLabel, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts} / 14)`;
+      const maxPts = formatScaledExamPoints(examStats.bestTotal);
+      bestMain.textContent = `${t(UI_STRINGS.exam.introBestLabel, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts} / ${maxPts})`;
       const bestSub = h('span', 'exam-intro-best-sub');
       bestSub.textContent = `${t(UI_STRINGS.exam.introAttemptsLabel, script)} ${examStats.attempts}`;
       bestBox.append(bestMain, bestSub);
@@ -857,6 +1155,82 @@ export function createExamController(callbacks) {
     timerSec.append(timerLabel, tilesGrid);
     body.appendChild(timerSec);
 
+    // Alati za nastavnike i rad na papiru: Odeljenski kod (seed) + A4 štampa testa i ključa
+    const teacherBox = h('section', 'exam-teacher-box');
+    const teacherHead = h('p', 'exam-intro-section-label');
+    teacherHead.textContent = t(UI_STRINGS.exam.teacherToolsTitle, script);
+
+    const seedRow = h('div', 'exam-seed-row');
+    const seedLabel = h('label', 'exam-seed-label', { for: 'exam-seed-input' });
+    seedLabel.textContent = t(UI_STRINGS.exam.seedLabel, script);
+
+    const seedControls = h('div', 'exam-seed-controls');
+    const seedInput = h('input', 'exam-seed-input', {
+      id: 'exam-seed-input',
+      type: 'text',
+      autocomplete: 'off',
+      spellcheck: 'false',
+      maxlength: '24',
+      placeholder: t(UI_STRINGS.exam.seedPlaceholder, script)
+    });
+    seedInput.value = session.seed || '';
+    seedInput.addEventListener('input', (event) => {
+      session.seed = normalizeExamSeed(event.target.value);
+      session.seedCopied = false;
+    });
+
+    const genSeedBtn = h('button', 'btn btn-secondary btn-inline-sm', {
+      type: 'button',
+      'data-exam-gen-seed': 'true'
+    });
+    genSeedBtn.textContent = t(UI_STRINGS.exam.seedGenerateBtn, script);
+    genSeedBtn.addEventListener('click', () => {
+      session.seed = generateFriendlyExamCode();
+      session.seedCopied = false;
+      seedInput.value = session.seed;
+      const copiedNote = teacherBox.querySelector('.exam-seed-copied');
+      if (copiedNote) copiedNote.hidden = true;
+    });
+
+    const copyLinkBtn = h('button', 'btn btn-secondary btn-inline-sm', {
+      type: 'button',
+      'data-exam-copy-link': 'true'
+    });
+    copyLinkBtn.textContent = t(UI_STRINGS.exam.seedCopyLinkBtn, script);
+    copyLinkBtn.addEventListener('click', () => copyShareLink());
+
+    seedControls.append(seedInput, genSeedBtn, copyLinkBtn);
+    seedRow.append(seedLabel, seedControls);
+
+    const copiedNote = h('p', 'exam-seed-copied', { role: 'status', 'aria-live': 'polite' });
+    copiedNote.textContent = t(UI_STRINGS.exam.seedCopiedMsg, script);
+    copiedNote.hidden = !session.seedCopied;
+
+    const printRow = h('div', 'exam-print-actions');
+    const printStudentBtn = h('button', 'btn btn-secondary btn-inline-sm', {
+      type: 'button',
+      'data-exam-print-sheet': 'student'
+    });
+    printStudentBtn.append(
+      createUiIcon('print', 'ui-svg'),
+      document.createTextNode(t(UI_STRINGS.exam.printStudentBtn, script))
+    );
+    printStudentBtn.addEventListener('click', () => printCurrentExam({ includeKey: false }));
+
+    const printKeyBtn = h('button', 'btn btn-secondary btn-inline-sm', {
+      type: 'button',
+      'data-exam-print-sheet': 'key'
+    });
+    printKeyBtn.append(
+      createUiIcon('print', 'ui-svg'),
+      document.createTextNode(t(UI_STRINGS.exam.printWithKeyBtn, script))
+    );
+    printKeyBtn.addEventListener('click', () => printCurrentExam({ includeKey: true }));
+
+    printRow.append(printStudentBtn, printKeyBtn);
+    teacherBox.append(teacherHead, seedRow, copiedNote, printRow);
+    body.appendChild(teacherBox);
+
     // Ispitna napomena
     const noteBox = h('aside', 'exam-intro-note');
     noteBox.appendChild(createUiIcon('note', 'ui-svg'));
@@ -894,7 +1268,7 @@ export function createExamController(callbacks) {
   }
 
   /**
-   * FAZA 2 — Rešavanje testa (1–20).
+   * FAZA 2 — Rešavanje testa (1–20 ili 1–10 za mini-test).
    */
   function buildActiveBody(script) {
     const body = h('div', 'practice-body exam-active-body');
@@ -903,7 +1277,7 @@ export function createExamController(callbacks) {
     const task = session.tasks[idx];
     const domain = getDomainFromTask(task);
 
-    // 1. Navigacija 1–20 + brojači
+    // 1. Navigacija 1–N + brojači
     const navPanel = h('section', 'exam-nav-panel', {
       'aria-label': t(UI_STRINGS.exam.navGridAria, script)
     });
@@ -920,7 +1294,10 @@ export function createExamController(callbacks) {
     flaggedEl.textContent = `${t(UI_STRINGS.exam.flaggedPrefix, script)} ${session.flagged.size}`;
     navStats.appendChild(flaggedEl);
 
-    const navGrid = h('div', 'exam-nav-grid', { role: 'group', 'aria-label': t(UI_STRINGS.exam.navGridAria, script) });
+    const navGrid = h('div', `exam-nav-grid${total <= 10 ? ' exam-nav-grid--10' : ''}`, {
+      role: 'group',
+      'aria-label': t(`Navigacija kroz ${total} zadataka testa`, script)
+    });
     for (let i = 0; i < total; i += 1) {
       const answered = hasAnswerValue(session.answers[i]);
       const isCurrent = i === idx;
@@ -936,7 +1313,7 @@ export function createExamController(callbacks) {
         'data-exam-nav': String(i),
         'aria-label': getNavButtonAriaLabel(i, script)
       };
-      if (session.levelId === 'final') {
+      if (isMultiLevelExam(session.levelId)) {
         const navTaskLevel = getTaskLevelId(session.tasks[i]);
         if (navTaskLevel) attrs['data-task-level'] = navTaskLevel;
       }
@@ -968,7 +1345,7 @@ export function createExamController(callbacks) {
       taskHead.appendChild(taskHeading);
 
       const badgesWrap = h('div', 'exam-task-badges');
-      if (session.levelId === 'final') {
+      if (isMultiLevelExam(session.levelId)) {
         const lvlBadge = buildTaskLevelBadge(getTaskLevelId(task), script);
         if (lvlBadge) badgesWrap.appendChild(lvlBadge);
       }
@@ -1408,8 +1785,9 @@ export function createExamController(callbacks) {
       );
       jumpBtn.addEventListener('click', () => {
         const targetId = graded.weakestDomainId;
-        const targetLevelId =
-          session.levelId === 'final' ? graded.weakestLevelId || null : session.levelId;
+        const targetLevelId = isMultiLevelExam(session.levelId)
+          ? graded.weakestLevelId || null
+          : session.levelId;
         close({ restoreFocus: false });
         if (typeof onJumpToDomain === 'function') {
           onJumpToDomain(targetId, targetLevelId);
@@ -1463,7 +1841,17 @@ export function createExamController(callbacks) {
       createUiIcon('reset', 'ui-svg'),
       document.createTextNode(t(UI_STRINGS.exam.newExamBtn, script))
     );
-    restartBtn.addEventListener('click', () => startActiveExam(session.timerMode));
+    restartBtn.addEventListener('click', () => startActiveExam(session.timerMode, { clearSeed: true }));
+
+    const printResBtn = h('button', 'btn btn-secondary', {
+      type: 'button',
+      'data-exam-print-results': 'true'
+    });
+    printResBtn.append(
+      createUiIcon('print', 'ui-svg'),
+      document.createTextNode(t(UI_STRINGS.exam.printResultsBtn, script))
+    );
+    printResBtn.addEventListener('click', () => printCurrentExam({ includeKey: true }));
 
     const backBtn = h('button', 'btn btn-secondary', {
       type: 'button',
@@ -1475,7 +1863,7 @@ export function createExamController(callbacks) {
     );
     backBtn.addEventListener('click', () => close());
 
-    actions.append(restartBtn, backBtn);
+    actions.append(restartBtn, printResBtn, backBtn);
     body.appendChild(actions);
 
     return body;
@@ -1532,8 +1920,8 @@ export function createExamController(callbacks) {
       return panel;
     }
 
-    // Mreža brojeva 1–20 sa ✓ / ✕
-    const reviewGrid = h('div', 'exam-nav-grid exam-review-grid', {
+    // Mreža brojeva 1–20 (ili 1–10 za mini-test) sa ✓ / ✕
+    const reviewGrid = h('div', `exam-nav-grid exam-review-grid${session.tasks.length <= 10 ? ' exam-nav-grid--10' : ''}`, {
       role: 'group',
       'aria-label': t(UI_STRINGS.exam.reviewTitle, script)
     });
@@ -1603,7 +1991,7 @@ export function createExamController(callbacks) {
     numLabel.textContent = `${t(UI_STRINGS.exam.taskCounterWord, script)} ${item.index + 1} / ${total}`;
     leftMeta.appendChild(numLabel);
 
-    if (session.levelId === 'final') {
+    if (isMultiLevelExam(session.levelId)) {
       const lvlBadge = buildTaskLevelBadge(item.levelId || getTaskLevelId(task), script);
       if (lvlBadge) leftMeta.appendChild(lvlBadge);
     }
@@ -1938,6 +2326,7 @@ export function createExamController(callbacks) {
     openIntermediateExam,
     openAdvancedExam,
     openFinalExam,
+    openMiniExam,
     close,
     isOpen,
     syncScript

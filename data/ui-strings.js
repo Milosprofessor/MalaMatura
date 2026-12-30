@@ -223,18 +223,39 @@ export const UI_STRINGS = {
       advanced: 'Napredni'
     },
     practiceWeakestBtn: 'Vežbaj najslabiju oblast',
-    reviewTitle: 'Pregled svih 20 zadataka',
+    reviewTitle: 'Pregled zadataka',
     filterAllLabel: 'Svi',
     filterWrongLabel: 'Netačni',
-    allCorrectNote: 'Svih 20 zadataka je tačno rešeno! Izaberi bilo koji broj iznad da pogledaš postupak.',
+    allCorrectNote: 'Svi zadaci su tačno rešeni! Izaberi bilo koji broj iznad da pogledaš postupak.',
     yourAnswerLabel: 'Tvoj odgovor:',
     unansweredValue: 'Nije odgovoreno',
     correctAnswerLabel: 'Tačan odgovor:',
     statusCorrect: 'Tačno',
     statusWrong: 'Netačno',
     statusUnanswered: 'Neodgovoreno',
-    newExamBtn: 'Novi test (novih 20 zadataka)',
+    newExamBtn: 'Novi test (novi zadaci)',
     backToMapBtn: 'Nazad na mapu oblasti',
+    teacherToolsTitle: 'Alati za nastavnike i rad na papiru (odeljenski kod i A4 štampa)',
+    seedLabel: 'Odeljenski kod (isti zadaci za celo odeljenje):',
+    seedPlaceholder: 'npr. 8A-JUN',
+    seedGenerateBtn: 'Generiši kod',
+    seedCopyLinkBtn: 'Kopiraj link za odeljenje',
+    seedCopiedMsg: 'Link je kopiran! Svaki učenik koji ga otvori dobiće iste zadatke.',
+    seedActiveBadge: 'Odeljenski kod:',
+    printStudentBtn: 'Štampaj test (A4)',
+    printWithKeyBtn: 'Štampaj + ključ za nastavnika',
+    printResultsBtn: 'Štampaj ovaj test i rešenja (A4)',
+    printSheetSubtitle: 'Radni list za štampu (A4)',
+    printStudentName: 'Ime i prezime:',
+    printStudentClass: 'Odeljenje:',
+    printStudentDate: 'Datum:',
+    printStudentScore: 'Bodovi:',
+    printAnswerLineLabel: 'Odgovor:',
+    printKeyHeading: 'Ključ rešenja za nastavnika',
+    printKeyColTask: 'Br.',
+    printKeyColMeta: 'Oblast / Nivo',
+    printKeyColAnswer: 'Tačan odgovor',
+    printKeyColSteps: 'Kratak postupak',
     byLevel: {
       basic: {
         dialogLabel: 'Test za osnovni nivo (20 zadataka)',
@@ -313,7 +334,7 @@ export const UI_STRINGS = {
         introStructure: '20 zadataka · 8 osnovnih + 7 srednjih + 5 naprednih · svih 5 oblasti · 120 min',
         bannerNewStamp: 'Zvanični format · 8 osnovnih + 7 srednjih + 5 naprednih · 120 min',
         bannerTitle: 'Probna mala matura — simulacija završnog ispita (20 zadataka)',
-        bannerDesc: 'Verodostojna simulacija završnog ispita po ZVKOV rasporedu: zadaci 1–8 osnovni, 9–15 srednji i 16–20 napredni nivo, tačno po 4 zadatka iz svake od 5 oblasti, uz skalu do 14 bodova (×0,7) i analizu po nivoima i oblastima.',
+        bannerDesc: 'Verodostojna simulacija završnog ispita po ZVKOV rasporedu: zadaci 1–8 osnovni, 9–15 srednji i 16–20 napredni nivo, tačno po 4 zadatka iz svake od 5 oblasti, uz odeljenski kod i A4 štampu sa ključem.',
         roadmapCta: 'Probna mala matura (20)',
         countdownMinutes: 120,
         timerTitle: '120 min (zvanično vreme)',
@@ -328,35 +349,72 @@ export const UI_STRINGS = {
           partial: 'Solidan rezultat na probnom ispitu! Pogledaj gde gubiš najviše poena po nivoima i oblastima i usmeri vežbanje baš tamo.',
           needs_work: 'Probni test je najbolja dijagnostika pre juna — prvo učvrsti osnovni nivo i najslabiju oblast, pa ponovi simulaciju.'
         }
+      },
+      mini: {
+        dialogLabel: 'Brzi mini-test — 10 zadataka iz svih 5 oblasti (30 min)',
+        codeBadge: 'BRZA PROVERA · Mini-test (10 zadataka)',
+        title: 'Brzi mini-test (10 zadataka)',
+        closeAria: 'Zatvori mini-test',
+        introStructure: '10 zadataka · 4 osnovna + 4 srednja + 2 napredna · po 2 iz svake oblasti · 30 min',
+        bannerNewStamp: 'Brzi trening · 4 osnovna + 4 srednja + 2 napredna · 30 min',
+        bannerTitle: 'Brzi mini-test (10 zadataka · 30 min)',
+        bannerDesc: 'Idealno za svakodnevno zagrevanje ili školski čas: 10 zadataka iz svih 5 oblasti (4 osnovna, 4 srednja, 2 napredna) sa analizom po nivoima, odeljenskim kodom i A4 štampom.',
+        bannerCta: 'Otvori mini-test (10)',
+        bannerCtaRetry: 'Ponovi mini-test (10)',
+        roadmapCta: 'Brzi mini-test (10)',
+        countdownMinutes: 30,
+        timerTitle: '30 min (brzi tempo)',
+        timerDesc: 'Kratka provera svih 5 oblasti za pola sata (3 min po zadatku).',
+        timeUpNotice: 'Vreme od 30 minuta je isteklo. Dosadašnji odgovori su sačuvani — možeš da ih pregledaš ili predaš mini-test.',
+        submitConfirmTitle: 'Predaješ brzi mini-test?',
+        resultsTitle: 'Rezultat brzog mini-testa',
+        scalingNote: 'Mini-test ima 10 zadataka (polovina završnog ispita: do 7 bodova po koeficijentu ×0,7).',
+        readinessMessages: {
+          mastered: 'Odlično! Brzi mini-test si rešio bez greške ili uz minimalan kiks — ritam ti je sjajan.',
+          good: 'Vrlo dobar skor na mini-testu! Pregledaj par propusta ispod i spreman si za punu Probnu malu maturu.',
+          partial: 'Dobar dnevni trening! Pogledaj analizu po nivoima i oblastima da vidiš gde je najbrži prostor za napredak.',
+          needs_work: 'Mini-test je odličan način da bez zamora otkriješ gde treba vežba — kreni od najslabije oblasti i podsetnika formula.'
+        }
       }
     }
+  },
+
+  formulas: {
+    topbarBtn: 'Formule',
+    topbarAria: 'Otvori ilustrovani podsetnik formula',
+    eyebrow: 'PODSETNIK FORMULA · 5–8. RAZRED',
+    dialogTitle: 'Ilustrovani podsetnik formula',
+    closeBtn: 'Zatvori',
+    closeAria: 'Zatvori podsetnik formula',
+    tabsAria: 'Kategorije formula',
+    practiceOnlyNote: 'Podsetnik je dostupan tokom vežbanja tema za brzo podsećanje (na probnim testovima je isključen, kao na pravom ispitu).'
   },
 
   roadmap: {
     eyebrow: 'PLAN RAZVOJA APLIKACIJE',
     title: 'Gde su zadaci?',
-    intro: 'Aplikacija je kompletna! Aktivni su SVI nivoi, SVE oblasti (75/75 tema, 270 tipova zadataka) i SVA 4 puna testa od po 20 zadataka — Osnovni, Srednji, Napredni i Probna mala matura.',
+    intro: 'Aplikacija je kompletna! Aktivni su SVI nivoi, SVE oblasti (75/75 tema, 270 tipova zadataka), ilustrovani Podsetnik formula, 5 testova (uključujući Probnu malu maturu i Brzi mini-test), odeljenski kod i A4 štampa sa ključem za nastavnike.',
     phases: [
       {
         code: 'FAZA 1',
         state: 'active',
         badge: 'Završeno',
         title: 'Mapa oblasti, nivoa i lična ček-lista',
-        text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške i praćenje lične spremnosti.'
+        text: 'Svih 5 ZVKOV oblasti, 3 nivoa težine, 75 konkretnih tema, saveti za najčešće greške, ilustrovani Podsetnik formula i praćenje lične spremnosti.'
       },
       {
         code: 'FAZA 2',
         state: 'active',
         badge: 'Završeno (75/75)',
         title: 'Interaktivni zadaci po svakoj temi i nivou',
-        text: 'Svih 15 modula (Osnovni MA.1.1–MA.1.5, Srednji MA.2.1–MA.2.5 i Napredni MA.3.1–MA.3.5) je aktivno — 75 tema i 270 tipova zadataka sa vertikalnim razlomcima, 3D presecima, obrtnim telima, mrežama, SVG skicama, tabelama, dijagramima i mešovitim vežbanjem!'
+        text: 'Svih 15 modula (Osnovni MA.1.1–MA.1.5, Srednji MA.2.1–MA.2.5 i Napredni MA.3.1–MA.3.5) je aktivno — 75 tema i 270 tipova zadataka sa vertikalnim razlomcima, 3D presecima, obrtnim telima, mrežama, SVG skicama, tabelama i dijagramima!'
       },
       {
         code: 'FAZA 3',
         state: 'active',
-        badge: 'Završeno (4 testa)',
-        title: 'Simulacija završnog ispita',
-        text: 'Aktivna su sva 4 puna testa od po 20 zadataka: Osnovni (60 min), Srednji (90 min), Napredni (120 min) i prava Probna mala matura (8 osnovnih + 7 srednjih + 5 naprednih, 120 min) sa skalom do 14 bodova, analizom po nivoima i oblastima i koracima rešenja.'
+        badge: 'Završeno (5 testova + štampa)',
+        title: 'Simulacija završnog ispita i alati za nastavnike',
+        text: 'Aktivni su Probna mala matura (20 zadataka, 120 min), Brzi mini-test (10 zadataka, 30 min), testovi po nivoima (Osnovni, Srednji, Napredni), deljivi odeljenski kod i A4 štampa radnog lista sa posebnim ključem za nastavnike.'
       }
     ]
   },

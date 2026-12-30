@@ -1966,6 +1966,7 @@ export function createPracticeController(callbacks) {
     onScriptChange,
     onRecordPractice,
     onSetTopicStatus,
+    onOpenFormulas,
     onAnnounce
   } = callbacks;
 
@@ -2253,6 +2254,7 @@ export function createPracticeController(callbacks) {
 
   function handleKeydown(event) {
     if (!session) return;
+    if (document.documentElement.classList.contains('formulas-modal-open')) return;
 
     const root = getRoot();
     const dialog = root?.querySelector('.practice-sheet');
@@ -2368,6 +2370,29 @@ export function createPracticeController(callbacks) {
     metaWrap.append(codeBadge, title);
 
     const rightControls = h('div', 'practice-header-controls');
+
+    if (typeof onOpenFormulas === 'function') {
+      const formulasBtn = h('button', 'practice-formulas-btn', {
+        type: 'button',
+        'data-practice-formulas': 'true',
+        'aria-label': t(UI_STRINGS.formulas.topbarAria, script)
+      });
+      formulasBtn.append(
+        createUiIcon('compass', 'ui-svg'),
+        document.createTextNode(t(UI_STRINGS.formulas.topbarBtn, script))
+      );
+      formulasBtn.addEventListener('click', () => {
+        const domId = session?.domain?.id || '';
+        const defaultTab =
+          domId === 'merenje'
+            ? 'piramida'
+            : domId === 'geometrija'
+              ? 'prizma'
+              : 'algebra';
+        onOpenFormulas(defaultTab, formulasBtn);
+      });
+      rightControls.appendChild(formulasBtn);
+    }
 
     // Sinhronizovani prekidač pisma Lat | Ћир
     const scriptGroup = h('div', 'script-switch practice-script-switch', {

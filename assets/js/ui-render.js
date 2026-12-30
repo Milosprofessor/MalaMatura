@@ -111,6 +111,17 @@ export function renderChromeAndHero(state, stats) {
   }
   document.getElementById('portal-back-text').textContent = t(UI_STRINGS.portalLink, script);
 
+  const formulasBtn = document.getElementById('btn-open-formulas');
+  if (formulasBtn) {
+    formulasBtn.setAttribute('aria-label', t(UI_STRINGS.formulas.topbarAria, script));
+    const fIcon = document.getElementById('topbar-formulas-icon');
+    if (fIcon && !fIcon.hasChildNodes()) {
+      fIcon.appendChild(createUiIcon('compass', 'ui-svg'));
+    }
+    const fTxt = document.getElementById('topbar-formulas-text');
+    if (fTxt) fTxt.textContent = t(UI_STRINGS.formulas.topbarBtn, script);
+  }
+
   // Topbar live brojač spremnosti
   document.getElementById('topbar-progress-fill').style.width = `${stats.overall.percent}%`;
   document.getElementById('topbar-progress-text').textContent =
@@ -477,12 +488,17 @@ function buildLevelExamBanner(state, levelId = 'basic') {
   const examStats = getExamStats(state, levelId);
   const hasAttempts = examStats.attempts > 0;
   const isFinal = levelId === 'final';
+  const isMini = levelId === 'mini';
   const levelSteps = levelId === 'intermediate' ? 2 : levelId === 'advanced' ? 3 : 1;
 
-  const card = h('aside', `exam-banner-card${isFinal ? ' exam-banner-card--featured' : ''}`, {
-    'data-level': levelId,
-    'aria-label': t(copy.bannerTitle || UI_STRINGS.exam.bannerTitle, script)
-  });
+  const card = h(
+    'aside',
+    `exam-banner-card${isFinal ? ' exam-banner-card--featured' : isMini ? ' exam-banner-card--mini' : ''}`,
+    {
+      'data-level': levelId,
+      'aria-label': t(copy.bannerTitle || UI_STRINGS.exam.bannerTitle, script)
+    }
+  );
 
   const copyWrap = h('div', 'exam-banner-copy');
 
@@ -491,17 +507,21 @@ function buildLevelExamBanner(state, levelId = 'basic') {
   codeBadge.append(
     isFinal
       ? createUiIcon('layers', 'level-steps-svg')
-      : createLevelStepsIcon(levelSteps, 'level-steps-svg'),
+      : isMini
+        ? createUiIcon('clock', 'level-steps-svg')
+        : createLevelStepsIcon(levelSteps, 'level-steps-svg'),
     document.createTextNode(t(copy.codeBadge || UI_STRINGS.exam.codeBadge, script))
   );
 
+  const passCutoff = Math.ceil((examStats.bestTotal || 20) * 0.8);
   const stamp = h(
     'span',
-    `exam-banner-stamp${hasAttempts && examStats.bestCorrect >= 16 ? ' exam-banner-stamp--passed' : ''}`
+    `exam-banner-stamp${hasAttempts && examStats.bestCorrect >= passCutoff ? ' exam-banner-stamp--passed' : ''}`
   );
   if (hasAttempts) {
     const bestPts = formatScaledExamPoints(examStats.bestCorrect);
-    stamp.textContent = `${t(UI_STRINGS.exam.bannerBestPrefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts}/14)`;
+    const maxPts = formatScaledExamPoints(examStats.bestTotal);
+    stamp.textContent = `${t(UI_STRINGS.exam.bannerBestPrefix, script)} ${examStats.bestCorrect} / ${examStats.bestTotal} (${bestPts}/${maxPts})`;
   } else {
     stamp.textContent = t(copy.bannerNewStamp || UI_STRINGS.exam.bannerNewStamp, script);
   }
@@ -528,17 +548,20 @@ function buildLevelExamBanner(state, levelId = 'basic') {
     btnAttrs['data-open-advanced-exam'] = 'true';
   } else if (levelId === 'final') {
     btnAttrs['data-open-final-exam'] = 'true';
+  } else if (levelId === 'mini') {
+    btnAttrs['data-open-mini-exam'] = 'true';
   }
   const openBtn = h(
     'button',
     `btn ${isFinal ? 'btn-primary exam-banner-btn--featured' : 'btn-primary'} exam-banner-btn`,
     btnAttrs
   );
+  const ctaText = hasAttempts
+    ? copy.bannerCtaRetry || UI_STRINGS.exam.bannerCtaRetry
+    : copy.bannerCta || UI_STRINGS.exam.bannerCta;
   openBtn.append(
     createUiIcon('play', 'ui-svg'),
-    document.createTextNode(
-      t(hasAttempts ? UI_STRINGS.exam.bannerCtaRetry : UI_STRINGS.exam.bannerCta, script)
-    )
+    document.createTextNode(t(ctaText, script))
   );
   ctaWrap.appendChild(openBtn);
 
@@ -547,19 +570,33 @@ function buildLevelExamBanner(state, levelId = 'basic') {
 }
 
 function buildExamBannersSection(state) {
-  const readyLevels = ['final', 'basic', 'intermediate', 'advanced'].filter((lvl) =>
+  const featuredLevels = ['final', 'mini'].filter((lvl) => isFullLevelExamReady(lvl));
+  const tierLevels = ['basic', 'intermediate', 'advanced'].filter((lvl) =>
     isFullLevelExamReady(lvl)
   );
-  if (readyLevels.length === 0) return null;
-  if (readyLevels.length === 1) {
-    return buildLevelExamBanner(state, readyLevels[0]);
+  if (featuredLevels.length === 0 && tierLevels.length === 0) return null;
+
+  const wrapper = h('div', 'exam-banners-wrapper');
+
+  if (featuredLevels.length > 0) {
+    const featRow = h('div', 'exam-featured-row');
+    for (const lvl of featuredLevels) {
+      const card = buildLevelExamBanner(state, lvl);
+      if (card) featRow.appendChild(card);
+    }
+    wrapper.appendChild(featRow);
   }
-  const grid = h('div', 'exam-banners-grid');
-  for (const lvl of readyLevels) {
-    const card = buildLevelExamBanner(state, lvl);
-    if (card) grid.appendChild(card);
+
+  if (tierLevels.length > 0) {
+    const grid = h('div', 'exam-banners-grid');
+    for (const lvl of tierLevels) {
+      const card = buildLevelExamBanner(state, lvl);
+      if (card) grid.appendChild(card);
+    }
+    wrapper.appendChild(grid);
   }
-  return grid;
+
+  return wrapper;
 }
 
 function renderByDomains(stage, state, stats) {
@@ -901,7 +938,7 @@ export function renderRoadmapSection(state) {
   const intro = h('p', 'roadmap-intro');
   intro.textContent = t(UI_STRINGS.roadmap.intro, script);
 
-  const readyExamLevels = ['final', 'basic', 'intermediate', 'advanced'].filter((lvl) =>
+  const readyExamLevels = ['final', 'mini', 'basic', 'intermediate', 'advanced'].filter((lvl) =>
     isFullLevelExamReady(lvl)
   );
 
@@ -928,7 +965,7 @@ export function renderRoadmapSection(state) {
       for (const lvlId of readyExamLevels) {
         const lvlStats = getExamStats(state, lvlId);
         if (lvlStats.attempts > 0) {
-          const isPassed = lvlStats.bestCorrect >= 16;
+          const isPassed = lvlStats.bestCorrect >= Math.ceil((lvlStats.bestTotal || 20) * 0.8);
           const stamp = h(
             'span',
             `phase-exam-stamp${isPassed ? ' phase-exam-stamp--passed' : ''}`
@@ -936,11 +973,13 @@ export function renderRoadmapSection(state) {
           const lvlTag =
             lvlId === 'final'
               ? t('MATURA', script)
-              : lvlId === 'advanced'
-                ? t('MA.3', script)
-                : lvlId === 'intermediate'
-                  ? t('MA.2', script)
-                  : t('MA.1', script);
+              : lvlId === 'mini'
+                ? t('MINI', script)
+                : lvlId === 'advanced'
+                  ? t('MA.3', script)
+                  : lvlId === 'intermediate'
+                    ? t('MA.2', script)
+                    : t('MA.1', script);
           const prefix = isPassed
             ? UI_STRINGS.exam.roadmapPassedPrefix
             : UI_STRINGS.exam.roadmapBestPrefix;
@@ -960,6 +999,7 @@ export function renderRoadmapSection(state) {
         if (lvlId === 'intermediate') btnAttrs['data-open-intermediate-exam'] = 'true';
         if (lvlId === 'advanced') btnAttrs['data-open-advanced-exam'] = 'true';
         if (lvlId === 'final') btnAttrs['data-open-final-exam'] = 'true';
+        if (lvlId === 'mini') btnAttrs['data-open-mini-exam'] = 'true';
         const examBtn = h(
           'button',
           `btn ${lvlId === 'final' ? 'btn-primary' : 'btn-secondary'} phase-exam-btn`,
@@ -1158,7 +1198,7 @@ export function renderPrintSheet(state, stats) {
   sheet.replaceChildren();
 
   const header = h('div', 'print-header');
-  const title = h('h1', 'print-title');
+  const title = h('p', 'print-title');
   title.textContent = t(UI_STRINGS.print.title, script);
   const meta = h('p', 'print-meta');
   meta.textContent = `${t(UI_STRINGS.print.subtitle, script)} · ${stats.overall.mastered}/${stats.overall.total} ${t(UI_STRINGS.progressCounterSuffix, script)} · ${t(UI_STRINGS.print.legend, script)}`;

@@ -62,6 +62,11 @@
       </div>
 
       <div class="topbar-right">
+        <button type="button" class="topbar-formulas-btn" id="btn-open-formulas" data-open-formulas="true" aria-label="Otvori ilustrovani podsetnik formula">
+          <span id="topbar-formulas-icon" aria-hidden="true"></span>
+          <span id="topbar-formulas-text">Formule</span>
+        </button>
+
         <div class="topbar-progress" id="topbar-progress" aria-live="polite">
           <span class="topbar-progress-bar" aria-hidden="true">
             <span class="topbar-progress-fill" id="topbar-progress-fill"></span>
@@ -161,11 +166,17 @@
   <!-- Čista ček-lista svih 75 tema za štampanje (@media print) -->
   <section class="print-only-sheet" id="print-sheet" aria-hidden="true"></section>
 
+  <!-- Čist A4 radni list za štampu generisanog testa + ključ za nastavnika -->
+  <section class="exam-print-sheet" id="exam-print-sheet" aria-hidden="true"></section>
+
   <!-- Kontejner za Studio za vežbanje (Faza 2) -->
   <div id="practice-modal-root"></div>
 
-  <!-- Kontejner za Test za osnovni nivo (Faza 3) -->
+  <!-- Kontejner za Testove (Faza 3) -->
   <div id="exam-modal-root"></div>
+
+  <!-- Kontejner za Ilustrovani podsetnik formula -->
+  <div id="formulas-modal-root"></div>
 
   <!-- Live region za čitače ekrana -->
   <div class="sr-only" id="a11y-live" aria-live="polite" aria-atomic="true"></div>
