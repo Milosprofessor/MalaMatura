@@ -1131,8 +1131,13 @@ function buildDataPieVisual(visual, script, showSolution) {
     const rad = item.midDeg * DEG;
     const bx = cx + labelR * Math.cos(rad);
     const by = cy + labelR * Math.sin(rad);
+    const hiddenFallback = item.slice.hiddenLabel
+      ? String(item.slice.hiddenLabel)
+      : typeof item.slice.displayLabel === 'string' && item.slice.displayLabel.includes('°')
+        ? '?°'
+        : '?%';
     const labelText = isHidden
-      ? '?%'
+      ? hiddenFallback
       : item.slice.displayLabel
         ? String(item.slice.displayLabel)
         : `${item.pct}%`;

@@ -10284,6 +10284,38 @@ section('24. Faza 3 (završnica) — Test za napredni nivo (20), Probna mala mat
   );
 }
 
+// 24.5 Regresione provere iz simulacije 1 000 učenika + 100 nastavnika
+{
+  const dummyHalf = { kind: 'num', answer: { numericValue: 5.5, display: '5,5', unit: 'cm' } };
+  const dummyNegMixed = { kind: 'num', answer: { numericValue: -2.75, display: '−2,75', unit: '' } };
+  const dummyVar = { kind: 'num', answer: { numericValue: 19, display: '19', unit: '' } };
+  const dummyAngle = { kind: 'num', answer: { numericValue: 45, display: '45°', unit: '°' } };
+  const dummyBig = { kind: 'num', answer: { numericValue: 20071, display: '20 071', unit: '' } };
+  const dummyMill = { kind: 'num', answer: { numericValue: 1200000, display: '1 200 000', unit: '' } };
+  const dummyDec3 = { kind: 'num', answer: { numericValue: 1.125, display: '1,125', unit: '' } };
+  const dummyDotComma = { kind: 'num', answer: { numericValue: 1250.5, display: '1 250,5', unit: 'dinara' } };
+
+  const parserFixOk =
+    checkTaskAnswer(dummyHalf, '5 1/2').isCorrect &&
+    checkTaskAnswer(dummyHalf, '5 1/2 cm').isCorrect &&
+    checkTaskAnswer(dummyNegMixed, '-2 3/4').isCorrect &&
+    checkTaskAnswer(dummyNegMixed, '−2 3/4').isCorrect &&
+    checkTaskAnswer(dummyVar, 'x = 19').isCorrect &&
+    checkTaskAnswer(dummyVar, 'х = 19').isCorrect &&
+    checkTaskAnswer(dummyAngle, 'α = 45°').isCorrect &&
+    checkTaskAnswer(dummyBig, '20.071').isCorrect &&
+    checkTaskAnswer(dummyMill, '1.200.000').isCorrect &&
+    checkTaskAnswer(dummyDec3, '1.125').isCorrect &&
+    !checkTaskAnswer(dummyDec3, '1125').isCorrect &&
+    checkTaskAnswer(dummyDotComma, '1.250,5 din').isCorrect;
+
+  check(
+    'Napredni parser odgovora (nalazi simulacije 1 000 učenika): mešoviti brojevi (5 1/2, −2 3/4), prefiks promenljive (x = 19, α = 45°) i srpska tačka za hiljade (20.071, 1.200.000, 1.250,5) bez kvarenja 1.125',
+    parserFixOk,
+    `parserFixOk=${parserFixOk}`
+  );
+}
+
 // ============================================================================
 // ZAVRŠNI IZVEŠTAJ
 // ============================================================================

@@ -1171,7 +1171,8 @@ function genGEON4_2() {
           `Prostorna dijagonala kocke je [[D = a√3 = ${ansStr}]].`
         ]
       : [
-          `Primenimo prostornu Pitagorinu teoremu: [[D = √(${a}² + ${a}² + ${a}²) = √(3 · ${a}²) = ${ansStr}]].`
+          `Dijagonala osnove (kvadrata) iznosi [[d = a√2 = ${a}√2 cm]].`,
+          `Primenom prostorne Pitagorine teoreme dobijamo [[D = √(${a}² + ${a}² + ${a}²) = √(3 · ${a}²) = ${ansStr}]].`
         ],
     visual: {
       type: 'geo-space-section',

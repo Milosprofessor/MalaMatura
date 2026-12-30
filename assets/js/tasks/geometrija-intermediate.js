@@ -1383,7 +1383,10 @@ function genGEOS3_3() {
           `Spoljašnji ugao je [[α₁ = 180° − ${intr}° = ${ext}°]].`,
           `Broj stranica je [[n = 360° : ${ext}° = ${n}]].`
         ]
-      : [`Pošto je zbir spoljašnjih uglova [[360°]], broj stranica je [[n = 360° : ${ext}° = ${n}]].`],
+      : [
+          'Zbir svih spoljašnjih uglova svakog pravilnog mnogougla uvek je [[360°]].',
+          `Broj stranica dobijamo deljenjem: [[n = 360° : ${ext}° = ${n}]].`
+        ],
     visual: null,
     meta: { variant, n, ext, intr }
   };

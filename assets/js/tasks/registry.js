@@ -195,18 +195,56 @@ function stripOptionalUnit(input, unit, acceptedUnits = null) {
   return input;
 }
 
-function parseNumericStringToRational(rawStr, unit = '', acceptedUnits = null) {
+function parseNumericStringToRational(rawStr, unit = '', acceptedUnits = null, { allowSingleThousandDot = false } = {}) {
   if (typeof rawStr !== 'string') return null;
 
   let s = rawStr.replace(/\[\[|\]\]/g, '').trim();
   if (!s) return { empty: true };
 
+  // Opcioni jednoslovni prefiks promenljive (npr. "x = 12", "y = −4", "P = 36 cm²", "α = 45°")
+  const varPrefixMatch = /^[A-Za-zА-Яа-яČčĆćĐđŠšŽžα-ωΑ-Ω][₀-₉0-9]?\s*=\s*(.+)$/.exec(s);
+  if (varPrefixMatch) {
+    s = varPrefixMatch[1].trim();
+    if (!s) return { empty: true };
+  }
+
   s = stripOptionalUnit(s, unit, acceptedUnits);
   if (!s) return { empty: true };
 
-  // Normalizuj minus/crtice i ukloni sve vrste razmaka (uključujući razmake u hiljadama)
-  s = s.replace(/[−–—]/g, '-').replace(/[\s\u00A0\u202F]+/g, '');
+  // Normalizuj minus/crtice pre provere mešovitog broja (pre uklanjanja razmaka!)
+  const normDash = s.replace(/[−–—]/g, '-').trim();
+  if (!normDash) return { empty: true };
+
+  // 0. Mešoviti broj: "5 1/2", "-2 3/4" (mora pre uklanjanja razmaka da "5 1/2" ne postane "51/2"!)
+  const mixedMatch = /^([+-]?)\s*(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(normDash);
+  if (mixedMatch) {
+    const sign = mixedMatch[1] === '-' ? -1n : 1n;
+    const whole = BigInt(mixedMatch[2]);
+    const rawNum = BigInt(mixedMatch[3]);
+    const rawDen = BigInt(mixedMatch[4]);
+    if (rawDen === 0n) return null;
+    const totalNum = whole * rawDen + rawNum;
+    const rat = reduceRational(sign * totalNum, rawDen);
+    if (!rat) return null;
+    const displaySign = sign < 0n && totalNum !== 0n ? '−' : '';
+    return {
+      rational: rat,
+      normalizedUser: `${displaySign}${whole.toString()} ${rawNum.toString()}/${rawDen.toString()}`
+    };
+  }
+
+  // Ukloni sve vrste razmaka (uključujući razmake u hiljadama)
+  s = normDash.replace(/[\s\u00A0\u202F]+/g, '');
   if (!s) return { empty: true };
+
+  // Srpska tačka za hiljade:
+  // - nedvosmisleno više tačaka ("1.200.000") ili tačka + zarez ("1.250,5")
+  // - ili jedna tačka sa tačno 3 cifre kada je allowSingleThousandDot=true ("20.071")
+  if (/^[+-]?\d{1,3}(?:\.\d{3}){2,}(?:,\d+)?$/.test(s) || /^[+-]?\d{1,3}(?:\.\d{3})+,\d+$/.test(s)) {
+    s = s.replace(/\./g, '');
+  } else if (allowSingleThousandDot && /^[+-]?\d{1,3}\.\d{3}$/.test(s)) {
+    s = s.replace(/\./g, '');
+  }
 
   // 1. Razlomak a/b
   const fracMatch = /^([+-]?)(\d+)\/(\d+)$/.exec(s);
@@ -586,17 +624,35 @@ export function checkTaskAnswer(task, rawAnswer) {
       };
     }
 
-    const isCorrect =
-      parsed.rational.num === expectedRat.num &&
-      parsed.rational.den === expectedRat.den;
+    let finalParsed = parsed;
+    let isCorrect =
+      finalParsed.rational.num === expectedRat.num &&
+      finalParsed.rational.den === expectedRat.den;
+
+    // Ako učenik unese srpsku tačku za hiljade (npr. "20.071" za 20 071), proveri i to tumačenje
+    // bez narušavanja engleskog decimalnog zapisa (npr. "1.125" za 1,125).
+    if (!isCorrect && expectedRat.den === 1n && bigAbs(expectedRat.num) >= 1000n) {
+      const altParsed = parseNumericStringToRational(rawStr, unit, acceptedUnits, {
+        allowSingleThousandDot: true
+      });
+      if (
+        altParsed &&
+        altParsed.rational &&
+        altParsed.rational.num === expectedRat.num &&
+        altParsed.rational.den === expectedRat.den
+      ) {
+        finalParsed = altParsed;
+        isCorrect = true;
+      }
+    }
 
     let feedback;
     if (isCorrect) {
       feedback = 'Tačno! Odlično urađeno.';
     } else if (
       expectedRat.num !== 0n &&
-      parsed.rational.num === -expectedRat.num &&
-      parsed.rational.den === expectedRat.den
+      finalParsed.rational.num === -expectedRat.num &&
+      finalParsed.rational.den === expectedRat.den
     ) {
       feedback = 'Brojna vrednost je dobra, ali proveri predznak (plus/minus)!';
     } else {
@@ -606,7 +662,7 @@ export function checkTaskAnswer(task, rawAnswer) {
     return {
       isCorrect,
       invalidFormat: false,
-      normalizedUser: parsed.normalizedUser,
+      normalizedUser: finalParsed.normalizedUser,
       expectedDisplay,
       feedback
     };

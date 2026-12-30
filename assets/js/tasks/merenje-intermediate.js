@@ -712,7 +712,11 @@ function genMERS2_1() {
       unit
     },
     steps: [
-      ...(givenDiameter ? [`Iz prečnika [[d = ${d} cm]] dobijamo poluprečnik [[r = ${d} : 2 = ${r} cm]].`] : []),
+      givenDiameter
+        ? `Iz prečnika [[d = ${d} cm]] dobijamo poluprečnik [[r = ${d} : 2 = ${r} cm]].`
+        : askArea
+          ? `Dat je poluprečnik [[r = ${r} cm]], pa koristimo formulu za površinu kruga [[P = r²π]].`
+          : `Dat je poluprečnik [[r = ${r} cm]], pa koristimo formulu za obim kruga [[O = 2rπ]].`,
       askArea
         ? `Površina kruga je [[P = r²π = ${r}² · π = ${r * r}π cm²]].`
         : `Obim kruga je [[O = 2rπ = 2 · ${r} · π = ${2 * r}π cm]].`
@@ -1757,11 +1761,15 @@ function genMERS4_3() {
     },
     steps: askVolume
       ? [
-          ...(givenDiameter ? [`Poluprečnik lopte je [[r = ${d} : 2 = ${r} cm]].`] : []),
+          givenDiameter
+            ? `Iz prečnika dobijamo poluprečnik lopte: [[r = ${d} : 2 = ${r} cm]].`
+            : `Za loptu poluprečnika [[r = ${r} cm]] koristimo formulu za zapreminu [[V = (4r³π) / 3]].`,
           `Primenimo formulu: [[V = (4 · ${r}³ · π) / 3 = (4 · ${r * r * r} · π) / 3 = ${fmtPiPlain(correctCoeff, 'cm³')}]].`
         ]
       : [
-          ...(givenDiameter ? [`Poluprečnik lopte je [[r = ${d} : 2 = ${r} cm]].`] : []),
+          givenDiameter
+            ? `Iz prečnika dobijamo poluprečnik lopte: [[r = ${d} : 2 = ${r} cm]].`
+            : `Za loptu poluprečnika [[r = ${r} cm]] koristimo formulu za površinu [[P = 4r²π]].`,
           `Primenimo formulu: [[P = 4 · ${r}² · π = 4 · ${r * r} · π = ${fmtPiPlain(correctCoeff, 'cm²')}]].`
         ],
     visual: {

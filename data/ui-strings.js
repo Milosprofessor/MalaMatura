@@ -52,7 +52,7 @@ export const UI_STRINGS = {
     filterPracticing: 'Vežbam',
     filterMastered: 'Znam',
     searchLabel: 'Pretraži teme',
-    searchPlaceholder: 'Traži temu (npr. Pitagora, procenat)...',
+    searchPlaceholder: 'Traži temu (npr. Pitagora)...',
     clearSearch: 'Obriši pretragu',
     showAllDomains: 'Prikaži svih 5 oblasti odjednom',
     showSingleDomain: 'Vrati na jednu oblast',

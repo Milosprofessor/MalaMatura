@@ -162,6 +162,21 @@ function drawBadge(svg, x, y, text, opts = {}) {
     textX = x - w / 2;
   }
 
+  // Zaštita od odsecanja ivice SVG okvira za duže natpise
+  const vb = svg.getAttribute?.('viewBox');
+  const vbW = vb ? Number(String(vb).trim().split(/\s+/)[2]) : NaN;
+  if (Number.isFinite(vbW) && vbW > 0) {
+    const minX = 8;
+    const maxX = Math.max(minX, vbW - w - 8);
+    if (rectX < minX) {
+      rectX = minX;
+      textX = rectX + w / 2;
+    } else if (rectX > maxX) {
+      rectX = maxX;
+      textX = rectX + w / 2;
+    }
+  }
+
   svg.appendChild(
     svgEl('rect', {
       x: f(rectX),
@@ -2358,11 +2373,12 @@ function buildRevolutionSvg(visual, script, showSolution) {
       });
     }
     if (visual.topNote) {
-      drawBadge(svg, 98, 30, t(visual.topNote, script), {
-        bg: PALETTE.ochreSoft,
-        border: PALETTE.ochre,
-        textColor: PALETTE.ochreText,
-        size: 11.5
+      drawBadge(svg, 12, 26, t(visual.topNote, script), {
+        fill: PALETTE.ochreSoft,
+        stroke: PALETTE.ochre,
+        textColor: PALETTE.ochreDark,
+        size: 11.5,
+        align: 'left'
       });
     }
     if (showSolution && visual.answerText) {
